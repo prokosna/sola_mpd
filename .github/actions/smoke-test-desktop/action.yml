@@ -19,7 +19,7 @@ runs:
       env:
         SOLA_E2E_EXECUTABLE_PATH: packages/desktop/release/linux-unpacked/sola-mpd
         SOLA_E2E_REQUIRE_MPD: ${{ inputs.require-mpd }}
-      run: xvfb-run --auto-servernum pnpm --filter @sola_mpd/desktop exec playwright test
+      run: xvfb-run --auto-servernum pnpm --filter @sola_mpd/e2e exec playwright test
 
     - name: Run packaged desktop E2E (macOS)
       if: inputs.platform == 'mac'
@@ -30,11 +30,11 @@ runs:
           echo "::error::Packaged macOS app binary not found"
           exit 1
         fi
-        SOLA_E2E_EXECUTABLE_PATH="$APP_BIN" pnpm --filter @sola_mpd/desktop exec playwright test
+        SOLA_E2E_EXECUTABLE_PATH="$APP_BIN" pnpm --filter @sola_mpd/e2e exec playwright test
 
     - name: Run packaged desktop E2E (Windows)
       if: inputs.platform == 'win'
       shell: pwsh
       run: |
         $env:SOLA_E2E_EXECUTABLE_PATH = "packages/desktop/release/win-unpacked/Sola MPD.exe"
-        pnpm --filter @sola_mpd/desktop exec playwright test
+        pnpm --filter @sola_mpd/e2e exec playwright test

@@ -273,9 +273,6 @@ importers:
         specifier: ^1.11.23
         version: 1.11.23
     devDependencies:
-      '@playwright/test':
-        specifier: ^1.65.1
-        version: 1.65.1
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.2
@@ -288,6 +285,15 @@ importers:
       tsdown:
         specifier: ^0.23.7
         version: 0.23.7(typescript@7.0.2)(unrun@0.2.39)
+
+  packages/e2e:
+    devDependencies:
+      '@playwright/test':
+        specifier: ^1.65.1
+        version: 1.65.1
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
 
   packages/frontend:
     dependencies:

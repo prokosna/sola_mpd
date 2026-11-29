@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "packages/desktop/**"
+      - "packages/e2e/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - ".github/workflows/desktop-cross-platform.yaml"
@@ -71,5 +72,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: desktop-e2e-results-${{ matrix.platform }}
-          path: packages/desktop/test-results
+          path: packages/e2e/test-results
           if-no-files-found: ignore
