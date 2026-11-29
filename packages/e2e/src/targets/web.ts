@@ -19,13 +19,6 @@ function provideFrontend(): void {
 			"packages/frontend/dist is missing; run `pnpm build` first",
 		);
 	}
-	const target = path.join(publicDir, "index.html");
-	if (
-		fs.existsSync(target) &&
-		fs.readFileSync(target).equals(fs.readFileSync(source))
-	) {
-		return;
-	}
 	fs.rmSync(publicDir, { recursive: true, force: true });
 	fs.cpSync(frontendDist, publicDir, { recursive: true });
 }
@@ -109,9 +102,21 @@ async function openPage(
 export async function launchWebApp(): Promise<TargetSession> {
 	provideFrontend();
 	const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "sola-mpd-e2e-web-"));
-	const browser = await chromium.launch();
-	let backend = await startBackend(workDir);
-	let current = await openPage(browser, backend.url);
+	let browser: Browser | undefined;
+	let backend: Backend | undefined;
+	let current: { page: Page; errors: string[] };
+	try {
+		browser = await chromium.launch();
+		backend = await startBackend(workDir);
+		current = await openPage(browser, backend.url);
+	} catch (err) {
+		await browser?.close();
+		await backend?.stop();
+		fs.rmSync(workDir, { recursive: true, force: true });
+		throw err;
+	}
+	const launchedBrowser = browser;
+	let runningBackend = backend;
 
 	return {
 		get page() {
@@ -126,13 +131,13 @@ export async function launchWebApp(): Promise<TargetSession> {
 		},
 		restart: async () => {
 			await current.page.context().close();
-			await backend.stop();
-			backend = await startBackend(workDir);
-			current = await openPage(browser, backend.url);
+			await runningBackend.stop();
+			runningBackend = await startBackend(workDir);
+			current = await openPage(launchedBrowser, runningBackend.url);
 		},
 		close: async () => {
-			await browser.close();
-			await backend.stop();
+			await launchedBrowser.close();
+			await runningBackend.stop();
 			fs.rmSync(workDir, { recursive: true, force: true });
 		},
 	};

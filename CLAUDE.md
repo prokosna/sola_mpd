@@ -8,7 +8,7 @@ Electron desktop app. TypeScript monorepo managed with pnpm workspaces.
 | `packages/frontend` | React + Vite + Socket.IO client                                                      |
 | `packages/backend`  | Express + Socket.IO server, MPD access, MCP server                                   |
 | `packages/desktop`  | Electron shell; IPC transport adapters replacing Socket.IO (experimental)            |
-| `packages/e2e`      | Playwright end-to-end tests; scenarios shared across app targets (desktop)           |
+| `packages/e2e`      | Playwright end-to-end tests; scenarios shared across app targets (desktop, web)      |
 | `packages/shared`   | Protobuf-generated domain models plus constants and utilities shared across packages |
 | `plugins/subsonic`  | Subsonic integration plugin                                                          |
 
