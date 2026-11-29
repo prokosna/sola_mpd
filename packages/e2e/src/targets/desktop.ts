@@ -92,6 +92,10 @@ export async function launchDesktopApp(
 		get errors() {
 			return current.errors;
 		},
+		reload: async () => {
+			await current.page.reload();
+			await current.page.waitForLoadState("domcontentloaded");
+		},
 		restart: async () => {
 			await current.electronApp.close();
 			current = await launch(userDataDir);

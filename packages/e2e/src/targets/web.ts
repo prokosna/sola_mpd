@@ -125,6 +125,10 @@ export async function launchWebApp(): Promise<TargetSession> {
 		get errors() {
 			return current.errors;
 		},
+		reload: async () => {
+			await current.page.reload();
+			await current.page.waitForLoadState("domcontentloaded");
+		},
 		restart: async () => {
 			await current.page.context().close();
 			await runningBackend.stop();

@@ -183,3 +183,14 @@ export async function startTestMpdServer(): Promise<TestMpdServer | undefined> {
 		},
 	};
 }
+
+/** Setup and teardown only; scenarios drive the app through its UI. */
+export async function runMpdCommand(
+	mpd: TestMpdServer,
+	command: string,
+): Promise<void> {
+	const response = await sendMpdCommand(mpd.host, mpd.port, command);
+	if (/^ACK /m.test(response)) {
+		throw new Error(`MPD rejected "${command}": ${response.trim()}`);
+	}
+}
