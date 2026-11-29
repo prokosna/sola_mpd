@@ -1,4 +1,5 @@
 import { EventEmitter } from "node:events";
+import { ReadableStream, TransformStream } from "node:stream/web";
 import { create } from "@bufbuild/protobuf";
 import { MpdRequestSchema } from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
 import {
@@ -11,6 +12,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 class FakeClient extends EventEmitter {
 	PROTOCOL_VERSION = "0.24.0";
 	sendCommand = vi.fn(async () => "OK");
+	streamCommand = vi.fn(
+		async () =>
+			new ReadableStream<Record<string, unknown>>({
+				start(controller) {
+					controller.enqueue({ file: "track.flac" });
+					controller.close();
+				},
+			}),
+	);
 	disconnect = vi.fn(async () => {
 		this.emit("close");
 	});
@@ -21,7 +31,17 @@ const connect = vi.fn(async (_config?: unknown) => new FakeClient());
 vi.mock("@prokosna/mpd3", () => ({
 	Client: { connect: (...args: unknown[]) => connect(...(args as [unknown])) },
 	Command: { cmd: (name: string) => ({ name }) },
-	Parsers: {},
+	Parsers: {
+		transformToList: () =>
+			new TransformStream<Record<string, unknown>, Record<string, unknown>>(),
+		aggregateToList: async <T>(stream: ReadableStream<T>) => {
+			const items: T[] = [];
+			for await (const item of stream) {
+				items.push(item);
+			}
+			return items;
+		},
+	},
 }));
 
 const { MpdClientMpd3 } = await import("./MpdClientMpd3.js");
@@ -140,5 +160,22 @@ describe("MpdClientMpd3 subscriptions", () => {
 
 		expect(connect).toHaveBeenCalledTimes(2);
 		expect(callback).not.toHaveBeenCalled();
+	});
+
+	it("evicts allSongsCache on database idle events even without UI subscribers", async () => {
+		const profile = createProfile();
+		const req = create(MpdRequestSchema, {
+			profile,
+			command: { case: "listAllSongs", value: {} },
+		});
+
+		await mpdClientMpd3.execute(req);
+		await mpdClientMpd3.execute(req);
+		const client = await connectedClient(0);
+		expect(client.streamCommand).toHaveBeenCalledTimes(1);
+
+		client.emit("system", "database");
+		await mpdClientMpd3.execute(req);
+		expect(client.streamCommand).toHaveBeenCalledTimes(2);
 	});
 });

@@ -99,11 +99,11 @@ describe("songToOutput", () => {
 		expect(out.updated_at).toBe("2025-02-03T04:05:06.000Z");
 	});
 
-	it("returns null for numeric tags that are missing", () => {
+	it("returns null for numeric tags that are missing or zero-duration", () => {
 		const song = makeSong();
 		delete song.metadata[Song_MetadataTag.TRACK];
 		delete song.metadata[Song_MetadataTag.DISC];
-		delete song.metadata[Song_MetadataTag.DURATION];
+		song.metadata[Song_MetadataTag.DURATION] = floatMetadata(0);
 		const out = songToOutput(song);
 		expect(out.track).toBeNull();
 		expect(out.disc).toBeNull();

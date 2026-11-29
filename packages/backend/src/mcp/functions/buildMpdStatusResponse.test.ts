@@ -33,13 +33,16 @@ describe("buildMpdStatusResponse", () => {
 		});
 	});
 
-	it("maps PlaybackState enum to its string name", () => {
+	it("maps PlaybackState enum to its string name and emits null for omitted metrics when stopped", () => {
 		const status = create(MpdPlayerStatusSchema, {
-			playbackState: MpdPlayerStatus_PlaybackState.PLAY,
+			playbackState: MpdPlayerStatus_PlaybackState.STOP,
 		});
-		expect(buildMpdStatusResponse(status, undefined).playback_state).toBe(
-			"PLAY",
-		);
+		expect(buildMpdStatusResponse(status, undefined)).toMatchObject({
+			playback_state: "STOP",
+			elapsed_seconds: null,
+			duration_seconds: null,
+			bitrate_kbps: null,
+		});
 	});
 
 	it("forwards numeric and boolean status fields", () => {

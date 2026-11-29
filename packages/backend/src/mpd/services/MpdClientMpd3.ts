@@ -55,6 +55,23 @@ export class MpdClientMpd3 implements MpdClient {
 		MpdSubscriptionHandler,
 		{ client: Client; handleClose: () => void }
 	> = new Map();
+	private cacheWatchers: WeakSet<Client> = new WeakSet();
+
+	private watchCacheInvalidation(profile: MpdProfile, client: Client): void {
+		if (this.cacheWatchers.has(client)) {
+			return;
+		}
+		this.cacheWatchers.add(client);
+		const onSystem = (name?: string) => {
+			if (parseMpdEventType(name) === MpdEvent_EventType.DATABASE) {
+				this.allSongsCache.delete(profile);
+			}
+		};
+		client.on("system", onSystem);
+		client.once("close", () => {
+			client.off("system", onSystem);
+		});
+	}
 
 	private async connect(
 		profile: MpdProfile,
@@ -463,6 +480,7 @@ export class MpdClientMpd3 implements MpdClient {
 			}
 
 			case "listAllSongs": {
+				this.watchCacheInvalidation(profile, client);
 				let songsPromise = this.allSongsCache.get(profile);
 				if (songsPromise === undefined) {
 					songsPromise = this.streamCommandToList(

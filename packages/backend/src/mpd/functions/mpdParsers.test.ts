@@ -206,6 +206,7 @@ describe("parseMpdStats", () => {
 		const stats = parseMpdStats("0.23.5", raw);
 		expect(stats?.artistsCount).toBe(0);
 		expect(stats?.albumsCount).toBe(0);
+		expect(stats?.lastUpdated).toBeUndefined();
 	});
 });
 
@@ -359,10 +360,25 @@ describe("parseMpdPlayerStatus", () => {
 		expect(parseMpdPlayerStatus(undefined)).toBeUndefined();
 	});
 
-	it("sets playbackState to STOP for stop state", () => {
+	it("sets playbackState to STOP for stop state and leaves omitted playback metrics undefined", () => {
 		const raw = { state: "stop" };
 		const status = parseMpdPlayerStatus(raw);
 		expect(status?.playbackState).toBe(MpdPlayerStatus_PlaybackState.STOP);
+		expect(status?.elapsed).toBeUndefined();
+		expect(status?.duration).toBeUndefined();
+		expect(status?.bitrate).toBeUndefined();
+	});
+
+	it("preserves explicit zero elapsed/duration/bitrate values", () => {
+		const status = parseMpdPlayerStatus({
+			state: "play",
+			elapsed: "0.000",
+			duration: "0",
+			bitrate: "0",
+		});
+		expect(status?.elapsed).toBe(0);
+		expect(status?.duration).toBe(0);
+		expect(status?.bitrate).toBe(0);
 	});
 
 	it("sets playbackState to PAUSE for pause state", () => {
