@@ -3,10 +3,11 @@ import {
 	type AdvancedSearchResponse,
 	AdvancedSearchResponseSchema,
 } from "@sola_mpd/shared/src/models/advanced_search_pb.js";
-import { MpdRequestSchema } from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
+import {
+	type MpdRequest,
+	MpdRequestSchema,
+} from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
 import type { MpdProfile } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
-import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
-import type { MpdClient } from "../../mpd/services/MpdClient.js";
 import { toErrorMessage } from "../../utils/errorUtils.js";
 
 export { toErrorMessage };
@@ -22,51 +23,42 @@ export const createErrorResponse = (err: unknown): AdvancedSearchResponse => {
 	});
 };
 
-export const fetchSongs = async (
+export const createTempPlaylistName = (random: number): string => {
+	return `${SEARCH_RESULT_PLAYLIST_NAME}_${Math.round(random * 1000000)}`;
+};
+
+export const createAddToPlaylistRequests = (
 	profile: MpdProfile,
+	playlistName: string,
 	filePaths: string[],
-	mpdClient: MpdClient,
-): Promise<Song[]> => {
-	const playlistName = `${SEARCH_RESULT_PLAYLIST_NAME}_${Math.round(Math.random() * 1000000)}`;
-	const addCommands = filePaths.map((filePath) =>
+): MpdRequest[] => {
+	return filePaths.map((filePath) =>
 		create(MpdRequestSchema, {
 			profile,
 			command: {
 				case: "playlistadd",
-				value: {
-					name: playlistName,
-					uri: filePath,
-				},
+				value: { name: playlistName, uri: filePath },
 			},
 		}),
 	);
-	await mpdClient.executeBulk(addCommands);
+};
 
-	const getSongsCommand = create(MpdRequestSchema, {
+export const createListPlaylistRequest = (
+	profile: MpdProfile,
+	playlistName: string,
+): MpdRequest => {
+	return create(MpdRequestSchema, {
 		profile,
-		command: {
-			case: "listplaylistinfo",
-			value: {
-				name: playlistName,
-			},
-		},
+		command: { case: "listplaylistinfo", value: { name: playlistName } },
 	});
-	const response = await mpdClient.execute(getSongsCommand);
-	const songs =
-		response.command?.case === "listplaylistinfo"
-			? response.command.value.songs
-			: [];
+};
 
-	const removeCommand = create(MpdRequestSchema, {
+export const createRemovePlaylistRequest = (
+	profile: MpdProfile,
+	playlistName: string,
+): MpdRequest => {
+	return create(MpdRequestSchema, {
 		profile,
-		command: {
-			case: "rm",
-			value: {
-				name: playlistName,
-			},
-		},
+		command: { case: "rm", value: { name: playlistName } },
 	});
-	await mpdClient.execute(removeCommand);
-
-	return songs;
 };

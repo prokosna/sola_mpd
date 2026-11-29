@@ -1,12 +1,12 @@
 import { create } from "@bufbuild/protobuf";
-import { MpdResponseSchema } from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
 import { MpdProfileSchema } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
-import { SongSchema } from "@sola_mpd/shared/src/models/song_pb.js";
-import { describe, expect, it, vi } from "vitest";
-import type { MpdClient } from "../../mpd/services/MpdClient.js";
+import { describe, expect, it } from "vitest";
 import {
+	createAddToPlaylistRequests,
 	createErrorResponse,
-	fetchSongs,
+	createListPlaylistRequest,
+	createRemovePlaylistRequest,
+	createTempPlaylistName,
 	toErrorMessage,
 } from "./advancedSearchFunctions.js";
 
@@ -17,16 +17,6 @@ const createProfile = () => {
 		port: 6600,
 		password: "",
 	});
-};
-
-const createMpdClient = (overrides?: Partial<MpdClient>): MpdClient => {
-	return {
-		execute: vi.fn(),
-		executeBulk: vi.fn(),
-		subscribe: vi.fn(),
-		unsubscribe: vi.fn(),
-		...overrides,
-	};
 };
 
 describe("toErrorMessage", () => {
@@ -65,89 +55,39 @@ describe("createErrorResponse", () => {
 	});
 });
 
-describe("fetchSongs", () => {
-	it("creates temp playlist, fetches songs, and cleans up", async () => {
-		const song = create(SongSchema, { path: "music/song.mp3" });
-		const mpdClient = createMpdClient({
-			executeBulk: vi.fn().mockResolvedValue(undefined),
-			execute: vi
-				.fn()
-				.mockResolvedValueOnce(
-					create(MpdResponseSchema, {
-						command: {
-							case: "listplaylistinfo",
-							value: { songs: [song] },
-						},
-					}),
-				)
-				.mockResolvedValueOnce(
-					create(MpdResponseSchema, {
-						command: { case: "rm", value: {} },
-					}),
-				),
-		});
+describe("createTempPlaylistName", () => {
+	it("scales the random number into the playlist name", () => {
+		expect(createTempPlaylistName(0.5)).toBe("_temp_search_result_500000");
+		expect(createTempPlaylistName(0)).toBe("_temp_search_result_0");
+	});
+});
 
-		const result = await fetchSongs(
-			createProfile(),
-			["music/song.mp3"],
-			mpdClient,
-		);
-
-		expect(result).toHaveLength(1);
-		expect(result[0].path).toBe("music/song.mp3");
-		expect(mpdClient.executeBulk).toHaveBeenCalledTimes(1);
-		expect(mpdClient.execute).toHaveBeenCalledTimes(2);
+describe("playlist request builders", () => {
+	it("builds one playlistadd request per file path", () => {
+		const requests = createAddToPlaylistRequests(createProfile(), "tmp", [
+			"a.mp3",
+			"b.mp3",
+		]);
+		expect(requests.map((r) => r.command)).toEqual([
+			{
+				case: "playlistadd",
+				value: expect.objectContaining({ name: "tmp", uri: "a.mp3" }),
+			},
+			{
+				case: "playlistadd",
+				value: expect.objectContaining({ name: "tmp", uri: "b.mp3" }),
+			},
+		]);
 	});
 
-	it("returns empty array when response has unexpected command case", async () => {
-		const mpdClient = createMpdClient({
-			executeBulk: vi.fn().mockResolvedValue(undefined),
-			execute: vi
-				.fn()
-				.mockResolvedValueOnce(
-					create(MpdResponseSchema, {
-						command: { case: "rm", value: {} },
-					}),
-				)
-				.mockResolvedValueOnce(
-					create(MpdResponseSchema, {
-						command: { case: "rm", value: {} },
-					}),
-				),
-		});
-
-		const result = await fetchSongs(
-			createProfile(),
-			["music/song.mp3"],
-			mpdClient,
+	it("builds listplaylistinfo and rm requests for the playlist", () => {
+		const list = createListPlaylistRequest(createProfile(), "tmp");
+		const rm = createRemovePlaylistRequest(createProfile(), "tmp");
+		expect(list.command.case).toBe("listplaylistinfo");
+		expect(rm.command.case).toBe("rm");
+		expect(list.command.value).toEqual(
+			expect.objectContaining({ name: "tmp" }),
 		);
-
-		expect(result).toHaveLength(0);
-	});
-
-	it("sends no add commands for empty file paths", async () => {
-		const mpdClient = createMpdClient({
-			executeBulk: vi.fn().mockResolvedValue(undefined),
-			execute: vi
-				.fn()
-				.mockResolvedValueOnce(
-					create(MpdResponseSchema, {
-						command: {
-							case: "listplaylistinfo",
-							value: { songs: [] },
-						},
-					}),
-				)
-				.mockResolvedValueOnce(
-					create(MpdResponseSchema, {
-						command: { case: "rm", value: {} },
-					}),
-				),
-		});
-
-		const result = await fetchSongs(createProfile(), [], mpdClient);
-
-		expect(result).toHaveLength(0);
-		expect(mpdClient.executeBulk).toHaveBeenCalledWith([]);
+		expect(rm.command.value).toEqual(expect.objectContaining({ name: "tmp" }));
 	});
 });
