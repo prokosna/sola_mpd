@@ -7,45 +7,42 @@ import { getFreePort } from "../support/freePort.js";
 import { repoRoot } from "../support/paths.js";
 import type { TargetSession } from "./session.js";
 
-const backendPackageDir = path.join(repoRoot, "packages", "backend");
-const backendDist = path.join(backendPackageDir, "dist");
+const backendDist = path.join(repoRoot, "packages", "backend", "dist");
 const frontendDist = path.join(repoRoot, "packages", "frontend", "dist");
 
-/**
- * Lays out the built backend and frontend like the Docker image, but under the
- * temp dir: express's sendFile answers 404 for any path with a dot-directory
- * (such as a `.claude` worktree), and the repo's build output stays untouched.
- */
-function installBackend(workDir: string): string {
-	if (!fs.existsSync(path.join(frontendDist, "index.html"))) {
+/** Mirrors the Docker image: the backend serves the built frontend from dist/public. */
+function provideFrontend(): void {
+	const source = path.join(frontendDist, "index.html");
+	const publicDir = path.join(backendDist, "public");
+	if (!fs.existsSync(source)) {
 		throw new Error(
 			"packages/frontend/dist is missing; run `pnpm build` first",
 		);
 	}
-	const appDir = path.join(workDir, "app");
-	fs.mkdirSync(appDir, { recursive: true });
-	fs.copyFileSync(
-		path.join(backendDist, "index.mjs"),
-		path.join(appDir, "index.mjs"),
-	);
-	fs.cpSync(frontendDist, path.join(appDir, "public"), { recursive: true });
-	fs.symlinkSync(
-		path.join(backendPackageDir, "node_modules"),
-		path.join(appDir, "node_modules"),
-		"dir",
-	);
-	return path.join(appDir, "index.mjs");
+	const target = path.join(publicDir, "index.html");
+	if (
+		fs.existsSync(target) &&
+		fs.readFileSync(target).equals(fs.readFileSync(source))
+	) {
+		return;
+	}
+	fs.rmSync(publicDir, { recursive: true, force: true });
+	fs.cpSync(frontendDist, publicDir, { recursive: true });
 }
 
 type Backend = { url: string; stop: () => Promise<void> };
 
-async function startBackend(entry: string, cwd: string): Promise<Backend> {
+async function startBackend(cwd: string): Promise<Backend> {
 	const port = await getFreePort();
-	const child: ChildProcess = spawn(process.execPath, [entry], {
-		cwd,
-		env: { ...process.env, PORT: String(port) },
-		stdio: ["ignore", "pipe", "pipe"],
-	});
+	const child: ChildProcess = spawn(
+		process.execPath,
+		[path.join(backendDist, "index.mjs")],
+		{
+			cwd,
+			env: { ...process.env, PORT: String(port) },
+			stdio: ["ignore", "pipe", "pipe"],
+		},
+	);
 	let output = "";
 	child.stdout?.on("data", (c: Buffer) => {
 		output += c.toString("utf-8");
@@ -110,10 +107,10 @@ async function openPage(
 }
 
 export async function launchWebApp(): Promise<TargetSession> {
+	provideFrontend();
 	const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "sola-mpd-e2e-web-"));
-	const entry = installBackend(workDir);
 	const browser = await chromium.launch();
-	let backend = await startBackend(entry, workDir);
+	let backend = await startBackend(workDir);
 	let current = await openPage(browser, backend.url);
 
 	return {
@@ -130,7 +127,7 @@ export async function launchWebApp(): Promise<TargetSession> {
 		restart: async () => {
 			await current.page.context().close();
 			await backend.stop();
-			backend = await startBackend(entry, workDir);
+			backend = await startBackend(workDir);
 			current = await openPage(browser, backend.url);
 		},
 		close: async () => {
