@@ -135,6 +135,41 @@ describe("songMetadata", () => {
 		);
 	});
 
+	it("convertStringToSongMetadataValue preserves hyphenated names, zero-padded digits, and text tags", () => {
+		for (const literal of ["Blink-182", "Sum-41", "1-2", "-1", "007", "01"]) {
+			expect(convertStringToSongMetadataValue(literal).value).toEqual({
+				case: "stringValue",
+				value: create(StringValueSchema, { value: literal }),
+			});
+		}
+
+		expect(
+			convertStringToSongMetadataValue("42", Song_MetadataTag.TITLE).value,
+		).toEqual({
+			case: "stringValue",
+			value: create(StringValueSchema, { value: "42" }),
+		});
+		expect(
+			convertStringToSongMetadataValue("2020-01-01", Song_MetadataTag.DATE)
+				.value,
+		).toEqual({
+			case: "stringValue",
+			value: create(StringValueSchema, { value: "2020-01-01" }),
+		});
+		expect(
+			convertStringToSongMetadataValue("7", Song_MetadataTag.TRACK).value,
+		).toEqual({
+			case: "intValue",
+			value: create(Int32ValueSchema, { value: 7 }),
+		});
+		expect(
+			convertStringToSongMetadataValue("180", Song_MetadataTag.DURATION).value,
+		).toEqual({
+			case: "floatValue",
+			value: create(FloatValueSchema, { value: 180 }),
+		});
+	});
+
 	it("convertSongMetadataValueToString should return correct string representation", () => {
 		const stringValue = create(Song_MetadataValueSchema, {
 			value: {

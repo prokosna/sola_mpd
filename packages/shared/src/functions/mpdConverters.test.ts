@@ -239,6 +239,29 @@ describe("mpdConverters", () => {
 		);
 	});
 
+	it("convertConditionToString emits base filter for UNKNOWN tag with CONTAIN", () => {
+		const condition = create(FilterConditionSchema, {
+			tag: Song_MetadataTag.UNKNOWN,
+			operator: FilterCondition_Operator.CONTAIN,
+			value: create(Song_MetadataValueSchema, {
+				value: {
+					case: "stringValue",
+					value: create(StringValueSchema, { value: "Jazz/Miles Davis" }),
+				},
+			}),
+		});
+		expect(convertConditionToString(condition)).toBe('base "Jazz/Miles Davis"');
+
+		const invalid = create(FilterConditionSchema, {
+			tag: Song_MetadataTag.UNKNOWN,
+			operator: FilterCondition_Operator.EQUAL,
+			value: condition.value,
+		});
+		expect(() => convertConditionToString(invalid)).toThrow(
+			"UNKNOWN tag is only supported for base URI filtering",
+		);
+	});
+
 	it("convertSongMetadataTagToMpdSortTag should map special sort keys", () => {
 		expect(
 			convertSongMetadataTagToMpdSortTag(Song_MetadataTag.UPDATED_AT),

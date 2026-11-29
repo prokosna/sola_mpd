@@ -89,6 +89,15 @@ export function convertConditionToString(condition: FilterCondition): string {
 		const iso = date.toISOString().replace(/\.\d{3}Z$/, "Z");
 		return `added-since "${iso}"`;
 	}
+	if (condition.tag === Song_MetadataTag.UNKNOWN) {
+		if (condition.operator !== FilterCondition_Operator.CONTAIN) {
+			throw new Error("UNKNOWN tag is only supported for base URI filtering");
+		}
+		const base = escapeConditionArg(
+			convertSongMetadataValueToString(condition.value),
+		);
+		return `base "${base}"`;
+	}
 	const left = Song_MetadataTag[condition.tag]
 		.replaceAll("_", "")
 		.toLowerCase();

@@ -452,6 +452,39 @@ describe("search", () => {
 				FilterCondition_Operator.EQUAL,
 			);
 		});
+
+		it("preserves hyphenated artist names and zero-padded titles as stringValue", () => {
+			const result = convertFormValuesToSearch({
+				name: "Bands",
+				queries: [
+					{
+						conditions: [
+							{
+								uuid: "1",
+								tag: "Artist",
+								operator: "=",
+								value: "Blink-182",
+							},
+							{
+								uuid: "2",
+								tag: "Title",
+								operator: "=",
+								value: "007",
+							},
+						],
+					},
+				],
+			});
+			const [c1, c2] = result.queries[0].conditions;
+			expect(c1.value?.value).toEqual({
+				case: "stringValue",
+				value: expect.objectContaining({ value: "Blink-182" }),
+			});
+			expect(c2.value?.value).toEqual({
+				case: "stringValue",
+				value: expect.objectContaining({ value: "007" }),
+			});
+		});
 	});
 });
 

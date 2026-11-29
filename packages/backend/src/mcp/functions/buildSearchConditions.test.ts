@@ -36,4 +36,26 @@ describe("buildSearchConditions", () => {
 			buildSearchConditions({ added_since: "not a date" }),
 		).toThrowError(/added_since/);
 	});
+
+	it("preserves hyphenated artist/album strings and leading-zero titles verbatim", () => {
+		const conditions = buildSearchConditions({
+			artist: "Blink-182",
+			album: "Sum-41",
+			title_contains: "007",
+			date_equals: "2020-05",
+		});
+		const expression = convertConditionsToString(conditions);
+		expect(expression).toBe(
+			'((artist == "Blink-182") AND (album == "Sum-41") AND (title contains "007") AND (date == "2020-05"))',
+		);
+	});
+
+	it("maps uri_starts_with to MPD base filter with outer slashes stripped", () => {
+		const conditions = buildSearchConditions({
+			uri_starts_with: "/Jazz/Miles Davis/",
+		});
+		expect(convertConditionsToString(conditions)).toBe(
+			'((base "Jazz/Miles Davis"))',
+		);
+	});
 });

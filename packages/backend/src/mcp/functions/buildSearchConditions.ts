@@ -1,6 +1,9 @@
 import { create } from "@bufbuild/protobuf";
-import { TimestampSchema, timestampFromDate } from "@bufbuild/protobuf/wkt";
-import { convertStringToSongMetadataValue } from "@sola_mpd/shared/src/functions/songMetadata.js";
+import {
+	StringValueSchema,
+	TimestampSchema,
+	timestampFromDate,
+} from "@bufbuild/protobuf/wkt";
 import {
 	type FilterCondition,
 	FilterCondition_Operator,
@@ -35,7 +38,12 @@ function makeCondition(
 	return create(FilterConditionSchema, {
 		tag,
 		operator,
-		value: convertStringToSongMetadataValue(value),
+		value: create(Song_MetadataValueSchema, {
+			value: {
+				case: "stringValue",
+				value: create(StringValueSchema, { value }),
+			},
+		}),
 	});
 }
 
@@ -146,13 +154,16 @@ export function buildSearchConditions(filter: SimpleFilter): FilterCondition[] {
 		);
 	}
 	if (filter.uri_starts_with) {
-		conditions.push(
-			makeCondition(
-				Song_MetadataTag.UNKNOWN,
-				FilterCondition_Operator.CONTAIN,
-				filter.uri_starts_with,
-			),
-		);
+		const base = filter.uri_starts_with.replace(/^\/+|\/+$/g, "");
+		if (base !== "") {
+			conditions.push(
+				makeCondition(
+					Song_MetadataTag.UNKNOWN,
+					FilterCondition_Operator.CONTAIN,
+					base,
+				),
+			);
+		}
 	}
 	if (filter.added_since) {
 		const ms = Date.parse(filter.added_since);

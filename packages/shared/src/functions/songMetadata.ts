@@ -97,52 +97,88 @@ export function getSongMetadataAsAudioFormat(
 	return format;
 }
 
-export function convertStringToSongMetadataValue(
-	value: string,
-): Song_MetadataValue {
-	if (value === "") {
-		return create(Song_MetadataValueSchema, {
-			value: {
-				case: "stringValue",
-				value: create(StringValueSchema, { value: "" }),
-			},
-		});
-	}
+const ISO_DATE_PREFIX_RE = /^\d{4}-\d{2}-\d{2}(?:[T\s].*)?$/;
+const CANONICAL_INT_RE = /^(?:0|[1-9]\d*)$/;
+const CANONICAL_FLOAT_RE = /^(?:0|[1-9]\d*)\.\d+$/;
 
-	const tryDate = dayjs(value);
-	if (tryDate.isValid() && value.includes("-")) {
-		return create(Song_MetadataValueSchema, {
-			value: {
-				case: "timestamp",
-				value: timestampFromDate(tryDate.toDate()),
-			},
-		});
-	}
-
-	const tryNumber = Number(value);
-	if (!Number.isNaN(tryNumber)) {
-		if (tryNumber % 1 === 0) {
-			return create(Song_MetadataValueSchema, {
-				value: {
-					case: "intValue",
-					value: create(Int32ValueSchema, { value: tryNumber }),
-				},
-			});
-		}
-		return create(Song_MetadataValueSchema, {
-			value: {
-				case: "floatValue",
-				value: create(FloatValueSchema, { value: tryNumber }),
-			},
-		});
-	}
-
+function createStringMetadataValue(value: string): Song_MetadataValue {
 	return create(Song_MetadataValueSchema, {
 		value: {
 			case: "stringValue",
 			value: create(StringValueSchema, { value }),
 		},
 	});
+}
+
+export function convertStringToSongMetadataValue(
+	value: string,
+	tag?: Song_MetadataTag,
+): Song_MetadataValue {
+	if (value === "") {
+		return createStringMetadataValue("");
+	}
+
+	const allowTimestamp =
+		tag === undefined ||
+		tag === Song_MetadataTag.UPDATED_AT ||
+		tag === Song_MetadataTag.ADDED_AT;
+	if (allowTimestamp && ISO_DATE_PREFIX_RE.test(value)) {
+		const tryDate = dayjs(value);
+		if (tryDate.isValid()) {
+			return create(Song_MetadataValueSchema, {
+				value: {
+					case: "timestamp",
+					value: timestampFromDate(tryDate.toDate()),
+				},
+			});
+		}
+	}
+
+	const allowInt =
+		tag === undefined ||
+		tag === Song_MetadataTag.TRACK ||
+		tag === Song_MetadataTag.DISC ||
+		tag === Song_MetadataTag.ID ||
+		tag === Song_MetadataTag.POSITION ||
+		tag === Song_MetadataTag.DURATION ||
+		tag === Song_MetadataTag.TIME;
+	if (allowInt && CANONICAL_INT_RE.test(value)) {
+		const parsed = Number(value);
+		if (Number.isSafeInteger(parsed)) {
+			if (tag === Song_MetadataTag.DURATION || tag === Song_MetadataTag.TIME) {
+				return create(Song_MetadataValueSchema, {
+					value: {
+						case: "floatValue",
+						value: create(FloatValueSchema, { value: parsed }),
+					},
+				});
+			}
+			return create(Song_MetadataValueSchema, {
+				value: {
+					case: "intValue",
+					value: create(Int32ValueSchema, { value: parsed }),
+				},
+			});
+		}
+	}
+
+	const allowFloat =
+		tag === undefined ||
+		tag === Song_MetadataTag.DURATION ||
+		tag === Song_MetadataTag.TIME;
+	if (allowFloat && CANONICAL_FLOAT_RE.test(value)) {
+		const parsed = Number(value);
+		if (Number.isFinite(parsed)) {
+			return create(Song_MetadataValueSchema, {
+				value: {
+					case: "floatValue",
+					value: create(FloatValueSchema, { value: parsed }),
+				},
+			});
+		}
+	}
+
+	return createStringMetadataValue(value);
 }
 
 export function convertSongMetadataValueToString(
