@@ -9,4 +9,8 @@ export default defineConfig({
 		screenshot: "only-on-failure",
 		trace: "retain-on-failure",
 	},
+	projects: [
+		{ name: "desktop", testMatch: "desktop.test.ts" },
+		{ name: "web", testMatch: "web.test.ts" },
+	],
 });
