@@ -16,8 +16,8 @@ type GlobalFilterTargetColumn = { tag: Song_MetadataTag };
 export function convertGlobalFilterTextToTokens(text: string): string[] {
 	return text
 		.split(/\s+/)
-		.filter((v) => v !== "")
-		.map((v) => v.toLowerCase());
+		.map((v) => normalize(v))
+		.filter((v) => v !== "");
 }
 
 // Match what the song table shows, so text copied from it filters back to it.
