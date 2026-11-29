@@ -1,16 +1,19 @@
-name: Test for pull requests
+name: Test
 
 on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened]
+  # Validates main itself: release PRs are not refreshed for test/chore commits.
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -21,7 +24,7 @@ jobs:
         node-version: [26.x]
 
     steps:
-      - name: Checkout PR merge commit
+      - name: Checkout
         uses: actions/checkout@v7
 
       - name: Install pnpm
