@@ -1,0 +1,14 @@
+{
+	"name": "@sola_mpd/e2e",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "tsc --noEmit",
+		"test:e2e": "pnpm --filter @sola_mpd/desktop exec install-electron && xvfb-run --auto-servernum playwright test"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.65.1",
+		"@types/node": "^24.19.2"
+	}
+}

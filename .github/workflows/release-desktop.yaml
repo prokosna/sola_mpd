@@ -75,7 +75,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-desktop-e2e-${{ matrix.platform }}
-          path: packages/desktop/test-results
+          path: packages/e2e/test-results
           if-no-files-found: ignore
 
       - name: Upload release assets

@@ -65,7 +65,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: desktop-e2e-results-linux
-          path: packages/desktop/test-results
+          path: packages/e2e/test-results
           if-no-files-found: ignore
       - name: Test building docker container
         run: docker compose create
