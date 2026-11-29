@@ -12,7 +12,7 @@ export default defineConfig({
 	},
 	test: {
 		globals: true,
-		root: "src",
+		include: ["src/**/*.test.{ts,tsx}"],
 		reporters: ["default"],
 	},
 });
