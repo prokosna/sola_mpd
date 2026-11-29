@@ -92,4 +92,52 @@ describe("SubsonicApiHttp", () => {
 		);
 		expect(fetchSpy).toHaveBeenCalledTimes(1);
 	});
+
+	it("matches a Subsonic song with populated album when MPD album tag is empty", async () => {
+		vi.spyOn(globalThis, "fetch").mockResolvedValue(
+			new Response(
+				JSON.stringify({
+					"subsonic-response": {
+						status: "ok",
+						searchResult3: {
+							song: [
+								{
+									id: "s1",
+									title: "Track 1",
+									artist: "Artist 1",
+									album: "Greatest Hits",
+								},
+							],
+						},
+					},
+				}),
+				{ status: 200 },
+			),
+		);
+		const client = new SubsonicApiHttp("http://localhost:4533/rest", "u", "p");
+		const song = create(SongSchema, {
+			metadata: {
+				[Song_MetadataTag.TITLE]: create(Song_MetadataValueSchema, {
+					value: {
+						case: "stringValue",
+						value: create(StringValueSchema, { value: "Track 1" }),
+					},
+				}),
+				[Song_MetadataTag.ARTIST]: create(Song_MetadataValueSchema, {
+					value: {
+						case: "stringValue",
+						value: create(StringValueSchema, { value: "Artist 1" }),
+					},
+				}),
+			},
+		});
+
+		const result = await client.find(song);
+		expect(result).toEqual({
+			id: "s1",
+			title: "Track 1",
+			artist: "Artist 1",
+			album: "Greatest Hits",
+		});
+	});
 });
