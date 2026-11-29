@@ -22,7 +22,7 @@ export const playQueueSongsAsyncAtom = atomWithRefresh(async (get) => {
 	return await fetchPlayQueueSongs(mpdClient, profile);
 });
 
-const playQueueSongsAtom = atomWithSync(playQueueSongsAsyncAtom);
+export const playQueueSongsAtom = atomWithSync(playQueueSongsAsyncAtom);
 
 export const playQueueVisibleSongsAtom = atom((get) => {
 	const playQueueSongs = get(playQueueSongsAtom);

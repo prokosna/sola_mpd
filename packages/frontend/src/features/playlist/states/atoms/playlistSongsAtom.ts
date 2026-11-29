@@ -8,6 +8,7 @@ import { globalFilterTokensAtom } from "../../../global_filter/states/atoms/glob
 import { pathnameAtom } from "../../../location/states/atoms/locationAtom";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../profile/states/atoms/mpdProfileAtom";
+import { assignSongIndices } from "../../../song_table";
 import { songTableColumnViewAtom } from "../../../song_table/states/atoms/songTableColumnViewAtom";
 import { fetchPlaylistSongs } from "../../functions/playlistOperations";
 
@@ -25,10 +26,11 @@ export const playlistSongsAsyncAtom = atomWithRefresh(async (get) => {
 		return [];
 	}
 
-	return await fetchPlaylistSongs(mpdClient, profile, selectedPlaylist);
+	const songs = await fetchPlaylistSongs(mpdClient, profile, selectedPlaylist);
+	return assignSongIndices(songs);
 });
 
-const playlistSongsAtom = atomWithSync(playlistSongsAsyncAtom);
+export const playlistSongsAtom = atomWithSync(playlistSongsAsyncAtom);
 
 export const playlistVisibleSongsAtom = atom((get) => {
 	const playlistSongs = get(playlistSongsAtom);

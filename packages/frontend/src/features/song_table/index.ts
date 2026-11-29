@@ -16,6 +16,7 @@ export {
 	convertSongMetadataTagFromDisplayName,
 	convertSongMetadataTagToDisplayName,
 } from "./functions/songTableConversion";
+export { assignSongIndices } from "./functions/songTableIndex";
 export {
 	getSongTableKey,
 	getTargetSongsForContextMenu,

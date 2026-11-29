@@ -4,6 +4,7 @@ import { atom } from "jotai";
 import { mpdClientAtom } from "../../../mpd";
 import { currentMpdProfileAtom } from "../../../profile";
 import { buildDropDuplicatePlaylistSongsCommands } from "../../functions/playlistSongOperations";
+import { playlistSongsAtom } from "../atoms/playlistSongsAtom";
 
 export const dropDuplicatePlaylistSongsActionAtom = atom(
 	null,
@@ -14,7 +15,12 @@ export const dropDuplicatePlaylistSongsActionAtom = atom(
 	): Promise<number> => {
 		const mpdClient = get(mpdClientAtom);
 		const profile = get(currentMpdProfileAtom);
-		if (mpdClient === undefined || profile === undefined) {
+		const allSongs = get(playlistSongsAtom);
+		if (
+			mpdClient === undefined ||
+			profile === undefined ||
+			allSongs === undefined
+		) {
 			return 0;
 		}
 		const { commands, duplicateCount } =
@@ -22,6 +28,7 @@ export const dropDuplicatePlaylistSongsActionAtom = atom(
 				params.sortedSongs,
 				params.playlistName,
 				profile,
+				allSongs,
 			);
 		if (duplicateCount === 0) {
 			return 0;

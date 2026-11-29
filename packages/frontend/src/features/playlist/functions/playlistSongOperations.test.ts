@@ -121,6 +121,38 @@ describe("buildDropDuplicatePlaylistSongsCommands", () => {
 		expect(duplicateCount).toBe(0);
 		expect(commands).toHaveLength(0);
 	});
+
+	it("should preserve unfiltered songs when dropping duplicates from a filtered subset", () => {
+		const jazz1 = create(SongSchema, { index: 0, path: "/jazz.mp3" });
+		const jazzDup = create(SongSchema, { index: 1, path: "/jazz.mp3" });
+		const rock1 = create(SongSchema, { index: 2, path: "/rock.mp3" });
+		const pop1 = create(SongSchema, { index: 3, path: "/pop.mp3" });
+		const rockDup = create(SongSchema, { index: 4, path: "/rock.mp3" });
+		const allSongs = [jazz1, jazzDup, rock1, pop1, rockDup];
+		const visibleRockSongs = [rock1, rockDup];
+
+		const { commands, duplicateCount } =
+			buildDropDuplicatePlaylistSongsCommands(
+				visibleRockSongs,
+				"MyPlaylist",
+				createProfile(),
+				allSongs,
+			);
+		expect(duplicateCount).toBe(1);
+		expect(commands).toHaveLength(5);
+		expect(commands[0].command.case).toBe("playlistclear");
+		const addedUris = commands
+			.slice(1)
+			.map((cmd) =>
+				cmd.command.case === "playlistadd" ? cmd.command.value.uri : "",
+			);
+		expect(addedUris).toEqual([
+			"/jazz.mp3",
+			"/jazz.mp3",
+			"/rock.mp3",
+			"/pop.mp3",
+		]);
+	});
 });
 
 describe("buildReorderPlaylistCommands", () => {
