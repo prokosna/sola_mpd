@@ -53,7 +53,7 @@ export function useAllSongsSongTableProps(
 	// Kick off the progressive load on entering the page when the server
 	// supports it. The loader is idempotent: re-entering with cached data is a
 	// no-op because it short-circuits when `hasMore` is false.
-	const isFast = capabilities.isMpd024OrLater;
+	const isFast = capabilities?.isMpd024OrLater === true;
 	const hasAttemptedErrorRetryRef = useRef(false);
 	const canRetryStaleError =
 		fastState.error !== undefined && !hasAttemptedErrorRetryRef.current;

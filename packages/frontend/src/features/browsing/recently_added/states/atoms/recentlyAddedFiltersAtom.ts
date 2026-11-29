@@ -100,6 +100,9 @@ const recentlyAddedFastSortedFilterValuesMapAtom = atom((get) => {
 
 const recentlyAddedSortedFilterValuesMapAtom = atom((get) => {
 	const capabilities = get(mpdCapabilitiesAtom);
+	if (capabilities === undefined) {
+		return undefined;
+	}
 	if (capabilities.isMpd024OrLater) {
 		return get(recentlyAddedFastSortedFilterValuesMapAtom);
 	}

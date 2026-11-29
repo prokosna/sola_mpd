@@ -9,6 +9,9 @@ import { setAllSongsFastStateActionAtom } from "./setAllSongsFastStateActionAtom
 
 export const refreshAllSongsActionAtom = atom(null, (get, set) => {
 	const capabilities = get(mpdCapabilitiesAtom);
+	if (capabilities === undefined) {
+		return;
+	}
 	if (capabilities.isMpd024OrLater) {
 		const profile = get(currentMpdProfileAtom);
 		if (profile === undefined) {

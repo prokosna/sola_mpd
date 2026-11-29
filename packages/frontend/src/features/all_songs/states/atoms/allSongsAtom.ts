@@ -32,6 +32,9 @@ const allSongsFastAtom = atom((get) => {
 
 export const allSongsAtom = atom((get) => {
 	const capabilities = get(mpdCapabilitiesAtom);
+	if (capabilities === undefined) {
+		return undefined;
+	}
 	if (capabilities.isMpd024OrLater) {
 		return get(allSongsFastAtom);
 	}

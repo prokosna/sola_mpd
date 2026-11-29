@@ -7,9 +7,12 @@ export type MpdCapabilities = {
 	isMpd024OrLater: boolean;
 };
 
-export const mpdCapabilitiesAtom = atom<MpdCapabilities>((get) => {
+export const mpdCapabilitiesAtom = atom<MpdCapabilities | undefined>((get) => {
 	const stats = get(statsAtom);
+	if (stats === undefined) {
+		return undefined;
+	}
 	return {
-		isMpd024OrLater: isMpd024OrLater(stats?.version),
+		isMpd024OrLater: isMpd024OrLater(stats.version),
 	};
 });
