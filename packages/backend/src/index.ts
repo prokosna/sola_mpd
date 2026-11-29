@@ -11,7 +11,10 @@ import { createMcpRouter } from "./mcp/mcpRouter.js";
 import { LibraryIndexSqlite } from "./mcp/services/LibraryIndexSqlite.js";
 import { McpMessageHandlerStreamableHttp } from "./mcp/transports/McpMessageHandlerStreamableHttp.js";
 import { registerMessagingHandlers } from "./registerMessagingHandlers.js";
-import { isAllowedRequestOrigin } from "./utils/isAllowedRequestOrigin.js";
+import {
+	isAllowedRequestOrigin,
+	parseAllowedOrigins,
+} from "./utils/isAllowedRequestOrigin.js";
 import { sweepViewStateBlobsUseCase } from "./view_state_blobs/application/viewStateBlobUseCases.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -46,13 +49,12 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 };
 app.use(errorHandler);
 
-const MAX_SOCKET_HTTP_BUFFER_BYTES = 16 * 1024 * 1024;
-
+const allowedOrigins = parseAllowedOrigins(process.env.SOLA_ALLOWED_ORIGINS);
 const io = new SocketIOServer(server, {
 	path: "/io/",
-	maxHttpBufferSize: MAX_SOCKET_HTTP_BUFFER_BYTES,
+	maxHttpBufferSize: 1.024e9,
 	allowRequest: (req, callback) => {
-		const allowed = isAllowedRequestOrigin(req.headers);
+		const allowed = isAllowedRequestOrigin(req.headers, allowedOrigins);
 		callback(allowed ? null : "Cross-origin request rejected", allowed);
 	},
 });

@@ -1,5 +1,6 @@
-import { create, toBinary } from "@bufbuild/protobuf";
+import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import {
+	MpdRequestBulkSchema,
 	MpdRequestSchema,
 	MpdResponseSchema,
 } from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
@@ -72,5 +73,24 @@ describe("MpdClientMessaging", () => {
 
 		await expect(result).rejects.toBeInstanceOf(MpdCommandError);
 		await expect(result).rejects.toThrow("connection refused");
+	});
+
+	it("splits large bulk commands into sequential chunks and skips empty lists", async () => {
+		const emit = vi.fn().mockResolvedValue(undefined);
+		const client = createMessagingClient({ emit });
+		const mpdClient = new MpdClientMessaging(client);
+
+		await mpdClient.commandBulk([]);
+		expect(emit).not.toHaveBeenCalled();
+
+		const reqs = Array.from({ length: 12_000 }, () => request);
+		await mpdClient.commandBulk(reqs);
+
+		expect(emit).toHaveBeenCalledTimes(3);
+		const chunkSizes = emit.mock.calls.map(
+			([, bytes]) =>
+				fromBinary(MpdRequestBulkSchema, bytes as Uint8Array).requests.length,
+		);
+		expect(chunkSizes).toEqual([5_000, 5_000, 2_000]);
 	});
 });

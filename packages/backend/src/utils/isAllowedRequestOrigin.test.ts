@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { isAllowedRequestOrigin } from "./isAllowedRequestOrigin.js";
+import {
+	isAllowedRequestOrigin,
+	parseAllowedOrigins,
+} from "./isAllowedRequestOrigin.js";
 
 describe("isAllowedRequestOrigin", () => {
 	it("allows non-browser requests that omit the Origin header", () => {
@@ -66,6 +69,61 @@ describe("isAllowedRequestOrigin", () => {
 			isAllowedRequestOrigin({
 				origin: "http://192.168.1.50:3000",
 			}),
+		).toBe(false);
+	});
+
+	it("allows configured reverse-proxy origins even when Host is rewritten to upstream", () => {
+		const allowedOrigins = parseAllowedOrigins(
+			"https://mpd.example.com/, https://music.internal:8443",
+		);
+		expect(
+			isAllowedRequestOrigin(
+				{
+					origin: "https://mpd.example.com",
+					host: "127.0.0.1:3000",
+				},
+				allowedOrigins,
+			),
+		).toBe(true);
+		expect(
+			isAllowedRequestOrigin(
+				{
+					origin: "https://music.internal:8443",
+					host: "127.0.0.1:3000",
+				},
+				allowedOrigins,
+			),
+		).toBe(true);
+		expect(
+			isAllowedRequestOrigin(
+				{
+					origin: "https://evil.example",
+					host: "127.0.0.1:3000",
+				},
+				allowedOrigins,
+			),
+		).toBe(false);
+	});
+
+	it("supports wildcard '*' in parseAllowedOrigins while still rejecting non-HTTP origins", () => {
+		const allowedOrigins = parseAllowedOrigins(" * ");
+		expect(
+			isAllowedRequestOrigin(
+				{
+					origin: "https://anywhere.example",
+					host: "127.0.0.1:3000",
+				},
+				allowedOrigins,
+			),
+		).toBe(true);
+		expect(
+			isAllowedRequestOrigin(
+				{
+					origin: "null",
+					host: "127.0.0.1:3000",
+				},
+				allowedOrigins,
+			),
 		).toBe(false);
 	});
 });

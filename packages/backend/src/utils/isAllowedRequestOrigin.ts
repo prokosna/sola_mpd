@@ -2,6 +2,38 @@ import type { IncomingHttpHeaders } from "node:http";
 
 const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
+export type AllowedOrigins = ReadonlySet<string> | "*";
+
+export function parseAllowedOrigins(
+	raw: string | undefined,
+): AllowedOrigins | undefined {
+	if (raw === undefined) {
+		return undefined;
+	}
+	const entries = raw
+		.split(",")
+		.map((entry) => entry.trim())
+		.filter((entry) => entry !== "");
+	if (entries.length === 0) {
+		return undefined;
+	}
+	if (entries.includes("*")) {
+		return "*";
+	}
+	const origins = new Set<string>();
+	for (const entry of entries) {
+		try {
+			const parsed = new URL(entry);
+			if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+				origins.add(parsed.origin);
+			}
+		} catch {
+			// Ignore malformed entries rather than crashing server startup.
+		}
+	}
+	return origins.size > 0 ? origins : undefined;
+}
+
 function firstHeaderValue(
 	value: string | string[] | undefined,
 ): string | undefined {
@@ -35,7 +67,10 @@ function matchesTargetHost(
 	);
 }
 
-export function isAllowedRequestOrigin(headers: IncomingHttpHeaders): boolean {
+export function isAllowedRequestOrigin(
+	headers: IncomingHttpHeaders,
+	allowedOrigins?: AllowedOrigins,
+): boolean {
 	const origin = headers.origin;
 	if (origin === undefined) {
 		return true;
@@ -48,6 +83,9 @@ export function isAllowedRequestOrigin(headers: IncomingHttpHeaders): boolean {
 	}
 	if (originUrl.protocol !== "http:" && originUrl.protocol !== "https:") {
 		return false;
+	}
+	if (allowedOrigins === "*" || allowedOrigins?.has(originUrl.origin)) {
+		return true;
 	}
 	const host = firstHeaderValue(headers.host);
 	const forwardedHost = firstHeaderValue(headers["x-forwarded-host"]);

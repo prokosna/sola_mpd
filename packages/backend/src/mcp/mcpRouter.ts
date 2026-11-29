@@ -1,15 +1,22 @@
 import express, { type Request, type Response, Router } from "express";
 
-import { isAllowedRequestOrigin } from "../utils/isAllowedRequestOrigin.js";
+import {
+	type AllowedOrigins,
+	isAllowedRequestOrigin,
+	parseAllowedOrigins,
+} from "../utils/isAllowedRequestOrigin.js";
 import type { McpMessageHandler } from "./transports/McpMessageHandler.js";
 
 export function createMcpRouter(
 	handler: McpMessageHandler,
+	allowedOrigins: AllowedOrigins | undefined = parseAllowedOrigins(
+		process.env.SOLA_ALLOWED_ORIGINS,
+	),
 ): ReturnType<typeof Router> {
 	const router: ReturnType<typeof Router> = Router();
 
 	router.use((req: Request, res: Response, next) => {
-		if (!isAllowedRequestOrigin(req.headers)) {
+		if (!isAllowedRequestOrigin(req.headers, allowedOrigins)) {
 			res.status(403).json({ error: "Cross-origin request rejected" });
 			return;
 		}
