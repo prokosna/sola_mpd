@@ -27,9 +27,9 @@ function matchesFilteringCondition(
 
 	switch (operator) {
 		case FilterCondition_Operator.EQUAL:
-			return songMetadataValue === String(conditionValue);
+			return String(songMetadataValue) === String(conditionValue);
 		case FilterCondition_Operator.NOT_EQUAL:
-			return songMetadataValue !== String(conditionValue);
+			return String(songMetadataValue) !== String(conditionValue);
 		case FilterCondition_Operator.CONTAIN:
 			return String(songMetadataValue).includes(String(conditionValue));
 		case FilterCondition_Operator.NOT_CONTAIN:

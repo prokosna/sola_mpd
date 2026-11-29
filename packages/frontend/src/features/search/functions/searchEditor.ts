@@ -10,7 +10,10 @@ import {
 	convertSongMetadataTagToDisplayName,
 } from "../../song_table";
 import type { ConditionFormValues } from "../types/searchTypes";
-import { listSearchSongMetadataTags } from "./search";
+import {
+	isValidOperatorWithMetadataTag,
+	listSearchSongMetadataTags,
+} from "./search";
 
 const DATE_INPUT_TAGS: readonly Song_MetadataTag[] = [
 	Song_MetadataTag.UPDATED_AT,
@@ -55,4 +58,25 @@ export function listAvailableSearchOperators(
 		(operator) =>
 			isMpd024OrLater || operator !== FilterCondition_Operator.ADDED_SINCE,
 	);
+}
+
+export function resolveOperatorForSelectedTag(
+	tagDisplayName: string | null,
+	currentOperatorDisplayName: string,
+	isMpd024OrLater: boolean,
+): string {
+	if (tagDisplayName === null || tagDisplayName === "") {
+		return "";
+	}
+	const tag = convertSongMetadataTagFromDisplayName(tagDisplayName);
+	if (tag === undefined) {
+		return "";
+	}
+	const validOperatorNames = listAvailableSearchOperators(isMpd024OrLater)
+		.filter((operator) => isValidOperatorWithMetadataTag(tag, operator))
+		.map((operator) => convertOperatorToDisplayName(operator));
+	if (validOperatorNames.includes(currentOperatorDisplayName)) {
+		return currentOperatorDisplayName;
+	}
+	return validOperatorNames[0] ?? "";
 }

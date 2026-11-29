@@ -13,6 +13,7 @@ import {
 	isDateInputTag,
 	listAvailableSearchOperators,
 	listAvailableSearchTags,
+	resolveOperatorForSelectedTag,
 } from "./searchEditor";
 
 function createCondition(
@@ -128,6 +129,19 @@ describe("searchEditor", () => {
 			const all = listAllFilterConditionOperators();
 			const legacy = listAvailableSearchOperators(false);
 			expect(legacy.length).toBe(all.length - 1);
+		});
+	});
+
+	describe("resolveOperatorForSelectedTag", () => {
+		it("preserves the current operator when still valid for the new tag", () => {
+			expect(resolveOperatorForSelectedTag("Artist", "=", true)).toBe("=");
+		});
+
+		it("falls back to the first valid operator when switching to Duration or Added At", () => {
+			expect(resolveOperatorForSelectedTag("Duration", "=", true)).toBe("<");
+			expect(resolveOperatorForSelectedTag("Added At", "=", true)).toBe(
+				convertOperatorToDisplayName(FilterCondition_Operator.ADDED_SINCE),
+			);
 		});
 	});
 });

@@ -33,6 +33,7 @@ import {
 	isDateInputTag,
 	listAvailableSearchOperators,
 	listAvailableSearchTags,
+	resolveOperatorForSelectedTag,
 } from "../functions/searchEditor";
 import { useSearchQueryEditorHandlers } from "../hooks/useSearchQueryEditorHandlers";
 import { isSearchLoadingAtom } from "../states/atoms/searchUiAtom";
@@ -161,7 +162,14 @@ export function SearchNavigationQueryEditor({
 												{...tagInputProps}
 												onChange={(value) => {
 													tagInputProps.onChange?.(value);
-													form.setFieldValue(operatorPath, "");
+													form.setFieldValue(
+														operatorPath,
+														resolveOperatorForSelectedTag(
+															value,
+															condition.operator,
+															isMpd024OrLater,
+														),
+													);
 													form.setFieldValue(valuePath, "");
 												}}
 											/>

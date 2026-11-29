@@ -103,6 +103,34 @@ describe("songFilter", () => {
 			expect(result[0].path).toBe("/b.mp3");
 		});
 
+		it("should filter numeric tags by EQUAL and NOT_EQUAL operators", () => {
+			const songs = [
+				createSong("/track1.mp3", {
+					[Song_MetadataTag.TRACK]: createIntMetadataValue(1),
+				}),
+				createSong("/track2.mp3", {
+					[Song_MetadataTag.TRACK]: createIntMetadataValue(2),
+				}),
+			];
+			const eqCond = createCondition(
+				Song_MetadataTag.TRACK,
+				FilterCondition_Operator.EQUAL,
+				createIntMetadataValue(2),
+			);
+			expect(
+				filterSongsByAndConditions(songs, [eqCond]).map((s) => s.path),
+			).toEqual(["/track2.mp3"]);
+
+			const neqCond = createCondition(
+				Song_MetadataTag.TRACK,
+				FilterCondition_Operator.NOT_EQUAL,
+				createIntMetadataValue(2),
+			);
+			expect(
+				filterSongsByAndConditions(songs, [neqCond]).map((s) => s.path),
+			).toEqual(["/track1.mp3"]);
+		});
+
 		it("should filter by CONTAIN operator", () => {
 			const songs = [
 				createSong("/a.mp3", {
