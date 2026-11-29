@@ -5,7 +5,7 @@ import type { MpdProfile } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.
 import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 
 import { getSongTableKey } from "../../song_table/functions/songTableKey";
-import { SongTableKeyType } from "../../song_table/types/songTableTypes";
+import type { SongTableKeyType } from "../../song_table/types/songTableTypes";
 
 function buildPlaylistClearCommand(
 	playlistName: string,
@@ -68,20 +68,17 @@ export function buildClearPlaylistCommands(
 
 export function buildDropDuplicatePlaylistSongsCommands(
 	targetSongs: Song[],
+	allSongs: Song[],
 	playlistName: string,
 	profile: MpdProfile,
-	allSongs: Song[] = targetSongs,
-	songTableKeyType: SongTableKeyType = SongTableKeyType.INDEX_PATH,
 ): { commands: MpdRequest[]; duplicateCount: number } {
 	const seenPaths = new Set<string>();
 	const duplicateRefs = new Set<Song>();
-	const duplicateKeys = new Set<string>();
 	for (const song of targetSongs) {
 		if (!seenPaths.has(song.path)) {
 			seenPaths.add(song.path);
 		} else {
 			duplicateRefs.add(song);
-			duplicateKeys.add(getSongTableKey(song, songTableKeyType));
 		}
 	}
 
@@ -91,14 +88,7 @@ export function buildDropDuplicatePlaylistSongsCommands(
 		return { commands: [], duplicateCount: 0 };
 	}
 
-	const allTargetsShareRefs = targetSongs.every((song) =>
-		allSongs.includes(song),
-	);
-	const remainingSongs = allTargetsShareRefs
-		? allSongs.filter((song) => !duplicateRefs.has(song))
-		: allSongs.filter(
-				(song) => !duplicateKeys.has(getSongTableKey(song, songTableKeyType)),
-			);
+	const remainingSongs = allSongs.filter((song) => !duplicateRefs.has(song));
 
 	return {
 		commands: [

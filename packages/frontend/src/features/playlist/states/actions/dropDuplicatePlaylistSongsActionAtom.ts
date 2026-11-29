@@ -26,9 +26,9 @@ export const dropDuplicatePlaylistSongsActionAtom = atom(
 		const { commands, duplicateCount } =
 			buildDropDuplicatePlaylistSongsCommands(
 				params.sortedSongs,
+				allSongs,
 				params.playlistName,
 				profile,
-				allSongs,
 			);
 		if (duplicateCount === 0) {
 			return 0;

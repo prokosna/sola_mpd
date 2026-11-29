@@ -86,6 +86,7 @@ describe("buildDropDuplicatePlaylistSongsCommands", () => {
 		const { commands, duplicateCount } =
 			buildDropDuplicatePlaylistSongsCommands(
 				songs,
+				songs,
 				"MyPlaylist",
 				createProfile(),
 			);
@@ -104,6 +105,7 @@ describe("buildDropDuplicatePlaylistSongsCommands", () => {
 		const { commands, duplicateCount } =
 			buildDropDuplicatePlaylistSongsCommands(
 				songs,
+				songs,
 				"MyPlaylist",
 				createProfile(),
 			);
@@ -114,6 +116,7 @@ describe("buildDropDuplicatePlaylistSongsCommands", () => {
 	it("should handle empty song list", () => {
 		const { commands, duplicateCount } =
 			buildDropDuplicatePlaylistSongsCommands(
+				[],
 				[],
 				"MyPlaylist",
 				createProfile(),
@@ -134,9 +137,9 @@ describe("buildDropDuplicatePlaylistSongsCommands", () => {
 		const { commands, duplicateCount } =
 			buildDropDuplicatePlaylistSongsCommands(
 				visibleRockSongs,
+				allSongs,
 				"MyPlaylist",
 				createProfile(),
-				allSongs,
 			);
 		expect(duplicateCount).toBe(1);
 		expect(commands).toHaveLength(5);
