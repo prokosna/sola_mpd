@@ -67,6 +67,7 @@ describe("registerLibrarySqlTools / library_query_sql", () => {
 	});
 
 	it("rejects non-SELECT statements via validateSelectSql before hitting the index", async () => {
+		const mpdClient = makeMpdClientWithListAll();
 		const libraryIndex = makeLibraryIndex({
 			querySql: vi.fn(() => ({
 				columns: [],
@@ -77,7 +78,7 @@ describe("registerLibrarySqlTools / library_query_sql", () => {
 		});
 		const server = createFakeMcpServer();
 		registerLibrarySqlTools(server as never, {
-			mpdClient: makeMpdClientWithListAll(),
+			mpdClient,
 			libraryIndex,
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
@@ -85,6 +86,8 @@ describe("registerLibrarySqlTools / library_query_sql", () => {
 			sql: "DELETE FROM songs",
 		});
 		expect(result.isError).toBe(true);
+		expect(mpdClient.execute).not.toHaveBeenCalled();
+		expect(libraryIndex.refreshIfNeeded).not.toHaveBeenCalled();
 		expect(libraryIndex.querySql).not.toHaveBeenCalled();
 	});
 });

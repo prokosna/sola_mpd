@@ -18,16 +18,17 @@ type SqlDeps = {
 	profileName?: string;
 };
 
-async function refreshIndex(input: SqlDeps): Promise<void> {
+async function refreshIndex(input: SqlDeps): Promise<LibraryIndex> {
 	const profile = resolveCurrentMpdProfile(
 		input.mpdProfileStateRepository,
 		input.profileName,
 	);
-	await ensureLibraryIndexUseCase({
+	const { index } = await ensureLibraryIndexUseCase({
 		profile,
 		mpdClient: input.mpdClient,
 		libraryIndex: input.libraryIndex,
 	});
+	return index;
 }
 
 export function describeLibraryIndexUseCase(input: {
@@ -39,14 +40,14 @@ export function describeLibraryIndexUseCase(input: {
 export async function queryLibrarySqlUseCase(
 	input: { sql: string; params: unknown[]; rowLimit: number } & SqlDeps,
 ): Promise<LibrarySqlResult> {
-	await refreshIndex(input);
 	validateSelectSql(input.sql);
-	return input.libraryIndex.querySql(input.sql, input.params, input.rowLimit);
+	const index = await refreshIndex(input);
+	return index.querySql(input.sql, input.params, input.rowLimit);
 }
 
 export async function getLibraryIndexStatsUseCase(
 	input: SqlDeps,
 ): Promise<LibraryIndexStats> {
-	await refreshIndex(input);
-	return input.libraryIndex.stats();
+	const index = await refreshIndex(input);
+	return index.stats();
 }

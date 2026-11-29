@@ -15,7 +15,7 @@ export const ensureLibraryIndexUseCase = async (input: {
 	profile: MpdProfile;
 	mpdClient: MpdClient;
 	libraryIndex: LibraryIndex;
-}): Promise<{ songs: Song[]; rebuilt: boolean }> => {
+}): Promise<{ index: LibraryIndex; songs: Song[]; rebuilt: boolean }> => {
 	const { profile, mpdClient, libraryIndex } = input;
 	const request = create(MpdRequestSchema, {
 		profile,
@@ -28,6 +28,8 @@ export const ensureLibraryIndexUseCase = async (input: {
 		);
 	}
 	const songs = response.command.value.songs;
-	const rebuilt = libraryIndex.refreshIfNeeded(songs);
-	return { songs, rebuilt };
+	const profileKey = `${profile.name}\0${profile.host}:${profile.port}`;
+	const index = libraryIndex.forProfile(profileKey);
+	const rebuilt = index.refreshIfNeeded(songs);
+	return { index, songs, rebuilt };
 };

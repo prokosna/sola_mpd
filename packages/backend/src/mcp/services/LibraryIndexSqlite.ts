@@ -47,7 +47,22 @@ const SQL_NOTES = `Notes:
 - Convert added_at_ms / updated_at_ms into ISO timestamps with datetime(added_at_ms/1000, 'unixepoch').
 - The mirror is rebuilt from MPD's full song list each time the underlying cache changes; there is no historical data beyond what MPD itself stores.`;
 
-export class LibraryIndexSqlite implements LibraryIndex {
+function hasSameSongRefs(
+	prev: readonly Song[] | undefined,
+	next: readonly Song[],
+): boolean {
+	if (prev === undefined || prev.length !== next.length) {
+		return false;
+	}
+	for (let i = 0; i < next.length; i++) {
+		if (prev[i] !== next[i]) {
+			return false;
+		}
+	}
+	return true;
+}
+
+class SingleLibraryIndexSqlite implements LibraryIndex {
 	private readonly db: Database.Database;
 	private lastSongsRef: Song[] | undefined = undefined;
 	private lastBuiltAt: Date | undefined = undefined;
@@ -88,13 +103,17 @@ export class LibraryIndexSqlite implements LibraryIndex {
 		);
 	}
 
+	forProfile(_profileKey: string): LibraryIndex {
+		return this;
+	}
+
 	refreshIfNeeded(songs: Song[]): boolean {
-		if (songs === this.lastSongsRef) {
+		if (hasSameSongRefs(this.lastSongsRef, songs)) {
 			return false;
 		}
 		const rows = songs.map(songToRow);
 		this.bulkInsert(rows);
-		this.lastSongsRef = songs;
+		this.lastSongsRef = songs.slice();
 		this.lastBuiltAt = new Date();
 		this.lastSongCount = rows.length;
 		this.lastSignature = `${rows.length}@${this.lastBuiltAt.toISOString()}`;
@@ -372,6 +391,80 @@ export class LibraryIndexSqlite implements LibraryIndex {
 		if (this.db.open) {
 			this.db.close();
 		}
+	}
+}
+
+export class LibraryIndexSqlite implements LibraryIndex {
+	private readonly indices = new Map<string, SingleLibraryIndexSqlite>();
+
+	forProfile(profileKey: string): LibraryIndex {
+		let index = this.indices.get(profileKey);
+		if (index === undefined) {
+			index = new SingleLibraryIndexSqlite();
+			this.indices.set(profileKey, index);
+		}
+		return index;
+	}
+
+	refreshIfNeeded(songs: Song[]): boolean {
+		return this.forProfile("").refreshIfNeeded(songs);
+	}
+
+	stats(): LibraryIndexStats {
+		return this.forProfile("").stats();
+	}
+
+	topByTag(
+		tag: LibraryGroupableTag,
+		by: "count" | "duration",
+		limit: number,
+	): LibraryAggregated<LibraryAggregationRow> {
+		return this.forProfile("").topByTag(tag, by, limit);
+	}
+
+	breakdown(
+		tag: LibraryGroupableTag,
+		limit?: number,
+	): LibraryAggregated<LibraryAggregationRow> {
+		return this.forProfile("").breakdown(tag, limit);
+	}
+
+	formatDistribution(): LibraryAggregated<LibraryFormatRow> {
+		return this.forProfile("").formatDistribution();
+	}
+
+	decadeBreakdown(): LibraryAggregated<LibraryDecadeRow> {
+		return this.forProfile("").decadeBreakdown();
+	}
+
+	recentlyAddedByArtist(opts: {
+		limit: number;
+		since?: Date;
+	}): LibraryAggregated<LibraryRecentlyAddedRow> {
+		return this.forProfile("").recentlyAddedByArtist(opts);
+	}
+
+	artistSummary(name: string): LibraryArtistSummary | undefined {
+		return this.forProfile("").artistSummary(name);
+	}
+
+	findArtistCandidates(name: string, limit: number): string[] {
+		return this.forProfile("").findArtistCandidates(name, limit);
+	}
+
+	querySql(sql: string, params: unknown[], rowLimit: number): LibrarySqlResult {
+		return this.forProfile("").querySql(sql, params, rowLimit);
+	}
+
+	describe(): { sql_schema: string; notes: string } {
+		return { sql_schema: SCHEMA_DESCRIPTION, notes: SQL_NOTES };
+	}
+
+	close(): void {
+		for (const index of this.indices.values()) {
+			index.close();
+		}
+		this.indices.clear();
 	}
 }
 

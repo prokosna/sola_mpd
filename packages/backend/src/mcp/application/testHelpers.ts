@@ -51,7 +51,8 @@ export function makeMpdClient(
 export function makeLibraryIndex(
 	overrides: Partial<LibraryIndex> = {},
 ): LibraryIndex {
-	return {
+	const index: LibraryIndex = {
+		forProfile: vi.fn(() => index),
 		refreshIfNeeded: vi.fn(() => false),
 		stats: vi.fn(() => ({
 			song_count: 0,
@@ -81,4 +82,5 @@ export function makeLibraryIndex(
 		close: vi.fn(),
 		...overrides,
 	};
+	return index;
 }
