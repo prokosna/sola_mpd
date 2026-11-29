@@ -156,9 +156,6 @@ export class MpdClientMpd3 implements MpdClient {
 			console.info(`MPD event: ${name}`);
 			const eventType = parseMpdEventType(name);
 			callback(create(MpdEventSchema, { eventType }));
-			if (eventType === MpdEvent_EventType.DATABASE) {
-				this.allSongsCache.delete(profile);
-			}
 		};
 		// mpd3 emits "close" only once idle monitoring is over for good: after its
 		// own reconnect attempts give up, or on an explicit disconnect.
