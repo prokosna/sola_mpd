@@ -31,17 +31,6 @@ export function escapeConditionArg(value: string | undefined): string {
 
 /**
  * @param value - The string value to escape
- * @returns The escaped string
- * @example
- * escapeExpression("path\\to\\file") // returns "path\\\\to\\\\file"
- * escapeExpression('say "hello"') // returns 'say \\"hello\\"'
- */
-export function escapeExpression(value: string): string {
-	return value.replaceAll("\\", "\\\\").replaceAll('"', '\\\\"');
-}
-
-/**
- * @param value - The string value to escape
  * @returns The escaped string safe for use in regex
  * @example
  * escapeRegexString("a[b]c") // returns "a\\[b\\]c"

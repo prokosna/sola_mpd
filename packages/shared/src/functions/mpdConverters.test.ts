@@ -24,7 +24,6 @@ import {
 	convertSongMetadataTagToMpdSortTag,
 	convertSongMetadataTagToMpdTag,
 	escapeConditionArg,
-	escapeExpression,
 	escapeRegexString,
 } from "./mpdConverters.js";
 
@@ -35,11 +34,6 @@ describe("mpdConverters", () => {
 		expect(escapeConditionArg("AC\\DC")).toBe("AC\\\\\\\\DC");
 		expect(escapeConditionArg("trailing\\")).toBe("trailing\\\\\\\\");
 		expect(escapeConditionArg(undefined)).toBe("");
-	});
-
-	it("escapeExpression should correctly escape backslashes and double quotes", () => {
-		expect(escapeExpression("path\\to\\file")).toBe("path\\\\to\\\\file");
-		expect(escapeExpression('say "hello"')).toBe('say \\\\"hello\\\\"');
 	});
 
 	it("escapeRegexString should correctly escape regex characters", () => {
