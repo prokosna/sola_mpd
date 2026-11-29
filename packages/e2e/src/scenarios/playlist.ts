@@ -4,6 +4,8 @@ import { uniqueName } from "../support/unique.js";
 import type { TargetSession } from "../targets/session.js";
 import { openSection } from "./navigation.js";
 
+function ignoreMissingPlaylist(): void {}
+
 const TIMEOUT = { timeout: 15_000 };
 
 export async function createsAndDeletesPlaylist(
@@ -37,7 +39,7 @@ export async function createsAndDeletesPlaylist(
 		await expect(entry).toHaveCount(0);
 		expect(errors).toEqual([]);
 	} finally {
-		// Only reached with a leftover playlist when the UI delete failed.
-		await runMpdCommand(mpd, `rm "${name}"`).catch(() => {});
+		// MPD answers ACK when the UI already deleted the playlist; that is the expected case.
+		await runMpdCommand(mpd, `rm "${name}"`).catch(ignoreMissingPlaylist);
 	}
 }

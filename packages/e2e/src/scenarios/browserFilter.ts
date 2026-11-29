@@ -16,13 +16,13 @@ export async function filtersAndRestoresSelection(
 
 	await expect(sample1).toBeVisible(TIMEOUT);
 	await expect(sample3).toHaveCount(0);
+	await expect(page).toHaveURL(/bsel=/, TIMEOUT);
 	const selectedUrl = page.url();
-	expect(selectedUrl).toContain("bsel=");
 
 	await session.reload();
 
 	await expect(sample1).toBeVisible(TIMEOUT);
 	await expect(sample3).toHaveCount(0);
-	expect(session.page.url()).toBe(selectedUrl);
+	await expect(session.page).toHaveURL(selectedUrl, TIMEOUT);
 	expect(errors).toEqual([]);
 }

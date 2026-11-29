@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import type { TestMpdServer } from "../support/mpd.js";
 import type { TargetSession } from "../targets/session.js";
 
-export async function setUpProfile(
+async function setUpProfile(
 	session: TargetSession,
 	mpd: TestMpdServer,
 ): Promise<void> {

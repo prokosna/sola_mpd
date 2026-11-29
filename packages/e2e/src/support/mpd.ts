@@ -189,5 +189,8 @@ export async function runMpdCommand(
 	mpd: TestMpdServer,
 	command: string,
 ): Promise<void> {
-	await sendMpdCommand(mpd.host, mpd.port, command);
+	const response = await sendMpdCommand(mpd.host, mpd.port, command);
+	if (/^ACK /m.test(response)) {
+		throw new Error(`MPD rejected "${command}": ${response.trim()}`);
+	}
 }
