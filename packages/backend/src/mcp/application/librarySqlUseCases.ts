@@ -8,12 +8,13 @@ import type {
 	LibraryIndexStats,
 	LibrarySqlResult,
 } from "../services/LibraryIndex.js";
+import type { LibraryIndexRegistry } from "../services/LibraryIndexRegistry.js";
 import { resolveCurrentMpdProfile } from "./currentMpdProfile.js";
 import { ensureLibraryIndexUseCase } from "./libraryIndexUseCases.js";
 
 type SqlDeps = {
 	mpdClient: MpdClient;
-	libraryIndex: LibraryIndex;
+	libraryIndexRegistry: LibraryIndexRegistry;
 	mpdProfileStateRepository: ConfigRepository<MpdProfileState>;
 	profileName?: string;
 };
@@ -25,16 +26,17 @@ async function refreshIndex(input: SqlDeps): Promise<LibraryIndex> {
 	);
 	const { index } = await ensureLibraryIndexUseCase({
 		profile,
+		activeProfiles: input.mpdProfileStateRepository.get().profiles,
 		mpdClient: input.mpdClient,
-		libraryIndex: input.libraryIndex,
+		libraryIndexRegistry: input.libraryIndexRegistry,
 	});
 	return index;
 }
 
 export function describeLibraryIndexUseCase(input: {
-	libraryIndex: LibraryIndex;
+	libraryIndexRegistry: LibraryIndexRegistry;
 }): { sql_schema: string; notes: string } {
-	return input.libraryIndex.describe();
+	return input.libraryIndexRegistry.describe();
 }
 
 export async function queryLibrarySqlUseCase(

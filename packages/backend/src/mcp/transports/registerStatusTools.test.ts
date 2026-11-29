@@ -4,7 +4,7 @@ import { MpdStatsSchema } from "@sola_mpd/shared/src/models/mpd/mpd_stats_pb.js"
 import { SongSchema } from "@sola_mpd/shared/src/models/song_pb.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	makeLibraryIndex,
+	makeLibraryIndexRegistry,
 	makeMpdClient,
 	makeMpdProfileStateRepository,
 	makeMpdResponse,
@@ -65,7 +65,7 @@ describe("registerStatusTools / mpd_status", () => {
 		const server = createFakeMcpServer();
 		registerStatusTools(server as never, {
 			mpdClient: client,
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 
@@ -92,7 +92,7 @@ describe("registerStatusTools / mpd_status", () => {
 		const server = createFakeMcpServer();
 		registerStatusTools(server as never, {
 			mpdClient: makeMpdClient(() => makeMpdResponse({})),
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 
@@ -122,7 +122,7 @@ describe("registerStatusTools / mpd_stats", () => {
 		const server = createFakeMcpServer();
 		registerStatusTools(server as never, {
 			mpdClient: client,
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 
@@ -152,7 +152,7 @@ describe("registerStatusTools / mpd_stats", () => {
 		const server = createFakeMcpServer();
 		registerStatusTools(server as never, {
 			mpdClient: client,
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 

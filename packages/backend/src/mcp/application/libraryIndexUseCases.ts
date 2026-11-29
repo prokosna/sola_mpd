@@ -5,6 +5,11 @@ import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 
 import type { MpdClient } from "../../mpd/services/MpdClient.js";
 import type { LibraryIndex } from "../services/LibraryIndex.js";
+import type { LibraryIndexRegistry } from "../services/LibraryIndexRegistry.js";
+
+function toProfileIndexKey(profile: MpdProfile): string {
+	return `${profile.name}\0${profile.host}:${profile.port}`;
+}
 
 /**
  * `MpdClient` caches `listAllSongs` per profile and drops the cache on MPD
@@ -13,10 +18,16 @@ import type { LibraryIndex } from "../services/LibraryIndex.js";
  */
 export const ensureLibraryIndexUseCase = async (input: {
 	profile: MpdProfile;
+	activeProfiles?: readonly MpdProfile[];
 	mpdClient: MpdClient;
-	libraryIndex: LibraryIndex;
+	libraryIndexRegistry: LibraryIndexRegistry;
 }): Promise<{ index: LibraryIndex; songs: Song[]; rebuilt: boolean }> => {
-	const { profile, mpdClient, libraryIndex } = input;
+	const { profile, activeProfiles, mpdClient, libraryIndexRegistry } = input;
+	if (activeProfiles !== undefined) {
+		const activeKeys = new Set(activeProfiles.map(toProfileIndexKey));
+		activeKeys.add(toProfileIndexKey(profile));
+		libraryIndexRegistry.retainProfiles(activeKeys);
+	}
 	const request = create(MpdRequestSchema, {
 		profile,
 		command: { case: "listAllSongs", value: {} },
@@ -28,8 +39,7 @@ export const ensureLibraryIndexUseCase = async (input: {
 		);
 	}
 	const songs = response.command.value.songs;
-	const profileKey = `${profile.name}\0${profile.host}:${profile.port}`;
-	const index = libraryIndex.forProfile(profileKey);
+	const index = libraryIndexRegistry.forProfile(toProfileIndexKey(profile));
 	const rebuilt = index.refreshIfNeeded(songs);
 	return { index, songs, rebuilt };
 };

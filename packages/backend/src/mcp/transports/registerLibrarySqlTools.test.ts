@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	makeLibraryIndex,
+	makeLibraryIndexRegistry,
 	makeMpdClient,
 	makeMpdProfileStateRepository,
 	makeMpdResponse,
@@ -47,7 +48,7 @@ describe("registerLibrarySqlTools / library_query_sql", () => {
 		const server = createFakeMcpServer();
 		registerLibrarySqlTools(server as never, {
 			mpdClient: makeMpdClientWithListAll(),
-			libraryIndex,
+			libraryIndexRegistry: makeLibraryIndexRegistry(libraryIndex),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 		const result = await server.call("library_query_sql", {
@@ -79,7 +80,7 @@ describe("registerLibrarySqlTools / library_query_sql", () => {
 		const server = createFakeMcpServer();
 		registerLibrarySqlTools(server as never, {
 			mpdClient,
-			libraryIndex,
+			libraryIndexRegistry: makeLibraryIndexRegistry(libraryIndex),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 		const result = await server.call("library_query_sql", {
@@ -104,7 +105,7 @@ describe("registerLibrarySqlTools / library_index_stats", () => {
 		const server = createFakeMcpServer();
 		registerLibrarySqlTools(server as never, {
 			mpdClient: makeMpdClientWithListAll(),
-			libraryIndex,
+			libraryIndexRegistry: makeLibraryIndexRegistry(libraryIndex),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 		const result = await server.call("library_index_stats");

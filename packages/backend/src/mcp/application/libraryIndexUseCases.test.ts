@@ -10,7 +10,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { MpdClient } from "../../mpd/services/MpdClient.js";
 import type { LibraryIndex } from "../services/LibraryIndex.js";
-import { LibraryIndexSqlite } from "../services/LibraryIndexSqlite.js";
+import type { LibraryIndexRegistry } from "../services/LibraryIndexRegistry.js";
+import { LibraryIndexRegistrySqlite } from "../services/LibraryIndexRegistrySqlite.js";
 import { ensureLibraryIndexUseCase } from "./libraryIndexUseCases.js";
 
 function makeProfile(name = "test", port = 6600) {
@@ -37,8 +38,7 @@ function makeMpdClient(songs: Song[]): MpdClient {
 }
 
 function makeIndex(refreshReturn = true): LibraryIndex {
-	const index: LibraryIndex = {
-		forProfile: vi.fn(() => index),
+	return {
 		refreshIfNeeded: vi.fn(() => refreshReturn),
 		stats: vi.fn(() => ({
 			song_count: 0,
@@ -64,7 +64,15 @@ function makeIndex(refreshReturn = true): LibraryIndex {
 		describe: vi.fn(() => ({ sql_schema: "", notes: "" })),
 		close: vi.fn(),
 	};
-	return index;
+}
+
+function makeRegistry(index: LibraryIndex): LibraryIndexRegistry {
+	return {
+		forProfile: vi.fn(() => index),
+		retainProfiles: vi.fn(),
+		describe: vi.fn(() => index.describe()),
+		close: vi.fn(() => index.close()),
+	};
 }
 
 describe("ensureLibraryIndexUseCase", () => {
@@ -76,7 +84,7 @@ describe("ensureLibraryIndexUseCase", () => {
 		const result = await ensureLibraryIndexUseCase({
 			profile: makeProfile(),
 			mpdClient,
-			libraryIndex,
+			libraryIndexRegistry: makeRegistry(libraryIndex),
 		});
 
 		expect(mpdClient.execute).toHaveBeenCalledOnce();
@@ -96,7 +104,7 @@ describe("ensureLibraryIndexUseCase", () => {
 		const result = await ensureLibraryIndexUseCase({
 			profile: makeProfile(),
 			mpdClient: makeMpdClient(songs),
-			libraryIndex: makeIndex(false),
+			libraryIndexRegistry: makeRegistry(makeIndex(false)),
 		});
 		expect(result.rebuilt).toBe(false);
 	});
@@ -107,28 +115,28 @@ describe("ensureLibraryIndexUseCase", () => {
 			create(SongSchema, { path: "b.flac" }),
 		];
 		const mpdClient = makeMpdClient(songs);
-		const libraryIndex = new LibraryIndexSqlite();
+		const libraryIndexRegistry = new LibraryIndexRegistrySqlite();
 		try {
 			const first = await ensureLibraryIndexUseCase({
 				profile: makeProfile(),
 				mpdClient,
-				libraryIndex,
+				libraryIndexRegistry,
 			});
 			const second = await ensureLibraryIndexUseCase({
 				profile: makeProfile(),
 				mpdClient,
-				libraryIndex,
+				libraryIndexRegistry,
 			});
 
 			expect(first.songs).not.toBe(second.songs);
 			expect(first.rebuilt).toBe(true);
 			expect(second.rebuilt).toBe(false);
 		} finally {
-			libraryIndex.close();
+			libraryIndexRegistry.close();
 		}
 	});
 
-	it("keeps separate SQLite mirrors per MPD profile without thrashing", async () => {
+	it("keeps separate SQLite mirrors per MPD profile and closes removed profiles", async () => {
 		const homeSongs = [create(SongSchema, { path: "home.flac" })];
 		const studioSongs = [
 			create(SongSchema, { path: "studio1.flac" }),
@@ -144,31 +152,36 @@ describe("ensureLibraryIndexUseCase", () => {
 			subscribe: vi.fn(async () => () => undefined),
 			unsubscribe: vi.fn(async () => true),
 		};
-		const libraryIndex = new LibraryIndexSqlite();
+		const homeProfile = makeProfile("home", 6600);
+		const studioProfile = makeProfile("studio", 6601);
+		const libraryIndexRegistry = new LibraryIndexRegistrySqlite();
 		try {
 			const homeFirst = await ensureLibraryIndexUseCase({
-				profile: makeProfile("home", 6600),
+				profile: homeProfile,
+				activeProfiles: [homeProfile, studioProfile],
 				mpdClient,
-				libraryIndex,
+				libraryIndexRegistry,
 			});
 			const studioFirst = await ensureLibraryIndexUseCase({
-				profile: makeProfile("studio", 6601),
+				profile: studioProfile,
+				activeProfiles: [homeProfile, studioProfile],
 				mpdClient,
-				libraryIndex,
+				libraryIndexRegistry,
 			});
 			const homeSecond = await ensureLibraryIndexUseCase({
-				profile: makeProfile("home", 6600),
+				profile: homeProfile,
+				activeProfiles: [homeProfile],
 				mpdClient,
-				libraryIndex,
+				libraryIndexRegistry,
 			});
 
 			expect(homeFirst.rebuilt).toBe(true);
 			expect(studioFirst.rebuilt).toBe(true);
 			expect(homeSecond.rebuilt).toBe(false);
 			expect(homeSecond.index.stats().song_count).toBe(1);
-			expect(studioFirst.index.stats().song_count).toBe(2);
+			expect(() => studioFirst.index.querySql("SELECT 1", [], 1)).toThrow();
 		} finally {
-			libraryIndex.close();
+			libraryIndexRegistry.close();
 		}
 	});
 });

@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { SongSchema } from "@sola_mpd/shared/src/models/song_pb.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	makeLibraryIndex,
+	makeLibraryIndexRegistry,
 	makeMpdClient,
 	makeMpdProfileStateRepository,
 	makeMpdResponse,
@@ -41,7 +41,7 @@ describe("registerQueueTools / queue_get", () => {
 		const server = createFakeMcpServer();
 		registerQueueTools(server as never, {
 			mpdClient: client,
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 
@@ -64,7 +64,7 @@ describe("registerQueueTools / queue_get", () => {
 		const server = createFakeMcpServer();
 		registerQueueTools(server as never, {
 			mpdClient: client,
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 		const result = await server.call("queue_get");
@@ -78,7 +78,7 @@ describe("registerQueueTools / queue_add", () => {
 		const server = createFakeMcpServer();
 		registerQueueTools(server as never, {
 			mpdClient: client,
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 
@@ -97,7 +97,7 @@ describe("registerQueueTools / queue_add", () => {
 		const server = createFakeMcpServer();
 		registerQueueTools(server as never, {
 			mpdClient: client,
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 
@@ -132,7 +132,7 @@ describe("registerQueueTools / queue_add", () => {
 		const server = createFakeMcpServer();
 		registerQueueTools(server as never, {
 			mpdClient: client,
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 
@@ -152,7 +152,7 @@ describe("registerQueueTools / queue_add", () => {
 		const server = createFakeMcpServer();
 		registerQueueTools(server as never, {
 			mpdClient: makeMpdClient(() => makeMpdResponse({})),
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 		const schema = server.tools.get("queue_add")?.config.inputSchema as {
@@ -178,7 +178,7 @@ describe("registerQueueTools / queue_add", () => {
 		const server = createFakeMcpServer();
 		registerQueueTools(server as never, {
 			mpdClient: client,
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 
@@ -193,7 +193,7 @@ describe("registerQueueTools / queue_add", () => {
 		const server = createFakeMcpServer();
 		registerQueueTools(server as never, {
 			mpdClient: client,
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 
@@ -211,7 +211,7 @@ describe("registerQueueTools / queue_clear", () => {
 		const server = createFakeMcpServer();
 		registerQueueTools(server as never, {
 			mpdClient: client,
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 		const result = await server.call("queue_clear");

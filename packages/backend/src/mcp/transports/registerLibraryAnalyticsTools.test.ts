@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	makeLibraryIndex,
+	makeLibraryIndexRegistry,
 	makeMpdClient,
 	makeMpdProfileStateRepository,
 	makeMpdResponse,
@@ -45,7 +46,7 @@ describe("registerLibraryAnalyticsTools / library_top_by_tag", () => {
 		const server = createFakeMcpServer();
 		registerLibraryAnalyticsTools(server as never, {
 			mpdClient: makeMpdClientWithListAll(),
-			libraryIndex,
+			libraryIndexRegistry: makeLibraryIndexRegistry(libraryIndex),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 
@@ -78,7 +79,7 @@ describe("registerLibraryAnalyticsTools / library_artist_summary", () => {
 		const server = createFakeMcpServer();
 		registerLibraryAnalyticsTools(server as never, {
 			mpdClient: makeMpdClientWithListAll(),
-			libraryIndex,
+			libraryIndexRegistry: makeLibraryIndexRegistry(libraryIndex),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 		const result = await server.call("library_artist_summary", {
@@ -97,7 +98,7 @@ describe("registerLibraryAnalyticsTools / library_artist_summary", () => {
 		const server = createFakeMcpServer();
 		registerLibraryAnalyticsTools(server as never, {
 			mpdClient: makeMpdClientWithListAll(),
-			libraryIndex,
+			libraryIndexRegistry: makeLibraryIndexRegistry(libraryIndex),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 		const result = await server.call("library_artist_summary", {
@@ -125,7 +126,7 @@ describe("registerLibraryAnalyticsTools / library_recently_added_by_artist", () 
 		const server = createFakeMcpServer();
 		registerLibraryAnalyticsTools(server as never, {
 			mpdClient: makeMpdClientWithListAll(),
-			libraryIndex,
+			libraryIndexRegistry: makeLibraryIndexRegistry(libraryIndex),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 		const before = Date.now();

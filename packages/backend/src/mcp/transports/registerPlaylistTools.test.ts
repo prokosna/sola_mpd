@@ -4,7 +4,7 @@ import { PlaylistSchema } from "@sola_mpd/shared/src/models/playlist_pb.js";
 import { SongSchema } from "@sola_mpd/shared/src/models/song_pb.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	makeLibraryIndex,
+	makeLibraryIndexRegistry,
 	makeMpdClient,
 	makeMpdProfileStateRepository,
 	makeMpdResponse,
@@ -53,7 +53,7 @@ describe("registerPlaylistTools / playlist_list", () => {
 		const server = createFakeMcpServer();
 		registerPlaylistTools(server as never, {
 			mpdClient: client,
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 
@@ -83,7 +83,7 @@ describe("registerPlaylistTools / playlist_get", () => {
 		const server = createFakeMcpServer();
 		registerPlaylistTools(server as never, {
 			mpdClient: client,
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 
@@ -113,7 +113,7 @@ function setup(client: ReturnType<typeof makeMpdClient>) {
 	const server = createFakeMcpServer();
 	registerPlaylistTools(server as never, {
 		mpdClient: client,
-		libraryIndex: makeLibraryIndex(),
+		libraryIndexRegistry: makeLibraryIndexRegistry(),
 		mpdProfileStateRepository: makeMpdProfileStateRepository(),
 	});
 	return server;

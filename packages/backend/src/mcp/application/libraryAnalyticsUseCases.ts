@@ -12,12 +12,13 @@ import type {
 	LibraryIndex,
 	LibraryRecentlyAddedRow,
 } from "../services/LibraryIndex.js";
+import type { LibraryIndexRegistry } from "../services/LibraryIndexRegistry.js";
 import { resolveCurrentMpdProfile } from "./currentMpdProfile.js";
 import { ensureLibraryIndexUseCase } from "./libraryIndexUseCases.js";
 
 type AnalyticsDeps = {
 	mpdClient: MpdClient;
-	libraryIndex: LibraryIndex;
+	libraryIndexRegistry: LibraryIndexRegistry;
 	mpdProfileStateRepository: ConfigRepository<MpdProfileState>;
 	profileName?: string;
 };
@@ -29,8 +30,9 @@ async function refreshIndex(input: AnalyticsDeps): Promise<LibraryIndex> {
 	);
 	const { index } = await ensureLibraryIndexUseCase({
 		profile,
+		activeProfiles: input.mpdProfileStateRepository.get().profiles,
 		mpdClient: input.mpdClient,
-		libraryIndex: input.libraryIndex,
+		libraryIndexRegistry: input.libraryIndexRegistry,
 	});
 	return index;
 }
