@@ -138,8 +138,6 @@ If you are using the latest version of Docker, the `compose` command is already 
 
 1. Access to http://[Your Server IP]:3000 (or the port you configured) from your browser
 
-   If Sola MPD sits behind a reverse proxy that rewrites `Host` without setting `X-Forwarded-Host` (for example nginx's default `proxy_pass`), either forward `Host` / `X-Forwarded-Host` or set `SOLA_ALLOWED_ORIGINS` (comma-separated origins such as `https://mpd.example.com`, or `*` to allow any browser origin).
-
 1. In the setup dialog, please enter the endpoint of your mpd server which can be accessed from the Sola MPD server.
 
    **If you are using bridge mode and MPD is running on the same server, you need to use "host.docker.internal" instead of "localhost".**

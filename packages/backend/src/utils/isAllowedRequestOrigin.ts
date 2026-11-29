@@ -1,8 +1,34 @@
 import type { IncomingHttpHeaders } from "node:http";
 
 const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+const MAX_LOGGED_REJECTED_ORIGINS = 100;
+
+export const CROSS_ORIGIN_REJECTED_MESSAGE =
+	"Cross-origin request rejected. Set SOLA_ALLOWED_ORIGINS to allow this origin.";
 
 export type AllowedOrigins = ReadonlySet<string> | "*";
+
+export function createOriginRejectionLogger(
+	warn: (message: string) => void = console.warn,
+): (origin: string | undefined) => void {
+	const loggedOrigins = new Set<string>();
+	return (origin) => {
+		const label = origin ?? "<missing>";
+		if (loggedOrigins.has(label)) {
+			return;
+		}
+		if (loggedOrigins.size >= MAX_LOGGED_REJECTED_ORIGINS) {
+			const oldest = loggedOrigins.values().next().value;
+			if (oldest !== undefined) {
+				loggedOrigins.delete(oldest);
+			}
+		}
+		loggedOrigins.add(label);
+		warn(
+			`Rejected cross-origin Socket.IO request from Origin "${label}". Set SOLA_ALLOWED_ORIGINS to allow this origin.`,
+		);
+	};
+}
 
 export function parseAllowedOrigins(
 	raw: string | undefined,

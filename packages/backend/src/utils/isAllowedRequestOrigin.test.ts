@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+	createOriginRejectionLogger,
 	isAllowedRequestOrigin,
 	parseAllowedOrigins,
 } from "./isAllowedRequestOrigin.js";
@@ -125,5 +126,18 @@ describe("isAllowedRequestOrigin", () => {
 				allowedOrigins,
 			),
 		).toBe(false);
+	});
+
+	it("logs rejected Socket.IO origins once per origin and mentions SOLA_ALLOWED_ORIGINS", () => {
+		const warn = vi.fn();
+		const logRejected = createOriginRejectionLogger(warn);
+
+		logRejected("http://localhost:6274");
+		logRejected("http://localhost:6274");
+		logRejected("https://mpd.example.com");
+
+		expect(warn).toHaveBeenCalledTimes(2);
+		expect(warn.mock.calls[0]?.[0]).toContain("http://localhost:6274");
+		expect(warn.mock.calls[0]?.[0]).toContain("SOLA_ALLOWED_ORIGINS");
 	});
 });
