@@ -8,7 +8,7 @@ import {
 import { describe, expect, it } from "vitest";
 
 import type { SongTableColumnView } from "../types/songTableTypes";
-import { sortSongsByColumns } from "./songTableSorting";
+import { compareSongTableValues, sortSongsByColumns } from "./songTableSorting";
 
 function createSongWithTitle(title: string) {
 	return create(SongSchema, {
@@ -139,6 +139,21 @@ describe("songTableSorting", () => {
 			];
 			const result = sortSongsByColumns([s1, s2, s3], columns, collator);
 			expect(result).toEqual([s2, s3, s1]);
+		});
+	});
+
+	describe("compareSongTableValues", () => {
+		const numericCollator = new Intl.Collator("en", {
+			numeric: true,
+			sensitivity: "base",
+		});
+
+		it("sorts strings with natural numeric collator and numbers numerically", () => {
+			expect(
+				compareSongTableValues("2/12", "10/12", numericCollator),
+			).toBeLessThan(0);
+			expect(compareSongTableValues(2, 10, numericCollator)).toBeLessThan(0);
+			expect(compareSongTableValues("", 1, numericCollator)).toBeLessThan(0);
 		});
 	});
 });
