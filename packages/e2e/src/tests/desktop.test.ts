@@ -3,10 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { bootsToLanding } from "../scenarios/boot.js";
-import {
-	connectAndBrowse,
-	profileSurvivesRestart,
-} from "../scenarios/mpdProfile.js";
+import { connectAndBrowse, opensIntoHome } from "../scenarios/mpdProfile.js";
 import { startTestMpdServer, type TestMpdServer } from "../support/mpd.js";
 import { type DesktopSession, launchDesktopApp } from "../targets/desktop.js";
 
@@ -79,10 +76,14 @@ test.describe
 
 			await connectAndBrowse(session, mpdServer);
 
-			await profileSurvivesRestart(session);
+			await session.close();
+			session = undefined;
 
 			expect(fs.existsSync(path.join(userDataDir, "window-state.json"))).toBe(
 				true,
 			);
+
+			session = await launchDesktopApp(userDataDir);
+			await opensIntoHome(session);
 		});
 	});

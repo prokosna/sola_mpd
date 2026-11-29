@@ -35,10 +35,7 @@ export async function connectAndBrowse(
 	expect(errors).toEqual([]);
 }
 
-export async function profileSurvivesRestart(
-	session: TargetSession,
-): Promise<void> {
-	await session.restart();
+export async function opensIntoHome(session: TargetSession): Promise<void> {
 	await expect(session.page.getByText("All Songs")).toBeVisible({
 		timeout: 15_000,
 	});
