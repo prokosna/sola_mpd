@@ -5,7 +5,9 @@
 	"type": "module",
 	"scripts": {
 		"build": "tsc --noEmit",
-		"test:e2e": "pnpm --filter @sola_mpd/desktop exec install-electron && xvfb-run --auto-servernum playwright test"
+		"test:e2e": "pnpm --filter @sola_mpd/desktop exec install-electron && xvfb-run --auto-servernum playwright test",
+		"test:e2e:desktop": "pnpm --filter @sola_mpd/desktop exec install-electron && xvfb-run --auto-servernum playwright test --project=desktop",
+		"test:e2e:web": "playwright test --project=web"
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.65.1",

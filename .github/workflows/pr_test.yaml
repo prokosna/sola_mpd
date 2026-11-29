@@ -53,6 +53,12 @@ jobs:
         run: pnpm build
       - name: Run unit tests
         run: pnpm test
+      - name: Install Chromium for web E2E
+        run: pnpm --filter @sola_mpd/e2e exec playwright install --with-deps chromium
+      - name: Run web E2E tests (built backend + real MPD)
+        run: pnpm --filter @sola_mpd/e2e exec playwright test --project=web
+        env:
+          SOLA_E2E_REQUIRE_MPD: "1"
       - name: Package desktop app (unpacked)
         run: pnpm --filter @sola_mpd/desktop dist --dir
       - name: Run desktop E2E tests (packaged app + real MPD)
@@ -60,11 +66,11 @@ jobs:
         with:
           platform: linux
           require-mpd: "1"
-      - name: Upload desktop E2E artifacts on failure
+      - name: Upload E2E artifacts on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: desktop-e2e-results-linux
+          name: e2e-results-linux
           path: packages/e2e/test-results
           if-no-files-found: ignore
       - name: Test building docker container

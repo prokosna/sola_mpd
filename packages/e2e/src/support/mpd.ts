@@ -3,6 +3,7 @@ import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { getFreePort } from "./freePort.js";
 import { repoRoot } from "./paths.js";
 
 export type TestMpdServer = {
@@ -10,23 +11,6 @@ export type TestMpdServer = {
 	port: number;
 	stop: () => Promise<void>;
 };
-
-function getFreePort(): Promise<number> {
-	return new Promise((resolve, reject) => {
-		const server = net.createServer();
-		server.unref();
-		server.on("error", reject);
-		server.listen(0, "127.0.0.1", () => {
-			const address = server.address();
-			if (address === null || typeof address === "string") {
-				server.close(() => reject(new Error("Failed to allocate port")));
-				return;
-			}
-			const { port } = address;
-			server.close(() => resolve(port));
-		});
-	});
-}
 
 function sendMpdCommand(
 	host: string,
