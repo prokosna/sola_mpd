@@ -1,9 +1,9 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import fs from "node:fs";
-import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { type Browser, chromium, type Page } from "@playwright/test";
+import { getFreePort } from "../support/freePort.js";
 import { repoRoot } from "../support/paths.js";
 import type { TargetSession } from "./session.js";
 
@@ -28,23 +28,6 @@ function provideFrontend(): void {
 	}
 	fs.rmSync(publicDir, { recursive: true, force: true });
 	fs.cpSync(frontendDist, publicDir, { recursive: true });
-}
-
-function getFreePort(): Promise<number> {
-	return new Promise((resolve, reject) => {
-		const server = net.createServer();
-		server.unref();
-		server.on("error", reject);
-		server.listen(0, "127.0.0.1", () => {
-			const address = server.address();
-			if (address === null || typeof address === "string") {
-				server.close(() => reject(new Error("Failed to allocate port")));
-				return;
-			}
-			const { port } = address;
-			server.close(() => resolve(port));
-		});
-	});
 }
 
 type Backend = { url: string; stop: () => Promise<void> };

@@ -3,105 +3,14 @@ import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import {
-	_electron,
-	type ElectronApplication,
-	type Page,
-} from "@playwright/test";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(__dirname, "..", "..", "..");
-const mainEntry = path.resolve(__dirname, "..", "dist", "main", "index.mjs");
-
-export type DesktopSession = {
-	electronApp: ElectronApplication;
-	page: Page;
-	errors: string[];
-	close: () => Promise<void>;
-};
-
-function resolveExecutablePath(
-	rawPath: string | undefined,
-): string | undefined {
-	if (!rawPath) return undefined;
-	const fromCwd = path.resolve(rawPath);
-	if (fs.existsSync(fromCwd)) return fromCwd;
-	const fromRepoRoot = path.resolve(repoRoot, rawPath);
-	if (fs.existsSync(fromRepoRoot)) return fromRepoRoot;
-	return fromCwd;
-}
-
-export async function launchDesktopApp(
-	userDataDir: string,
-): Promise<DesktopSession> {
-	const executablePath = resolveExecutablePath(
-		process.env.SOLA_E2E_EXECUTABLE_PATH,
-	);
-
-	const baseArgs = process.platform === "linux" ? ["--no-sandbox"] : [];
-	const launchOptions =
-		executablePath !== undefined
-			? {
-					executablePath,
-					args: baseArgs,
-					env: { ...process.env, SOLA_USER_DATA_DIR: userDataDir },
-				}
-			: {
-					args: [...baseArgs, mainEntry],
-					env: { ...process.env, SOLA_USER_DATA_DIR: userDataDir },
-				};
-
-	const electronApp = await _electron.launch(launchOptions);
-	const page = await electronApp.firstWindow();
-	const errors: string[] = [];
-
-	page.on("pageerror", (err) => {
-		errors.push(`pageerror: ${err.message}`);
-	});
-	page.on("console", (msg) => {
-		if (msg.type() === "error") {
-			errors.push(`console.error: ${msg.text()}`);
-		}
-	});
-	page.on("crash", () => {
-		errors.push("renderer crashed");
-	});
-
-	await page.waitForLoadState("domcontentloaded");
-
-	return {
-		electronApp,
-		page,
-		errors,
-		close: async () => {
-			await electronApp.close();
-		},
-	};
-}
+import { getFreePort } from "./freePort.js";
+import { repoRoot } from "./paths.js";
 
 export type TestMpdServer = {
 	host: string;
 	port: number;
 	stop: () => Promise<void>;
 };
-
-function getFreePort(): Promise<number> {
-	return new Promise((resolve, reject) => {
-		const server = net.createServer();
-		server.unref();
-		server.on("error", reject);
-		server.listen(0, "127.0.0.1", () => {
-			const address = server.address();
-			if (address === null || typeof address === "string") {
-				server.close(() => reject(new Error("Failed to allocate port")));
-				return;
-			}
-			const { port } = address;
-			server.close(() => resolve(port));
-		});
-	});
-}
 
 function sendMpdCommand(
 	host: string,
