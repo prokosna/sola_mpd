@@ -12,6 +12,7 @@ export function PlayerControlsButton(props: PlayerControlsButtonProps) {
 	return (
 		<Tooltip label={props.label} position="top" withArrow>
 			<ActionIcon
+				aria-label={props.label}
 				disabled={props.isDisabled}
 				onClick={props.onButtonClicked}
 				variant={props.variant}

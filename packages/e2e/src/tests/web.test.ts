@@ -1,6 +1,10 @@
 import { test } from "@playwright/test";
 import { bootsToLanding } from "../scenarios/boot.js";
+import { filtersAndRestoresSelection } from "../scenarios/browserFilter.js";
 import { connectAndBrowse, opensIntoHome } from "../scenarios/mpdProfile.js";
+import { createsAndDeletesPlaylist } from "../scenarios/playlist.js";
+import { queuesAndPlaysSong } from "../scenarios/playQueue.js";
+import { searchesAndSavesQuery } from "../scenarios/search.js";
 import { startTestMpdServer, type TestMpdServer } from "../support/mpd.js";
 import type { TargetSession } from "../targets/session.js";
 import { launchWebApp } from "../targets/web.js";
@@ -40,4 +44,31 @@ test.describe
 			await session.restart();
 			await opensIntoHome(session);
 		});
+
+		for (const [title, run] of [
+			[
+				"adds a song to the play queue and plays and pauses it",
+				queuesAndPlaysSong,
+			],
+			[
+				"filters in Browser and restores the selection from the URL",
+				filtersAndRestoresSelection,
+			],
+			["searches, saves the query, and deletes it", searchesAndSavesQuery],
+			[
+				"creates a playlist from a song and deletes it",
+				createsAndDeletesPlaylist,
+			],
+		] as const) {
+			test(title, async () => {
+				test.skip(
+					mpdServer === undefined,
+					"mpd binary not installed; skipping real MPD E2E test",
+				);
+				if (session === undefined || mpdServer === undefined) {
+					throw new Error("Session or MPD server not initialized");
+				}
+				await run(session, mpdServer);
+			});
+		}
 	});

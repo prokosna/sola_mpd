@@ -183,3 +183,11 @@ export async function startTestMpdServer(): Promise<TestMpdServer | undefined> {
 		},
 	};
 }
+
+/** Setup and teardown only; scenarios drive the app through its UI. */
+export async function runMpdCommand(
+	mpd: TestMpdServer,
+	command: string,
+): Promise<void> {
+	await sendMpdCommand(mpd.host, mpd.port, command);
+}

@@ -4,6 +4,8 @@ import type { Page } from "@playwright/test";
 export type TargetSession = {
 	readonly page: Page;
 	readonly errors: string[];
+	/** Reloads the page, keeping the app process and its persisted state. */
+	reload: () => Promise<void>;
 	/** Closes the app and opens it again over the same persisted state. */
 	restart: () => Promise<void>;
 	close: () => Promise<void>;

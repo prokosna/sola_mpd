@@ -2,11 +2,11 @@ import { expect } from "@playwright/test";
 import type { TestMpdServer } from "../support/mpd.js";
 import type { TargetSession } from "../targets/session.js";
 
-export async function connectAndBrowse(
+export async function setUpProfile(
 	session: TargetSession,
 	mpd: TestMpdServer,
 ): Promise<void> {
-	const { page, errors } = session;
+	const { page } = session;
 
 	await page.getByLabel("Name").fill("E2E Local MPD");
 	await page.getByLabel("Host").fill(mpd.host);
@@ -17,6 +17,15 @@ export async function connectAndBrowse(
 		timeout: 15_000,
 	});
 	await page.getByRole("button", { name: "Save" }).click();
+}
+
+export async function connectAndBrowse(
+	session: TargetSession,
+	mpd: TestMpdServer,
+): Promise<void> {
+	const { page, errors } = session;
+
+	await setUpProfile(session, mpd);
 
 	await expect(page.getByText("All Songs")).toBeVisible({ timeout: 15_000 });
 	await page.getByText("All Songs").click();
