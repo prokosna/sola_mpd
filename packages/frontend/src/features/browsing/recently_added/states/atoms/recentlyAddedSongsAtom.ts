@@ -53,6 +53,9 @@ const recentlyAddedFastSongsAtom = atom((get) => {
 
 const recentlyAddedSongsAtom = atom((get) => {
 	const capabilities = get(mpdCapabilitiesAtom);
+	if (capabilities === undefined) {
+		return undefined;
+	}
 	const songs = capabilities.isMpd024OrLater
 		? get(recentlyAddedFastSongsAtom)
 		: get(recentlyAddedSlowSongsAtom);

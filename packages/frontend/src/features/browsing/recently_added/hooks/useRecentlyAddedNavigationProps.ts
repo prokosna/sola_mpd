@@ -34,7 +34,7 @@ export function useRecentlyAddedNavigationProps(): RecentlyAddedNavigationProps 
 	const loadMore = useSetAtom(loadMoreRecentlyAddedFastStateActionAtom);
 
 	// Kick off the initial load when entering the page on a capable server.
-	const isFast = capabilities.isMpd024OrLater;
+	const isFast = capabilities?.isMpd024OrLater === true;
 	const fastEmpty = fastState.songs.length === 0;
 	const hasAttemptedErrorRetryRef = useRef(false);
 	const canRetryStaleError =

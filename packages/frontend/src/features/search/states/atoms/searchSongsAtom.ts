@@ -27,6 +27,9 @@ export const searchSongsAsyncAtom = atomWithRefresh(async (get) => {
 	if (search === undefined) {
 		return [];
 	}
+	if (capabilities === undefined) {
+		return undefined;
+	}
 
 	return await fetchSearchSongs(
 		mpdClient,

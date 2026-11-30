@@ -54,7 +54,8 @@ export function SearchNavigationQueryEditor({
 	const scheme = useComputedColorScheme();
 	const theme = useMantineTheme();
 	const isSearchLoading = useAtomValue(isSearchLoadingAtom);
-	const { isMpd024OrLater } = useAtomValue(mpdCapabilitiesAtom);
+	const isMpd024OrLater =
+		useAtomValue(mpdCapabilitiesAtom)?.isMpd024OrLater ?? false;
 
 	const {
 		handleSave,
