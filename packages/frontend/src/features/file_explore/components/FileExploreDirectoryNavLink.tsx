@@ -9,15 +9,11 @@ export function FileExploreDirectoryNavLink({ node }: { node: TreeNode }) {
 			key={node.id}
 			label={node.label}
 			active={node.isSelected}
-			onClick={
-				hasChildren
-					? undefined
-					: () => {
-							if (node.onClick !== undefined) {
-								node.onClick(node.id);
-							}
-						}
-			}
+			onClick={() => {
+				if (node.onClick !== undefined) {
+					node.onClick(node.id);
+				}
+			}}
 			noWrap
 		>
 			{hasChildren
