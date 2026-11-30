@@ -18,33 +18,25 @@ import { convertSongMetadataValueToString } from "./songMetadata.js";
  * @example
  * escapeConditionArg('test"value') // returns 'test\\"value'
  * escapeConditionArg("test'value") // returns "test\\'value"
+ * escapeConditionArg("AC\\DC") // returns "AC\\\\\\\\DC"
  */
 export function escapeConditionArg(value: string | undefined): string {
-	return value?.replaceAll('"', '\\\\"').replaceAll("'", "\\'") || "";
-}
-
-/**
- * @param value - The string value to escape
- * @returns The escaped string
- * @example
- * escapeExpression("path\\to\\file") // returns "path\\\\to\\\\file"
- * escapeExpression('say "hello"') // returns 'say \\"hello\\"'
- */
-export function escapeExpression(value: string): string {
-	return value.replaceAll("\\", "\\\\").replaceAll('"', '\\\\"');
+	return (
+		value
+			?.replaceAll("\\", "\\\\\\\\")
+			.replaceAll('"', '\\\\"')
+			.replaceAll("'", "\\'") || ""
+	);
 }
 
 /**
  * @param value - The string value to escape
  * @returns The escaped string safe for use in regex
  * @example
- * escapeRegexString("a[b]c") // returns "a\\\\[b\\\\]c"
+ * escapeRegexString("a[b]c") // returns "a\\[b\\]c"
  */
 export function escapeRegexString(value: string): string {
-	return value
-		.replace(/[|\\{}()[\]^$+*?.]/g, "\\$&")
-		.replace(/-/g, "\\x2d")
-		.replace(/\\/g, "\\\\\\\\");
+	return value.replace(/[|\\{}()[\]^$+*?.]/g, "\\$&").replace(/-/g, "\\x2d");
 }
 
 /**

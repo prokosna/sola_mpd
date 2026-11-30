@@ -24,7 +24,6 @@ import {
 	convertSongMetadataTagToMpdSortTag,
 	convertSongMetadataTagToMpdTag,
 	escapeConditionArg,
-	escapeExpression,
 	escapeRegexString,
 } from "./mpdConverters.js";
 
@@ -32,16 +31,28 @@ describe("mpdConverters", () => {
 	it("escapeConditionArg should correctly escape special characters", () => {
 		expect(escapeConditionArg('test"value')).toBe('test\\\\"value');
 		expect(escapeConditionArg("test'value")).toBe("test\\'value");
+		expect(escapeConditionArg("AC\\DC")).toBe("AC\\\\\\\\DC");
+		expect(escapeConditionArg("trailing\\")).toBe("trailing\\\\\\\\");
 		expect(escapeConditionArg(undefined)).toBe("");
 	});
 
-	it("escapeExpression should correctly escape backslashes and double quotes", () => {
-		expect(escapeExpression("path\\to\\file")).toBe("path\\\\to\\\\file");
-		expect(escapeExpression('say "hello"')).toBe('say \\\\"hello\\\\"');
-	});
-
 	it("escapeRegexString should correctly escape regex characters", () => {
-		expect(escapeRegexString("a[b]c")).toBe("a\\\\\\\\[b\\\\\\\\]c");
+		expect(escapeRegexString("a[b]c")).toBe("a\\[b\\]c");
+		const regexCondition = create(FilterConditionSchema, {
+			tag: Song_MetadataTag.ALBUM,
+			operator: FilterCondition_Operator.REGEX,
+			value: create(Song_MetadataValueSchema, {
+				value: {
+					case: "stringValue",
+					value: create(StringValueSchema, {
+						value: `^(${["Album [Disc 1]", "AC\\DC"].map(escapeRegexString).join("|")})$`,
+					}),
+				},
+			}),
+		});
+		expect(convertConditionToString(regexCondition)).toBe(
+			'album =~ "^(Album \\\\\\\\[Disc 1\\\\\\\\]|AC\\\\\\\\\\\\\\\\DC)$"',
+		);
 	});
 
 	it("convertConditionsToString should correctly convert conditions to string", () => {
@@ -166,7 +177,7 @@ describe("mpdConverters", () => {
 	});
 
 	it("escapeRegexString should handle special regex characters", () => {
-		expect(escapeRegexString("test-value")).toBe("test\\\\\\\\x2dvalue");
+		expect(escapeRegexString("test-value")).toBe("test\\x2dvalue");
 	});
 
 	it("convertConditionToString should emit added-since for ADDED_SINCE operator", () => {

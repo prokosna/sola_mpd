@@ -15,7 +15,25 @@ export type MpdCommandSpec = {
 	args: (string | number)[];
 };
 
+const CONTROL_CHAR_RE = /[\r\n\0]/;
+
+function assertSafeArg(value: string | number): void {
+	if (CONTROL_CHAR_RE.test(String(value))) {
+		throw new Error("MPD command argument must not contain control characters");
+	}
+}
+
+// @prokosna/mpd3 escapes `"` in command tokens but leaves `\` untouched; double
+// backslashes on single-layer string arguments so MPD's tokenizer preserves `\`.
+function escapeMpdTokenArg(value: string): string {
+	assertSafeArg(value);
+	return value.replaceAll("\\", "\\\\");
+}
+
 function cmd(name: string, ...args: (string | number)[]): MpdCommandSpec {
+	for (const arg of args) {
+		assertSafeArg(arg);
+	}
 	return { name, args };
 }
 
@@ -82,7 +100,7 @@ export function buildMpdCommand(req: MpdRequest): MpdCommandSpec {
 			return cmd("stats");
 
 		case "add":
-			return cmd("add", req.command.value.uri);
+			return cmd("add", escapeMpdTokenArg(req.command.value.uri));
 		case "clear":
 			return cmd("clear");
 		case "delete":
@@ -111,34 +129,42 @@ export function buildMpdCommand(req: MpdRequest): MpdCommandSpec {
 			return cmd("shuffle");
 
 		case "listplaylistinfo":
-			return cmd("listplaylistinfo", req.command.value.name);
+			return cmd("listplaylistinfo", escapeMpdTokenArg(req.command.value.name));
 		case "listplaylists":
 			return cmd("listplaylists");
 		case "playlistadd":
-			return cmd("playlistadd", req.command.value.name, req.command.value.uri);
+			return cmd(
+				"playlistadd",
+				escapeMpdTokenArg(req.command.value.name),
+				escapeMpdTokenArg(req.command.value.uri),
+			);
 		case "playlistclear":
-			return cmd("playlistclear", req.command.value.name);
+			return cmd("playlistclear", escapeMpdTokenArg(req.command.value.name));
 		case "playlistdelete":
 			return cmd(
 				"playlistdelete",
-				req.command.value.name,
+				escapeMpdTokenArg(req.command.value.name),
 				req.command.value.pos,
 			);
 		case "playlistmove":
 			return cmd(
 				"playlistmove",
-				req.command.value.name,
+				escapeMpdTokenArg(req.command.value.name),
 				req.command.value.from,
 				req.command.value.to,
 			);
 		case "rename":
-			return cmd("rename", req.command.value.name, req.command.value.newName);
+			return cmd(
+				"rename",
+				escapeMpdTokenArg(req.command.value.name),
+				escapeMpdTokenArg(req.command.value.newName),
+			);
 		case "rm":
-			return cmd("rm", req.command.value.name);
+			return cmd("rm", escapeMpdTokenArg(req.command.value.name));
 		case "save":
-			return cmd("save", req.command.value.name);
+			return cmd("save", escapeMpdTokenArg(req.command.value.name));
 		case "load":
-			return cmd("load", req.command.value.name);
+			return cmd("load", escapeMpdTokenArg(req.command.value.name));
 
 		case "list": {
 			const tag = convertSongMetadataTagToMpdTag(req.command.value.tag);
@@ -172,7 +198,7 @@ export function buildMpdCommand(req: MpdRequest): MpdCommandSpec {
 			if (folder === undefined) {
 				throw new Error("Folder is undefined for listSongsInFolder");
 			}
-			return cmd("lsinfo", folder.path);
+			return cmd("lsinfo", escapeMpdTokenArg(folder.path));
 		}
 
 		default:

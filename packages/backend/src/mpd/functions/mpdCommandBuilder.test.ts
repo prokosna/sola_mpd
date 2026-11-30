@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { StringValueSchema } from "@bufbuild/protobuf/wkt";
+import { Command } from "@prokosna/mpd3";
 import { FolderSchema } from "@sola_mpd/shared/src/models/file_explore_pb.js";
 import {
 	FilterCondition_Operator,
@@ -389,6 +390,103 @@ describe("buildMpdCommand", () => {
 	it("throws when command is unset", () => {
 		expect(() => buildMpdCommand(create(MpdRequestSchema))).toThrow(
 			"Unsupported command",
+		);
+	});
+
+	it("escapes backslashes in path/playlist args and filter expressions", () => {
+		expect(
+			buildMpdCommand(
+				create(MpdRequestSchema, {
+					command: { case: "add", value: { uri: "AC\\DC/track.flac" } },
+				}),
+			),
+		).toEqual({ name: "add", args: ["AC\\\\DC/track.flac"] });
+
+		const condition = create(FilterConditionSchema, {
+			tag: Song_MetadataTag.ARTIST,
+			operator: FilterCondition_Operator.EQUAL,
+			value: create(Song_MetadataValueSchema, {
+				value: {
+					case: "stringValue",
+					value: create(StringValueSchema, { value: "AC\\DC" }),
+				},
+			}),
+		});
+		expect(
+			buildMpdCommand(
+				create(MpdRequestSchema, {
+					command: {
+						case: "search",
+						value: { conditions: [condition] },
+					},
+				}),
+			),
+		).toEqual({
+			name: "search",
+			args: ['((artist == "AC\\\\\\\\DC"))'],
+		});
+	});
+
+	it("rejects control characters (CR, LF, NUL) in command and filter arguments", () => {
+		expect(() =>
+			buildMpdCommand(
+				create(MpdRequestSchema, {
+					command: { case: "add", value: { uri: "a.flac\nclear" } },
+				}),
+			),
+		).toThrow("control characters");
+
+		const badCondition = create(FilterConditionSchema, {
+			tag: Song_MetadataTag.TITLE,
+			operator: FilterCondition_Operator.CONTAIN,
+			value: create(Song_MetadataValueSchema, {
+				value: {
+					case: "stringValue",
+					value: create(StringValueSchema, { value: 'x"))\nclear\n' }),
+				},
+			}),
+		});
+		expect(() =>
+			buildMpdCommand(
+				create(MpdRequestSchema, {
+					command: {
+						case: "search",
+						value: { conditions: [badCondition] },
+					},
+				}),
+			),
+		).toThrow("control characters");
+	});
+
+	// Pins @prokosna/mpd3's current quote-only escapeArg contract so an upstream
+	// change that starts escaping backslashes fails loudly instead of double-escaping.
+	it("produces exact wire serialization when combined with @prokosna/mpd3 Command.cmd", () => {
+		const addSpec = buildMpdCommand(
+			create(MpdRequestSchema, {
+				command: { case: "add", value: { uri: 'AC\\DC/"track".flac' } },
+			}),
+		);
+		expect(Command.cmd(addSpec.name, addSpec.args).toString()).toBe(
+			'add "AC\\\\DC/\\"track\\".flac"',
+		);
+
+		const condition = create(FilterConditionSchema, {
+			tag: Song_MetadataTag.ARTIST,
+			operator: FilterCondition_Operator.EQUAL,
+			value: create(Song_MetadataValueSchema, {
+				value: {
+					case: "stringValue",
+					value: create(StringValueSchema, { value: 'AC\\DC "Live"' }),
+				},
+			}),
+		});
+		const searchSpec = buildMpdCommand(
+			create(MpdRequestSchema, {
+				command: { case: "search", value: { conditions: [condition] } },
+			}),
+		);
+		expect(Command.cmd(searchSpec.name, searchSpec.args).toString()).toBe(
+			'search "((artist == \\"AC\\\\\\\\DC \\\\\\"Live\\\\\\"\\"))"',
 		);
 	});
 });
