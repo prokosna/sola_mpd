@@ -9,6 +9,7 @@
 		"ignoreUnknown": false,
 		"includes": [
 			"**",
+			"!**/CHANGELOG.md",
 			"!**/packages/shared/src/models/**/*",
 			"!**/plugins/subsonic/src/models/**/*",
 			"!**/*.astro"
