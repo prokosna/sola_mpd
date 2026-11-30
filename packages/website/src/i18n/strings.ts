@@ -191,7 +191,7 @@ export const strings: Record<Locale, Strings> = {
 			primaryLead:
 				"Deploy Sola MPD on any server in your local network that can reach your MPD server. Requires MPD 0.21 or later, plus Docker and Docker Compose on the host.",
 			primaryNote:
-				"If MPD runs on the same host as Docker (default bridge network), use host.docker.internal instead of localhost when entering the MPD endpoint.",
+				"docker-compose.yaml uses host network mode by default, so localhost reaches MPD on the same server. If you switch to bridge network mode, use host.docker.internal instead of localhost.",
 			primarySteps: [
 				{
 					title: "Ensure Docker is running on the server",
@@ -318,7 +318,7 @@ export const strings: Record<Locale, Strings> = {
 			primaryLead:
 				"MPD サーバーにアクセスできるローカルネットワーク上の任意のサーバーにデプロイします。MPD 0.21 以降と、ホスト側の Docker / Docker Compose が必要です。",
 			primaryNote:
-				"MPD を Docker と同一ホスト (デフォルトの bridge ネットワーク) で動かしている場合、セットアップダイアログでは localhost の代わりに host.docker.internal を指定してください。",
+				"docker-compose.yaml はデフォルトで host ネットワークを使用するため、同一サーバー上の MPD には localhost で接続できます。bridge ネットワークに切り替えた場合は、localhost の代わりに host.docker.internal を指定してください。",
 			primarySteps: [
 				{
 					title: "サーバー上で Docker が起動していることを確認",
