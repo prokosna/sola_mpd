@@ -33,7 +33,7 @@ jobs:
       tag_name: ${{ needs.release-please.outputs.tag_name }}
 
   deploy-website:
-    needs: release-please
+    needs: [release-please, release-desktop]
     if: needs.release-please.outputs.release_created == 'true'
     uses: ./.github/workflows/deploy-website.yaml
     permissions:

@@ -4,10 +4,14 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - "packages/backend/**"
       - "packages/desktop/**"
       - "packages/e2e/**"
+      - "packages/frontend/**"
+      - "packages/shared/**"
       - "package.json"
       - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
       - ".github/workflows/desktop-cross-platform.yaml"
       - ".github/actions/smoke-test-desktop/**"
   schedule:
