@@ -165,4 +165,26 @@ describe("diffSongs", () => {
 
 		expect(result).toBeUndefined();
 	});
+
+	it("treats an empty MPD tag as a wildcard matching populated Subsonic tags", () => {
+		const targets = [createSong("A", "Artist1", "")];
+		const existing: SubsonicSong[] = [
+			createSubsonicSong("A", "Artist1", "Greatest Hits"),
+		];
+
+		const result = diffSongs(targets, existing);
+
+		expect(result).toEqual([]);
+	});
+
+	it("does not match an untagged MPD song against a tagged Subsonic song", () => {
+		const targets = [create(SongSchema, {})];
+		const existing: SubsonicSong[] = [
+			createSubsonicSong("A", "Artist1", "Album1"),
+		];
+
+		const result = diffSongs(targets, existing);
+
+		expect(result).toBeUndefined();
+	});
 });

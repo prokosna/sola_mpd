@@ -7,6 +7,7 @@ import {
 import { LRUCache } from "lru-cache";
 import pRetry, { AbortError } from "p-retry";
 
+import { matchesSubsonicSong } from "../functions/subsonicFunctions.js";
 import {
 	SubsonicBaseResponseSchema,
 	SubsonicCreatePlaylistResponseSchema,
@@ -70,13 +71,9 @@ export class SubsonicApiHttp implements SubsonicApi {
 	}
 
 	async find(song: Song): Promise<SubsonicSong | undefined> {
-		const getTag = (tag: Song_MetadataTag) =>
-			song.metadata[tag] !== undefined
-				? getSongMetadataAsString(song, tag)
-				: "";
-		const title = getTag(Song_MetadataTag.TITLE);
-		const artist = getTag(Song_MetadataTag.ARTIST);
-		const album = getTag(Song_MetadataTag.ALBUM);
+		const title = getSongMetadataAsString(song, Song_MetadataTag.TITLE);
+		const artist = getSongMetadataAsString(song, Song_MetadataTag.ARTIST);
+		const album = getSongMetadataAsString(song, Song_MetadataTag.ALBUM);
 		const queries = [album, artist, title];
 		for (const query of queries) {
 			if (query === "") {
@@ -88,11 +85,7 @@ export class SubsonicApiHttp implements SubsonicApi {
 				this.cache.set(query, songs);
 			}
 			for (const candidate of songs) {
-				if (
-					(title === "" || candidate.title === title) &&
-					(artist === "" || candidate.artist === artist) &&
-					(album === "" || candidate.album === album)
-				) {
+				if (matchesSubsonicSong(song, candidate)) {
 					return candidate;
 				}
 			}

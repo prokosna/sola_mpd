@@ -6,14 +6,25 @@ import {
 
 import type { SubsonicSong } from "../types.js";
 
-const equal = (a: Song, b: SubsonicSong): boolean => {
-	const title = getSongMetadataAsString(a, Song_MetadataTag.TITLE);
-	const artist = getSongMetadataAsString(a, Song_MetadataTag.ARTIST);
-	const album = getSongMetadataAsString(a, Song_MetadataTag.ALBUM);
+export const matchesSubsonicSong = (
+	song: Song,
+	candidate: SubsonicSong,
+): boolean => {
+	const title = getSongMetadataAsString(song, Song_MetadataTag.TITLE);
+	const artist = getSongMetadataAsString(song, Song_MetadataTag.ARTIST);
+	const album = getSongMetadataAsString(song, Song_MetadataTag.ALBUM);
+	const candidateTitle = candidate.title ?? "";
+	const candidateArtist = candidate.artist ?? "";
+	const candidateAlbum = candidate.album ?? "";
+	if (title === "" && artist === "" && album === "") {
+		return (
+			candidateTitle === "" && candidateArtist === "" && candidateAlbum === ""
+		);
+	}
 	return (
-		(b.title ?? "") === title &&
-		(b.artist ?? "") === artist &&
-		(b.album ?? "") === album
+		(title === "" || candidateTitle === title) &&
+		(artist === "" || candidateArtist === artist) &&
+		(album === "" || candidateAlbum === album)
 	);
 };
 
@@ -26,7 +37,7 @@ export const diffSongs = (
 			return;
 		}
 		const targetSong = targetSongs[index];
-		if (!equal(targetSong, existingSong)) {
+		if (!matchesSubsonicSong(targetSong, existingSong)) {
 			return;
 		}
 	}
