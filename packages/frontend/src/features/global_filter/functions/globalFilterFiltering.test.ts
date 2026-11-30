@@ -65,6 +65,25 @@ describe("convertGlobalFilterTextToTokens", () => {
 	it("should return no tokens for blank text", () => {
 		expect(convertGlobalFilterTextToTokens(" \t ")).toEqual([]);
 	});
+
+	it("should normalize diacritics in tokens so accented queries match songs and strings", () => {
+		const tokens = convertGlobalFilterTextToTokens(
+			"Caf\u00e9 Dvo\u0159\u00e1k",
+		);
+		expect(tokens).toEqual(["cafe", "dvorak"]);
+
+		const song = createSong("Caf\u00e9 Music", "Anton\u00edn Dvo\u0159\u00e1k");
+		expect(filterSongsByGlobalFilter([song], tokens, targetColumns)).toEqual([
+			song,
+		]);
+		expect(
+			filterStringsByGlobalFilter(
+				["Anton\u00edn Dvo\u0159\u00e1k", "Bach"],
+				[],
+				convertGlobalFilterTextToTokens("Dvo\u0159\u00e1k"),
+			),
+		).toEqual(["Anton\u00edn Dvo\u0159\u00e1k"]);
+	});
 });
 
 describe("includesToken", () => {
