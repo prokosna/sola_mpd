@@ -35,7 +35,12 @@ const SIMPLE_FILTER_SHAPE = {
 		.describe(
 			"ISO-8601 date or any string Date.parse understands. Requires MPD >= 0.24.",
 		),
-	uri_starts_with: z.string().optional(),
+	uri_starts_with: z
+		.string()
+		.optional()
+		.describe(
+			"Directory path relative to the music root (maps to MPD's directory-scoped `base` filter; partial file or folder prefixes fail).",
+		),
 } as const;
 
 const simpleFilterSchema = z.object(SIMPLE_FILTER_SHAPE);

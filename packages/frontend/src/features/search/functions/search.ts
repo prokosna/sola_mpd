@@ -273,12 +273,15 @@ export function convertFormValuesToSearch(values: SearchFormValues): Search {
 	return create(SearchSchema, {
 		name: values.name,
 		queries: values.queries.map((query) => ({
-			conditions: query.conditions.map((condition) => ({
-				uuid: condition.uuid,
-				tag: convertSongMetadataTagFromDisplayName(condition.tag),
-				operator: convertDisplayNameToOperator(condition.operator),
-				value: convertStringToSongMetadataValue(condition.value),
-			})),
+			conditions: query.conditions.map((condition) => {
+				const tag = convertSongMetadataTagFromDisplayName(condition.tag);
+				return {
+					uuid: condition.uuid,
+					tag,
+					operator: convertDisplayNameToOperator(condition.operator),
+					value: convertStringToSongMetadataValue(condition.value, tag),
+				};
+			}),
 		})),
 	});
 }
