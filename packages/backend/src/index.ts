@@ -11,6 +11,12 @@ import { createMcpRouter } from "./mcp/mcpRouter.js";
 import { LibraryIndexRegistrySqlite } from "./mcp/services/LibraryIndexRegistrySqlite.js";
 import { McpMessageHandlerStreamableHttp } from "./mcp/transports/McpMessageHandlerStreamableHttp.js";
 import { registerMessagingHandlers } from "./registerMessagingHandlers.js";
+import {
+	CROSS_ORIGIN_REJECTED_MESSAGE,
+	createOriginRejectionLogger,
+	isAllowedRequestOrigin,
+	parseAllowedOrigins,
+} from "./utils/isAllowedRequestOrigin.js";
 import { sweepViewStateBlobsUseCase } from "./view_state_blobs/application/viewStateBlobUseCases.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -18,6 +24,7 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const server = http.createServer(app);
+const allowedOrigins = parseAllowedOrigins(process.env.SOLA_ALLOWED_ORIGINS);
 
 const deps = createBackendDependencies({
 	dbDirectory: path.resolve(DB_DIRECTORY),
@@ -28,7 +35,7 @@ const mcpHandler = new McpMessageHandlerStreamableHttp({
 	mpdProfileStateRepository: deps.configRepositories.mpdProfileState,
 });
 
-app.use("/mcp", createMcpRouter(mcpHandler));
+app.use("/mcp", createMcpRouter(mcpHandler, allowedOrigins));
 
 // One-time startup sweep of view state blobs unused for longer than the
 // retention window. Never fatal: a failure here shouldn't block startup.
@@ -45,9 +52,17 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 };
 app.use(errorHandler);
 
+const logRejectedSocketOrigin = createOriginRejectionLogger();
 const io = new SocketIOServer(server, {
 	path: "/io/",
 	maxHttpBufferSize: 1.024e9,
+	allowRequest: (req, callback) => {
+		const allowed = isAllowedRequestOrigin(req.headers, allowedOrigins);
+		if (!allowed) {
+			logRejectedSocketOrigin(req.headers.origin);
+		}
+		callback(allowed ? null : CROSS_ORIGIN_REJECTED_MESSAGE, allowed);
+	},
 });
 registerMessagingHandlers(new MessagingServerSocketIo(io), deps);
 

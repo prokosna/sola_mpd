@@ -15,6 +15,8 @@ import type { MessagingClient } from "../../../lib/messaging/MessagingClient";
 import { MpdCommandError } from "../types/MpdCommandError";
 import type { MpdClient } from "./MpdClient";
 
+const BULK_COMMAND_CHUNK_SIZE = 5_000;
+
 const toMpdCommandError = (err: unknown): MpdCommandError =>
 	new MpdCommandError(err instanceof Error ? err.message : String(err), {
 		cause: err,
@@ -40,16 +42,19 @@ export class MpdClientMessaging implements MpdClient {
 	};
 
 	commandBulk = async (reqs: MpdRequest[]): Promise<void> => {
-		await this.client
-			.emit(
-				SOCKETIO_MPD_COMMAND_BULK,
-				toBinary(
-					MpdRequestBulkSchema,
-					create(MpdRequestBulkSchema, { requests: reqs }),
-				),
-			)
-			.catch((err: unknown) => {
-				throw toMpdCommandError(err);
-			});
+		for (let i = 0; i < reqs.length; i += BULK_COMMAND_CHUNK_SIZE) {
+			const chunk = reqs.slice(i, i + BULK_COMMAND_CHUNK_SIZE);
+			await this.client
+				.emit(
+					SOCKETIO_MPD_COMMAND_BULK,
+					toBinary(
+						MpdRequestBulkSchema,
+						create(MpdRequestBulkSchema, { requests: chunk }),
+					),
+				)
+				.catch((err: unknown) => {
+					throw toMpdCommandError(err);
+				});
+		}
 	};
 }
