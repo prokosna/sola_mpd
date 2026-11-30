@@ -99,27 +99,27 @@ If you are using the latest version of Docker, the `compose` command is already 
 
 1. Ensure a docker process is running on the server
 
-    ```bash
-    docker ps
-    ```
+   ```bash
+   docker ps
+   ```
 
-    If you have any issues, please confirm if you installed Docker correctly.
+   If you have any issues, please confirm if you installed Docker correctly.
 
 1. Clone this repository on your server and check out the latest release tag
 
-    ```bash
-    git clone https://github.com/prokosna/sola_mpd.git
-    cd sola_mpd
-    git checkout $(git tag --sort=-v:refname | head -n 1)
-    ```
+   ```bash
+   git clone https://github.com/prokosna/sola_mpd.git
+   cd sola_mpd
+   git checkout $(git tag --sort=-v:refname | head -n 1)
+   ```
 
-    The `main` branch may contain unreleased changes; running from a release tag is recommended.
+   The `main` branch may contain unreleased changes; running from a release tag is recommended.
 
 1. [Optional] Edit the docker-compose.yaml file if you want to change the port or other configurations
 
-    ```
-    $ vi docker-compose.yaml
-    ```
+   ```
+   $ vi docker-compose.yaml
+   ```
 
 1. **For users migrating from `docker/start.sh`:**
    If you were using the previous version with `docker/start.sh`, run the migration script before starting the new version:
@@ -132,17 +132,17 @@ If you are using the latest version of Docker, the `compose` command is already 
 
 1. Start the application
 
-    ```bash
-    docker compose up -d
-    ```
+   ```bash
+   docker compose up -d
+   ```
 
 1. Access to http://[Your Server IP]:3000 (or the port you configured) from your browser
 
    If Sola MPD sits behind a reverse proxy that rewrites `Host` without setting `X-Forwarded-Host` (for example nginx's default `proxy_pass`), either forward `Host` / `X-Forwarded-Host` or set `SOLA_ALLOWED_ORIGINS` (comma-separated origins such as `https://mpd.example.com`, or `*` to allow any browser origin).
 
-1. In the setup dialog, please enter the endpoint of your mpd server which can be accessed from the Sola MPD server. 
+1. In the setup dialog, please enter the endpoint of your mpd server which can be accessed from the Sola MPD server.
 
-    **If you are using bridge mode and MPD is running on the same server, you need to use "host.docker.internal" instead of "localhost".**
+   **If you are using bridge mode and MPD is running on the same server, you need to use "host.docker.internal" instead of "localhost".**
 
 ## How to update
 
@@ -186,9 +186,12 @@ Lainbow must analyze every song once before search works. Rough time for 100,000
 - **GPU**: about 1.5 days (NVIDIA RTX 5070 Ti). Needs an NVIDIA GPU with 12 GB+ VRAM.
 - **CPU only**: about 6 weeks (AMD Ryzen AI 9 HX 370). Needs about 10 GB of free RAM.
 
-Then uncomment the following line in [docker-compose.yaml](docker-compose.yaml),
+Then uncomment `args` and `LAINBOW_ENDPOINT` under `services.app.build` in [docker-compose.yaml](docker-compose.yaml),
 
 ```yaml
+services:
+  app:
+    build:
       args:
         LAINBOW_ENDPOINT: "http://your.lainbow.endpoint:port/"
 ```
@@ -221,15 +224,15 @@ Point any MCP client at `http://[Your Server IP]:[Sola MPD port]/mcp` (the same 
 
 ### Available tool categories
 
-| Category | Tools |
-| --- | --- |
-| Status | `mpd_profiles`, `mpd_status`, `mpd_stats` |
-| Playback | `playback_control`, `playback_set_volume`, `playback_set_mode` |
-| Queue | `queue_get`, `queue_add`, `queue_clear` |
-| Playlists | `playlist_list`, `playlist_get`, `playlist_add`, `playlist_save_queue`, `playlist_load` |
-| Library search | `library_list_tag_values`, `library_search` |
-| Library analytics | `library_top_by_tag`, `library_breakdown`, `library_format_distribution`, `library_decade_breakdown`, `library_recently_added_by_artist`, `library_artist_summary` |
-| Free-form analytics | `library_query_sql`, `library_index_stats` |
+| Category            | Tools                                                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Status              | `mpd_profiles`, `mpd_status`, `mpd_stats`                                                                                                                          |
+| Playback            | `playback_control`, `playback_set_volume`, `playback_set_mode`                                                                                                     |
+| Queue               | `queue_get`, `queue_add`, `queue_clear`                                                                                                                            |
+| Playlists           | `playlist_list`, `playlist_get`, `playlist_add`, `playlist_save_queue`, `playlist_load`                                                                            |
+| Library search      | `library_list_tag_values`, `library_search`                                                                                                                        |
+| Library analytics   | `library_top_by_tag`, `library_breakdown`, `library_format_distribution`, `library_decade_breakdown`, `library_recently_added_by_artist`, `library_artist_summary` |
+| Free-form analytics | `library_query_sql`, `library_index_stats`                                                                                                                         |
 
 `library_query_sql` accepts a single `SELECT` / `WITH` / `EXPLAIN` statement and runs it against an in-memory SQLite mirror of `MPD.listallinfo`. The schema is embedded in the tool description so the LLM can construct queries directly. The mirror is rebuilt only when MPD's database changes, so analytical queries are fast even on large libraries.
 
@@ -245,9 +248,9 @@ To use the Subsonic plugin:
 
 1. Run the plugin container with Sola MPD
 
-    ```
-    $ docker compose up --build -d
-    ```
+   ```
+   $ docker compose up --build -d
+   ```
 
 1. On the Plugin page in Sola MPD, enter the plugin endpoint (in this case `[Your Server IP]:3001`) and configure the plugin following a dialog.
 
