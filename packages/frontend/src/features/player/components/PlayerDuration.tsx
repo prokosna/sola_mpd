@@ -1,6 +1,6 @@
 import { Group, Text } from "@mantine/core";
-import { displayDuration } from "@sola_mpd/shared/src/utils/stringUtils.js";
 import { useAtomValue } from "jotai";
+import { formatPlayerDuration } from "../functions/playerDisplay";
 import {
 	playerStatusDurationAtom,
 	playerStatusElapsedAtom,
@@ -10,14 +10,8 @@ export function PlayerDuration() {
 	const playerStatusElapsed = useAtomValue(playerStatusElapsedAtom);
 	const playerStatusDuration = useAtomValue(playerStatusDurationAtom);
 
-	const elapsed =
-		playerStatusElapsed === undefined
-			? ""
-			: displayDuration(playerStatusElapsed);
-	const duration =
-		playerStatusDuration === undefined
-			? ""
-			: displayDuration(playerStatusDuration);
+	const elapsed = formatPlayerDuration(playerStatusElapsed);
+	const duration = formatPlayerDuration(playerStatusDuration);
 
 	return (
 		<Group pos="absolute" w="100%" justify="flex-end" p={6}>

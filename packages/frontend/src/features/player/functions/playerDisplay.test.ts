@@ -1,12 +1,24 @@
 import { describe, expect, it } from "vitest";
 
 import {
+	formatPlayerDuration,
 	getElapsedFromPercentage,
 	getElapsedTimePercentage,
 	isSeekable,
 } from "./playerDisplay";
 
 describe("playerDisplay", () => {
+	describe("formatPlayerDuration", () => {
+		it("should render a placeholder when duration is undefined", () => {
+			expect(formatPlayerDuration(undefined)).toBe("--:--");
+		});
+
+		it("should format defined seconds including zero", () => {
+			expect(formatPlayerDuration(0)).toBe("0:00");
+			expect(formatPlayerDuration(200)).toBe("3:20");
+		});
+	});
+
 	describe("getElapsedTimePercentage", () => {
 		it("should return percentage of elapsed time", () => {
 			expect(getElapsedTimePercentage(50, 200)).toBe(25);

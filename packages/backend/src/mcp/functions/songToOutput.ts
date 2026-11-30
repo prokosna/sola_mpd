@@ -53,6 +53,7 @@ function metadataFormatString(song: Song, tag: Song_MetadataTag): string {
  */
 export function songToOutput(song: Song): SongOutput {
 	const s = (tag: Song_MetadataTag) => getSongMetadataAsString(song, tag);
+	const duration = metadataNumber(song, Song_MetadataTag.DURATION);
 	return {
 		path: song.path,
 		title: s(Song_MetadataTag.TITLE),
@@ -64,7 +65,7 @@ export function songToOutput(song: Song): SongOutput {
 		track: metadataNumber(song, Song_MetadataTag.TRACK),
 		disc: metadataNumber(song, Song_MetadataTag.DISC),
 		date: s(Song_MetadataTag.DATE),
-		duration_seconds: metadataNumber(song, Song_MetadataTag.DURATION),
+		duration_seconds: duration !== null && duration > 0 ? duration : null,
 		format: metadataFormatString(song, Song_MetadataTag.FORMAT),
 		added_at: metadataTimestampIso(song, Song_MetadataTag.ADDED_AT),
 		updated_at: metadataTimestampIso(song, Song_MetadataTag.UPDATED_AT),

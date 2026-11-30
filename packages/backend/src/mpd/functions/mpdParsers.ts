@@ -319,8 +319,14 @@ export function parseMpdStats(
 	mpdStats.totalPlaytime = totalPlaytime;
 
 	const lastUpdated =
-		raw.dbupdate && !Number.isNaN(+raw.dbupdate) ? +raw.dbupdate : 0;
-	mpdStats.lastUpdated = timestampFromDate(new Date(lastUpdated * 1000));
+		raw.dbupdate !== undefined &&
+		raw.dbupdate !== "" &&
+		!Number.isNaN(+raw.dbupdate)
+			? +raw.dbupdate
+			: 0;
+	if (lastUpdated > 0) {
+		mpdStats.lastUpdated = timestampFromDate(new Date(lastUpdated * 1000));
+	}
 
 	return mpdStats;
 }
@@ -482,15 +488,29 @@ export function parseMpdPlayerStatus(
 		raw.nextsongid && !Number.isNaN(+raw.nextsongid) ? +raw.nextsongid : -1;
 	mpdStatus.nextSongId = nextSongId;
 
-	const elapsed = raw.elapsed && !Number.isNaN(+raw.elapsed) ? +raw.elapsed : 0;
-	mpdStatus.elapsed = elapsed;
+	if (
+		raw.elapsed !== undefined &&
+		raw.elapsed !== "" &&
+		!Number.isNaN(+raw.elapsed)
+	) {
+		mpdStatus.elapsed = +raw.elapsed;
+	}
 
-	const duration =
-		raw.duration && !Number.isNaN(+raw.duration) ? +raw.duration : 0;
-	mpdStatus.duration = duration;
+	if (
+		raw.duration !== undefined &&
+		raw.duration !== "" &&
+		!Number.isNaN(+raw.duration)
+	) {
+		mpdStatus.duration = +raw.duration;
+	}
 
-	const bitrate = raw.bitrate && !Number.isNaN(+raw.bitrate) ? +raw.bitrate : 0;
-	mpdStatus.bitrate = bitrate;
+	if (
+		raw.bitrate !== undefined &&
+		raw.bitrate !== "" &&
+		!Number.isNaN(+raw.bitrate)
+	) {
+		mpdStatus.bitrate = +raw.bitrate;
+	}
 
 	const format = raw.audio ? raw.audio : "";
 	mpdStatus.audioFormat = parseAudioFormat(format);

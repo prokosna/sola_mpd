@@ -1,3 +1,9 @@
+import { displayDuration } from "@sola_mpd/shared/src/utils/stringUtils.js";
+
+export function formatPlayerDuration(seconds?: number): string {
+	return seconds === undefined ? "--:--" : displayDuration(seconds);
+}
+
 export function getElapsedTimePercentage(
 	elapsed?: number,
 	duration?: number,
