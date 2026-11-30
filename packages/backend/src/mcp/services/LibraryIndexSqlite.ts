@@ -47,6 +47,26 @@ const SQL_NOTES = `Notes:
 - Convert added_at_ms / updated_at_ms into ISO timestamps with datetime(added_at_ms/1000, 'unixepoch').
 - The mirror is rebuilt from MPD's full song list each time the underlying cache changes; there is no historical data beyond what MPD itself stores.`;
 
+export const LIBRARY_INDEX_SQL_DESCRIPTION = {
+	sql_schema: SCHEMA_DESCRIPTION,
+	notes: SQL_NOTES,
+} as const;
+
+function hasSameSongRefs(
+	prev: readonly Song[] | undefined,
+	next: readonly Song[],
+): boolean {
+	if (prev === undefined || prev.length !== next.length) {
+		return false;
+	}
+	for (let i = 0; i < next.length; i++) {
+		if (prev[i] !== next[i]) {
+			return false;
+		}
+	}
+	return true;
+}
+
 export class LibraryIndexSqlite implements LibraryIndex {
 	private readonly db: Database.Database;
 	private lastSongsRef: Song[] | undefined = undefined;
@@ -89,12 +109,12 @@ export class LibraryIndexSqlite implements LibraryIndex {
 	}
 
 	refreshIfNeeded(songs: Song[]): boolean {
-		if (songs === this.lastSongsRef) {
+		if (hasSameSongRefs(this.lastSongsRef, songs)) {
 			return false;
 		}
 		const rows = songs.map(songToRow);
 		this.bulkInsert(rows);
-		this.lastSongsRef = songs;
+		this.lastSongsRef = songs.slice();
 		this.lastBuiltAt = new Date();
 		this.lastSongCount = rows.length;
 		this.lastSignature = `${rows.length}@${this.lastBuiltAt.toISOString()}`;
@@ -365,7 +385,7 @@ export class LibraryIndexSqlite implements LibraryIndex {
 	}
 
 	describe(): { sql_schema: string; notes: string } {
-		return { sql_schema: SCHEMA_DESCRIPTION, notes: SQL_NOTES };
+		return LIBRARY_INDEX_SQL_DESCRIPTION;
 	}
 
 	close(): void {

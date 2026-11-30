@@ -15,6 +15,7 @@ import { vi } from "vitest";
 import type { ConfigRepository } from "../../configs/repositories/ConfigRepository.js";
 import type { MpdClient } from "../../mpd/services/MpdClient.js";
 import type { LibraryIndex } from "../services/LibraryIndex.js";
+import type { LibraryIndexRegistry } from "../services/LibraryIndexRegistry.js";
 
 export function makeProfile(): MpdProfile {
 	return create(MpdProfileSchema, {
@@ -51,7 +52,7 @@ export function makeMpdClient(
 export function makeLibraryIndex(
 	overrides: Partial<LibraryIndex> = {},
 ): LibraryIndex {
-	return {
+	const index: LibraryIndex = {
 		refreshIfNeeded: vi.fn(() => false),
 		stats: vi.fn(() => ({
 			song_count: 0,
@@ -80,5 +81,17 @@ export function makeLibraryIndex(
 		})),
 		close: vi.fn(),
 		...overrides,
+	};
+	return index;
+}
+
+export function makeLibraryIndexRegistry(
+	index: LibraryIndex = makeLibraryIndex(),
+): LibraryIndexRegistry {
+	return {
+		forProfile: vi.fn(() => index),
+		retainProfiles: vi.fn(),
+		describe: vi.fn(() => index.describe()),
+		close: vi.fn(() => index.close()),
 	};
 }

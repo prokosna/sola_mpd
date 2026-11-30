@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	makeLibraryIndex,
+	makeLibraryIndexRegistry,
 	makeMpdClient,
 	makeMpdProfileStateRepository,
 	makeMpdResponse,
@@ -47,7 +48,7 @@ describe("registerLibrarySqlTools / library_query_sql", () => {
 		const server = createFakeMcpServer();
 		registerLibrarySqlTools(server as never, {
 			mpdClient: makeMpdClientWithListAll(),
-			libraryIndex,
+			libraryIndexRegistry: makeLibraryIndexRegistry(libraryIndex),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 		const result = await server.call("library_query_sql", {
@@ -67,6 +68,7 @@ describe("registerLibrarySqlTools / library_query_sql", () => {
 	});
 
 	it("rejects non-SELECT statements via validateSelectSql before hitting the index", async () => {
+		const mpdClient = makeMpdClientWithListAll();
 		const libraryIndex = makeLibraryIndex({
 			querySql: vi.fn(() => ({
 				columns: [],
@@ -77,14 +79,16 @@ describe("registerLibrarySqlTools / library_query_sql", () => {
 		});
 		const server = createFakeMcpServer();
 		registerLibrarySqlTools(server as never, {
-			mpdClient: makeMpdClientWithListAll(),
-			libraryIndex,
+			mpdClient,
+			libraryIndexRegistry: makeLibraryIndexRegistry(libraryIndex),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 		const result = await server.call("library_query_sql", {
 			sql: "DELETE FROM songs",
 		});
 		expect(result.isError).toBe(true);
+		expect(mpdClient.execute).not.toHaveBeenCalled();
+		expect(libraryIndex.refreshIfNeeded).not.toHaveBeenCalled();
 		expect(libraryIndex.querySql).not.toHaveBeenCalled();
 	});
 });
@@ -101,7 +105,7 @@ describe("registerLibrarySqlTools / library_index_stats", () => {
 		const server = createFakeMcpServer();
 		registerLibrarySqlTools(server as never, {
 			mpdClient: makeMpdClientWithListAll(),
-			libraryIndex,
+			libraryIndexRegistry: makeLibraryIndexRegistry(libraryIndex),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 		const result = await server.call("library_index_stats");

@@ -8,7 +8,7 @@ import { Server as SocketIOServer } from "socket.io";
 import { createBackendDependencies } from "./createBackendDependencies.js";
 import { MessagingServerSocketIo } from "./lib/messaging/MessagingServerSocketIo.js";
 import { createMcpRouter } from "./mcp/mcpRouter.js";
-import { LibraryIndexSqlite } from "./mcp/services/LibraryIndexSqlite.js";
+import { LibraryIndexRegistrySqlite } from "./mcp/services/LibraryIndexRegistrySqlite.js";
 import { McpMessageHandlerStreamableHttp } from "./mcp/transports/McpMessageHandlerStreamableHttp.js";
 import { registerMessagingHandlers } from "./registerMessagingHandlers.js";
 import { sweepViewStateBlobsUseCase } from "./view_state_blobs/application/viewStateBlobUseCases.js";
@@ -24,7 +24,7 @@ const deps = createBackendDependencies({
 });
 const mcpHandler = new McpMessageHandlerStreamableHttp({
 	mpdClient: deps.mpdClient,
-	libraryIndex: new LibraryIndexSqlite(),
+	libraryIndexRegistry: new LibraryIndexRegistrySqlite(),
 	mpdProfileStateRepository: deps.configRepositories.mpdProfileState,
 });
 

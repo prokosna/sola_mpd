@@ -12,26 +12,29 @@ import type {
 	LibraryIndex,
 	LibraryRecentlyAddedRow,
 } from "../services/LibraryIndex.js";
+import type { LibraryIndexRegistry } from "../services/LibraryIndexRegistry.js";
 import { resolveCurrentMpdProfile } from "./currentMpdProfile.js";
 import { ensureLibraryIndexUseCase } from "./libraryIndexUseCases.js";
 
 type AnalyticsDeps = {
 	mpdClient: MpdClient;
-	libraryIndex: LibraryIndex;
+	libraryIndexRegistry: LibraryIndexRegistry;
 	mpdProfileStateRepository: ConfigRepository<MpdProfileState>;
 	profileName?: string;
 };
 
-async function refreshIndex(input: AnalyticsDeps): Promise<void> {
+async function refreshIndex(input: AnalyticsDeps): Promise<LibraryIndex> {
 	const profile = resolveCurrentMpdProfile(
 		input.mpdProfileStateRepository,
 		input.profileName,
 	);
-	await ensureLibraryIndexUseCase({
+	const { index } = await ensureLibraryIndexUseCase({
 		profile,
+		activeProfiles: input.mpdProfileStateRepository.get().profiles,
 		mpdClient: input.mpdClient,
-		libraryIndex: input.libraryIndex,
+		libraryIndexRegistry: input.libraryIndexRegistry,
 	});
+	return index;
 }
 
 export async function getTopByTagUseCase(
@@ -41,40 +44,40 @@ export async function getTopByTagUseCase(
 		limit: number;
 	} & AnalyticsDeps,
 ): Promise<LibraryAggregated<LibraryAggregationRow>> {
-	await refreshIndex(input);
-	return input.libraryIndex.topByTag(input.tag, input.by, input.limit);
+	const index = await refreshIndex(input);
+	return index.topByTag(input.tag, input.by, input.limit);
 }
 
 export async function getTagBreakdownUseCase(
 	input: { tag: LibraryGroupableTag; limit?: number } & AnalyticsDeps,
 ): Promise<LibraryAggregated<LibraryAggregationRow>> {
-	await refreshIndex(input);
-	return input.libraryIndex.breakdown(input.tag, input.limit);
+	const index = await refreshIndex(input);
+	return index.breakdown(input.tag, input.limit);
 }
 
 export async function getFormatDistributionUseCase(
 	input: AnalyticsDeps,
 ): Promise<LibraryAggregated<LibraryFormatRow>> {
-	await refreshIndex(input);
-	return input.libraryIndex.formatDistribution();
+	const index = await refreshIndex(input);
+	return index.formatDistribution();
 }
 
 export async function getDecadeBreakdownUseCase(
 	input: AnalyticsDeps,
 ): Promise<LibraryAggregated<LibraryDecadeRow>> {
-	await refreshIndex(input);
-	return input.libraryIndex.decadeBreakdown();
+	const index = await refreshIndex(input);
+	return index.decadeBreakdown();
 }
 
 export async function getRecentlyAddedByArtistUseCase(
 	input: { limit: number; sinceDays?: number } & AnalyticsDeps,
 ): Promise<LibraryAggregated<LibraryRecentlyAddedRow>> {
-	await refreshIndex(input);
+	const index = await refreshIndex(input);
 	const since =
 		input.sinceDays !== undefined
 			? new Date(Date.now() - input.sinceDays * 24 * 3600 * 1000)
 			: undefined;
-	return input.libraryIndex.recentlyAddedByArtist({
+	return index.recentlyAddedByArtist({
 		limit: input.limit,
 		since,
 	});
@@ -87,12 +90,12 @@ export type ArtistSummaryResult =
 export async function getArtistSummaryUseCase(
 	input: { name: string } & AnalyticsDeps,
 ): Promise<ArtistSummaryResult> {
-	await refreshIndex(input);
-	const summary = input.libraryIndex.artistSummary(input.name);
+	const index = await refreshIndex(input);
+	const summary = index.artistSummary(input.name);
 	if (summary === undefined) {
 		return {
 			found: false,
-			suggestions: input.libraryIndex.findArtistCandidates(input.name, 10),
+			suggestions: index.findArtistCandidates(input.name, 10),
 		};
 	}
 	return { found: true, summary };

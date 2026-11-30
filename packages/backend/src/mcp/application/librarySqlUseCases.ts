@@ -8,45 +8,48 @@ import type {
 	LibraryIndexStats,
 	LibrarySqlResult,
 } from "../services/LibraryIndex.js";
+import type { LibraryIndexRegistry } from "../services/LibraryIndexRegistry.js";
 import { resolveCurrentMpdProfile } from "./currentMpdProfile.js";
 import { ensureLibraryIndexUseCase } from "./libraryIndexUseCases.js";
 
 type SqlDeps = {
 	mpdClient: MpdClient;
-	libraryIndex: LibraryIndex;
+	libraryIndexRegistry: LibraryIndexRegistry;
 	mpdProfileStateRepository: ConfigRepository<MpdProfileState>;
 	profileName?: string;
 };
 
-async function refreshIndex(input: SqlDeps): Promise<void> {
+async function refreshIndex(input: SqlDeps): Promise<LibraryIndex> {
 	const profile = resolveCurrentMpdProfile(
 		input.mpdProfileStateRepository,
 		input.profileName,
 	);
-	await ensureLibraryIndexUseCase({
+	const { index } = await ensureLibraryIndexUseCase({
 		profile,
+		activeProfiles: input.mpdProfileStateRepository.get().profiles,
 		mpdClient: input.mpdClient,
-		libraryIndex: input.libraryIndex,
+		libraryIndexRegistry: input.libraryIndexRegistry,
 	});
+	return index;
 }
 
 export function describeLibraryIndexUseCase(input: {
-	libraryIndex: LibraryIndex;
+	libraryIndexRegistry: LibraryIndexRegistry;
 }): { sql_schema: string; notes: string } {
-	return input.libraryIndex.describe();
+	return input.libraryIndexRegistry.describe();
 }
 
 export async function queryLibrarySqlUseCase(
 	input: { sql: string; params: unknown[]; rowLimit: number } & SqlDeps,
 ): Promise<LibrarySqlResult> {
-	await refreshIndex(input);
 	validateSelectSql(input.sql);
-	return input.libraryIndex.querySql(input.sql, input.params, input.rowLimit);
+	const index = await refreshIndex(input);
+	return index.querySql(input.sql, input.params, input.rowLimit);
 }
 
 export async function getLibraryIndexStatsUseCase(
 	input: SqlDeps,
 ): Promise<LibraryIndexStats> {
-	await refreshIndex(input);
-	return input.libraryIndex.stats();
+	const index = await refreshIndex(input);
+	return index.stats();
 }

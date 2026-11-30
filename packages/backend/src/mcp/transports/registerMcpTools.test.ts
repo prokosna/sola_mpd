@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-	makeLibraryIndex,
+	makeLibraryIndexRegistry,
 	makeMpdClient,
 	makeMpdProfileStateRepository,
 	makeMpdResponse,
@@ -20,7 +20,7 @@ describe("registerMcpTools", () => {
 		const server = createFakeMcpServer();
 		registerMcpTools(server as never, {
 			mpdClient: makeMpdClient(() => makeMpdResponse({})),
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 

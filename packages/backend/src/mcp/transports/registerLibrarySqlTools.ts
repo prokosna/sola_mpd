@@ -19,9 +19,11 @@ export function registerLibrarySqlTools(
 	server: McpServer,
 	deps: RegisterMcpToolsDeps,
 ): void {
-	const { mpdClient, libraryIndex, mpdProfileStateRepository } = deps;
+	const { mpdClient, libraryIndexRegistry, mpdProfileStateRepository } = deps;
 
-	const { sql_schema, notes } = describeLibraryIndexUseCase({ libraryIndex });
+	const { sql_schema, notes } = describeLibraryIndexUseCase({
+		libraryIndexRegistry,
+	});
 	server.registerTool(
 		"library_query_sql",
 		{
@@ -65,7 +67,7 @@ Omitting profile uses the workspace default profile.`,
 					rowLimit: args.row_limit ?? DEFAULT_SQL_ROWS,
 					profileName: args.profile,
 					mpdClient,
-					libraryIndex,
+					libraryIndexRegistry,
 					mpdProfileStateRepository,
 				});
 				return toolResultJson(result);
@@ -89,7 +91,7 @@ Omitting profile uses the workspace default profile.`,
 					await getLibraryIndexStatsUseCase({
 						profileName: args.profile,
 						mpdClient,
-						libraryIndex,
+						libraryIndexRegistry,
 						mpdProfileStateRepository,
 					}),
 				);

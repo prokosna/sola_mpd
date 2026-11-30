@@ -294,4 +294,22 @@ describe("LibraryIndexSqlite", () => {
 		expect(result.columns.length).toBeGreaterThan(0);
 		expect(result.row_count).toBeGreaterThan(0);
 	});
+
+	it("treats a cloned outer array with identical Song references as unchanged", () => {
+		const s1 = makeSong({ path: "ref/1.flac", artist: "A" });
+		const s2 = makeSong({ path: "ref/2.flac", artist: "B" });
+		const idx = new LibraryIndexSqlite();
+		try {
+			expect(idx.refreshIfNeeded([s1, s2])).toBe(true);
+			expect(idx.refreshIfNeeded([s1, s2])).toBe(false);
+			expect(
+				idx.refreshIfNeeded([
+					s1,
+					makeSong({ path: "ref/2.flac", artist: "B" }),
+				]),
+			).toBe(true);
+		} finally {
+			idx.close();
+		}
+	});
 });

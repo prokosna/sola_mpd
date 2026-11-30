@@ -29,7 +29,7 @@ export function registerLibraryAnalyticsTools(
 	server: McpServer,
 	deps: RegisterMcpToolsDeps,
 ): void {
-	const { mpdClient, libraryIndex, mpdProfileStateRepository } = deps;
+	const { mpdClient, libraryIndexRegistry, mpdProfileStateRepository } = deps;
 
 	server.registerTool(
 		"library_top_by_tag",
@@ -63,7 +63,7 @@ export function registerLibraryAnalyticsTools(
 					limit: args.limit ?? 25,
 					profileName: args.profile,
 					mpdClient,
-					libraryIndex,
+					libraryIndexRegistry,
 					mpdProfileStateRepository,
 				});
 				return toolResultJson({ tag: args.tag, by, ...result });
@@ -99,7 +99,7 @@ export function registerLibraryAnalyticsTools(
 					limit: args.limit,
 					profileName: args.profile,
 					mpdClient,
-					libraryIndex,
+					libraryIndexRegistry,
 					mpdProfileStateRepository,
 				});
 				return toolResultJson({ tag: args.tag, ...result });
@@ -123,7 +123,7 @@ export function registerLibraryAnalyticsTools(
 					await getFormatDistributionUseCase({
 						profileName: args.profile,
 						mpdClient,
-						libraryIndex,
+						libraryIndexRegistry,
 						mpdProfileStateRepository,
 					}),
 				);
@@ -147,7 +147,7 @@ export function registerLibraryAnalyticsTools(
 					await getDecadeBreakdownUseCase({
 						profileName: args.profile,
 						mpdClient,
-						libraryIndex,
+						libraryIndexRegistry,
 						mpdProfileStateRepository,
 					}),
 				);
@@ -189,7 +189,7 @@ export function registerLibraryAnalyticsTools(
 						sinceDays: args.since_days,
 						profileName: args.profile,
 						mpdClient,
-						libraryIndex,
+						libraryIndexRegistry,
 						mpdProfileStateRepository,
 					}),
 				);
@@ -216,7 +216,7 @@ export function registerLibraryAnalyticsTools(
 					name: args.name,
 					profileName: args.profile,
 					mpdClient,
-					libraryIndex,
+					libraryIndexRegistry,
 					mpdProfileStateRepository,
 				});
 				if (!result.found) {

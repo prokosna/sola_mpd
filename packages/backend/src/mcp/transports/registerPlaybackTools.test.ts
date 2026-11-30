@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { MpdProfileSchema } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	makeLibraryIndex,
+	makeLibraryIndexRegistry,
 	makeMpdClient,
 	makeMpdProfileStateRepository,
 	makeMpdResponse,
@@ -33,7 +33,7 @@ function setupServer() {
 	const server = createFakeMcpServer();
 	registerPlaybackTools(server as never, {
 		mpdClient: client,
-		libraryIndex: makeLibraryIndex(),
+		libraryIndexRegistry: makeLibraryIndexRegistry(),
 		mpdProfileStateRepository: makeMpdProfileStateRepository(),
 	});
 	return { server, client };

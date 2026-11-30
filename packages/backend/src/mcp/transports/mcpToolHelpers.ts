@@ -8,7 +8,7 @@ import {
 	NoCurrentMpdProfileError,
 } from "../application/currentMpdProfile.js";
 import { toolError } from "../functions/toolResult.js";
-import type { LibraryIndex } from "../services/LibraryIndex.js";
+import type { LibraryIndexRegistry } from "../services/LibraryIndexRegistry.js";
 
 export const mcpProfileNameSchema = z
 	.string()
@@ -19,7 +19,7 @@ export const mcpProfileNameSchema = z
 
 export type RegisterMcpToolsDeps = {
 	mpdClient: MpdClient;
-	libraryIndex: LibraryIndex;
+	libraryIndexRegistry: LibraryIndexRegistry;
 	mpdProfileStateRepository: ConfigRepository<MpdProfileState>;
 };
 

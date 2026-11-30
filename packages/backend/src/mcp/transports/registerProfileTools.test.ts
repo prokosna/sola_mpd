@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NoCurrentMpdProfileError } from "../application/currentMpdProfile.js";
 import {
-	makeLibraryIndex,
+	makeLibraryIndexRegistry,
 	makeMpdClient,
 	makeMpdProfileStateRepository,
 	makeMpdResponse,
@@ -55,7 +55,7 @@ describe("registerProfileTools / mpd_profiles", () => {
 		const server = createFakeMcpServer();
 		registerProfileTools(server as never, {
 			mpdClient: makeMpdClient(() => makeMpdResponse({})),
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 
@@ -77,7 +77,7 @@ describe("registerProfileTools / mpd_profiles", () => {
 		const server = createFakeMcpServer();
 		registerProfileTools(server as never, {
 			mpdClient: makeMpdClient(() => makeMpdResponse({})),
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 

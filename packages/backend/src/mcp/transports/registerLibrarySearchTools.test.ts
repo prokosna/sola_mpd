@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { SongSchema } from "@sola_mpd/shared/src/models/song_pb.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	makeLibraryIndex,
+	makeLibraryIndexRegistry,
 	makeMpdClient,
 	makeMpdProfileStateRepository,
 	makeMpdResponse,
@@ -39,7 +39,7 @@ describe("registerLibrarySearchTools / library_list_tag_values", () => {
 		const server = createFakeMcpServer();
 		registerLibrarySearchTools(server as never, {
 			mpdClient: client,
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 
@@ -64,7 +64,7 @@ describe("registerLibrarySearchTools / library_search", () => {
 		const server = createFakeMcpServer();
 		registerLibrarySearchTools(server as never, {
 			mpdClient: client,
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 
@@ -84,7 +84,7 @@ describe("registerLibrarySearchTools / library_search", () => {
 		const server = createFakeMcpServer();
 		registerLibrarySearchTools(server as never, {
 			mpdClient: client,
-			libraryIndex: makeLibraryIndex(),
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
 		});
 

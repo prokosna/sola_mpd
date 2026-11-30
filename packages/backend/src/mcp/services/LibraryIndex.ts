@@ -76,7 +76,7 @@ export type LibraryIndexStats = {
  * aggregate / SQL questions below without round-tripping to MPD.
  */
 export interface LibraryIndex {
-	/** Rebuilds the mirror if the supplied song list is a new reference. */
+	/** Rebuilds the mirror if the supplied song list differs from the cached references. */
 	refreshIfNeeded(songs: Song[]): boolean;
 
 	stats(): LibraryIndexStats;
