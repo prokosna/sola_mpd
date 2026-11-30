@@ -6,6 +6,7 @@ import { type MutableRefObject, useCallback } from "react";
 import { COMPONENT_ID_PLAYLIST_MAIN_PANE } from "../../../const/component";
 import { useNotification } from "../../../lib/mantine/hooks/useNotification";
 import { useSimilarSongsContextMenuItems } from "../../advanced_search";
+import { isGlobalFilterActiveAtom } from "../../global_filter";
 import { usePluginContextMenuItems } from "../../plugin";
 import {
 	SongTableKeyType,
@@ -46,6 +47,7 @@ export function usePlaylistSongTableProps(
 	const isLoading = useAtomValue(isPlaylistLoadingAtom);
 	const songs = useAtomValue(playlistVisibleSongsAtom);
 	const columns = useAtomValue(songTableColumnViewAtom);
+	const isGlobalFilterActive = useAtomValue(isGlobalFilterActiveAtom);
 	const selectedPlaylist = useAtomValue(selectedPlaylistAtom);
 	const noRows =
 		selectedPlaylist === undefined
@@ -138,7 +140,7 @@ export function usePlaylistSongTableProps(
 		songs,
 		columns,
 		isSortingEnabled: false,
-		isReorderingEnabled: true,
+		isReorderingEnabled: !isGlobalFilterActive,
 		isGlobalFilterEnabled: true,
 		contextMenuSections,
 		isLoading,

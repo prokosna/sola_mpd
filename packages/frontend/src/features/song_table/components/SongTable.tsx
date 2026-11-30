@@ -24,7 +24,6 @@ import { useOpenContextMenu } from "../hooks/useOpenContextMenu";
 import { usePreventClickTextSelection } from "../hooks/usePreventClickTextSelection";
 import { useRowClassRules } from "../hooks/useRowClassRules";
 import { useSongsMap } from "../hooks/useSongsMap";
-import { useSongsWithIndex } from "../hooks/useSongsWithIndex";
 import { useSyncColumnSortState } from "../hooks/useSyncColumnSortState";
 import type {
 	SongTableColumnView,
@@ -61,8 +60,7 @@ export function SongTable(props: SongTableProps): JSX.Element {
 	const ref = useRef<HTMLDivElement>(null);
 	const gridRef = useRef<AgGridReact>(null);
 
-	const songsWithIndex = useSongsWithIndex(props.songs);
-	const songsMap = useSongsMap(songsWithIndex, props.songTableKeyType);
+	const songsMap = useSongsMap(props.songs, props.songTableKeyType);
 
 	const openContextMenu = useOpenContextMenu(
 		props.id,
@@ -78,7 +76,7 @@ export function SongTable(props: SongTableProps): JSX.Element {
 	usePreventClickTextSelection(ref);
 
 	const { rowData, columnDefs, selectionColumnDef } = useAgGridReactData(
-		songsWithIndex,
+		props.songs,
 		props.songTableKeyType,
 		props.columns,
 		props.isSortingEnabled,

@@ -5,6 +5,7 @@ import { mpdClientAtom } from "../../../mpd";
 import { currentMpdProfileAtom } from "../../../profile";
 import type { SongTableKeyType } from "../../../song_table";
 import { buildRemovePlaylistSongsCommands } from "../../functions/playlistSongOperations";
+import { playlistSongsAtom } from "../atoms/playlistSongsAtom";
 
 export const removePlaylistSongsActionAtom = atom(
 	null,
@@ -13,19 +14,23 @@ export const removePlaylistSongsActionAtom = atom(
 		_set,
 		params: {
 			targetSongs: Song[];
-			allSongs: Song[];
 			playlistName: string;
 			songTableKeyType: SongTableKeyType;
 		},
 	) => {
 		const mpdClient = get(mpdClientAtom);
 		const profile = get(currentMpdProfileAtom);
-		if (mpdClient === undefined || profile === undefined) {
+		const allSongs = get(playlistSongsAtom);
+		if (
+			mpdClient === undefined ||
+			profile === undefined ||
+			allSongs === undefined
+		) {
 			return;
 		}
 		const commands = buildRemovePlaylistSongsCommands(
 			params.targetSongs,
-			params.allSongs,
+			allSongs,
 			params.playlistName,
 			profile,
 			params.songTableKeyType,

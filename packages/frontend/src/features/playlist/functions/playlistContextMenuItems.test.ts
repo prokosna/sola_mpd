@@ -43,7 +43,6 @@ function makeParams(overrides: {
 
 type RemovePlaylistSongsArgs = {
 	targetSongs: Song[];
-	allSongs: Song[];
 	playlistName: string;
 	songTableKeyType: SongTableKeyType;
 };
@@ -77,7 +76,6 @@ describe("getSongTableContextMenuRemove", () => {
 		expect(call?.targetSongs).toEqual([clicked]);
 		expect(call?.playlistName).toBe("playlist-1");
 		expect(call?.songTableKeyType).toBe(SongTableKeyType.PATH);
-		expect(call?.allSongs).toEqual([clicked, selected]);
 		expect(showNotification).toHaveBeenCalledWith(
 			expect.objectContaining({ status: "success" }),
 		);

@@ -6,6 +6,7 @@ import { type MutableRefObject, useCallback } from "react";
 import { COMPONENT_ID_PLAY_QUEUE } from "../../../const/component";
 import { useNotification } from "../../../lib/mantine/hooks/useNotification";
 import { useSimilarSongsContextMenuItems } from "../../advanced_search";
+import { isGlobalFilterActiveAtom } from "../../global_filter";
 import { usePluginContextMenuItems } from "../../plugin";
 import {
 	getTargetSongsForContextMenu,
@@ -41,6 +42,7 @@ export function usePlayQueueSongTableProps(
 	const isLoading = useAtomValue(isPlayQueueLoadingAtom);
 	const songs = useAtomValue(playQueueVisibleSongsAtom);
 	const columns = useAtomValue(songTableColumnViewAtom);
+	const isGlobalFilterActive = useAtomValue(isGlobalFilterActiveAtom);
 	const noRows = {
 		isIdle: false,
 		message:
@@ -144,7 +146,7 @@ export function usePlayQueueSongTableProps(
 		songs,
 		columns,
 		isSortingEnabled: false,
-		isReorderingEnabled: true,
+		isReorderingEnabled: !isGlobalFilterActive,
 		isGlobalFilterEnabled: true,
 		contextMenuSections,
 		isLoading,

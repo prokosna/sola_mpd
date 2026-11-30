@@ -14,7 +14,6 @@ export function getSongTableContextMenuRemove(
 	showNotification: (params: NotificationParams) => void,
 	removePlaylistSongs: (params: {
 		targetSongs: Song[];
-		allSongs: Song[];
 		playlistName: string;
 		songTableKeyType: SongTableKeyType;
 	}) => Promise<void>,
@@ -34,7 +33,6 @@ export function getSongTableContextMenuRemove(
 			}
 			await removePlaylistSongs({
 				targetSongs,
-				allSongs: params.sortedSongs,
 				playlistName,
 				songTableKeyType,
 			});

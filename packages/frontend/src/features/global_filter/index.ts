@@ -6,3 +6,6 @@ export {
 	filterSongsByGlobalFilter,
 	filterStringsByGlobalFilter,
 } from "./functions/globalFilterFiltering";
+
+// States
+export { isGlobalFilterActiveAtom } from "./states/atoms/globalFilterAtom";
