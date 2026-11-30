@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.15.1](https://github.com/prokosna/sola_mpd/compare/v4.15.0...v4.15.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **backend,frontend:** validate request Origin on Socket.IO/MCP and chunk commandBulk ([#500](https://github.com/prokosna/sola_mpd/issues/500)) ([f68f23c](https://github.com/prokosna/sola_mpd/commit/f68f23c448f09f49ee60f976466d6f57bcd5a710))
+* **backend:** emit null for unset MCP status/stats fields and evict song cache on DB updates ([#499](https://github.com/prokosna/sola_mpd/issues/499)) ([9a52683](https://github.com/prokosna/sola_mpd/commit/9a52683cfdbf7c4ef1426c6e83d9a9483528a502))
+* **frontend:** allow selecting folders with subfolders in File Explore ([#502](https://github.com/prokosna/sola_mpd/issues/502)) ([7de0e8e](https://github.com/prokosna/sola_mpd/commit/7de0e8e02b77992cba233209ac94759a864cebca))
+* **frontend:** apply locale comparator, compact artist fallback, and resize guard in SongTable ([#505](https://github.com/prokosna/sola_mpd/issues/505)) ([9faeb1c](https://github.com/prokosna/sola_mpd/commit/9faeb1cf797dfd12733bedffa4420ca1989ebfde))
+* **frontend:** normalize Global Filter tokens so accented text matches ([#501](https://github.com/prokosna/sola_mpd/issues/501)) ([e4e23f2](https://github.com/prokosna/sola_mpd/commit/e4e23f2086fd55ab48ad1a9beea5655bdf1dc286))
+* **frontend:** preserve unfiltered songs on playlist edits and queue reorder ([#495](https://github.com/prokosna/sola_mpd/issues/495)) ([68cb19a](https://github.com/prokosna/sola_mpd/commit/68cb19a6140196786c7e9c4e11623a9c6b5c9cf7))
+* **frontend:** select valid operator on Search tag change and fix numeric equality filter ([#504](https://github.com/prokosna/sola_mpd/issues/504)) ([439a97c](https://github.com/prokosna/sola_mpd/commit/439a97c26e8e524ed0009e2f627a81a0e4f07f3c))
+* **frontend:** wait for MPD stats before choosing All Songs and Recently Added loaders ([#503](https://github.com/prokosna/sola_mpd/issues/503)) ([68d2131](https://github.com/prokosna/sola_mpd/commit/68d213161fba17954546388a14cb77a14cfeb225))
+* **mcp:** reuse cached library index across calls and scope by profile ([#496](https://github.com/prokosna/sola_mpd/issues/496)) ([ae8f5e7](https://github.com/prokosna/sola_mpd/commit/ae8f5e7f691f400ace4493a60ad18afa7adda2ad))
+* **shared,backend:** escape backslashes and reject newlines in MPD arguments ([#498](https://github.com/prokosna/sola_mpd/issues/498)) ([127f318](https://github.com/prokosna/sola_mpd/commit/127f3182fbb30c92a8d1901e15572d7d463361d0))
+* **shared,mcp:** preserve string filter values and fix uri_starts_with ([#497](https://github.com/prokosna/sola_mpd/issues/497)) ([d69de9a](https://github.com/prokosna/sola_mpd/commit/d69de9a04a76168a40bc8e5ab6977d98da5c9bfb))
+* **subsonic:** align empty-tag song matching between find and diffSongs ([#506](https://github.com/prokosna/sola_mpd/issues/506)) ([af10f9a](https://github.com/prokosna/sola_mpd/commit/af10f9ac0780b670243faee0427932445267960e))
+* **subsonic:** resolve target songs before delete and skip rebuild on unfound songs ([#510](https://github.com/prokosna/sola_mpd/issues/510)) ([f2bdc37](https://github.com/prokosna/sola_mpd/commit/f2bdc37baa3c7433f17178cf1a28a3b3c4f776ce))
+
 ## [4.15.0](https://github.com/prokosna/sola_mpd/compare/v4.14.2...v4.15.0) (2026-11-29)
 
 
