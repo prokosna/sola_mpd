@@ -71,7 +71,7 @@ export function convertSongForGridRowValueCompact(
 
 	return {
 		firstLine: title,
-		secondLine: `${[album, artist ?? albumArtist ?? "-", composer].filter((v) => v !== "").join(" / ")}`,
+		secondLine: `${[album, artist || albumArtist || "-", composer].filter((v) => v !== "").join(" / ")}`,
 	};
 }
 

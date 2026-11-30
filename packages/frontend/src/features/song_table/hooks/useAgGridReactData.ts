@@ -14,13 +14,17 @@ import {
 	SONG_METADATA_FORMATTERS,
 } from "../functions/songTableConversion";
 import { getSongTableKey } from "../functions/songTableKey";
-import { sortSongsByColumns } from "../functions/songTableSorting";
+import {
+	compareSongTableValues,
+	sortSongsByColumns,
+} from "../functions/songTableSorting";
 import {
 	SONGS_TAG_COMPACT,
 	type SongTableColumnDefinition,
 	type SongTableColumnView,
 	type SongTableKeyType,
 	type SongTableRowData,
+	type SongTableRowValue,
 } from "../types/songTableTypes";
 
 export function useAgGridReactData(
@@ -119,11 +123,19 @@ export function useAgGridReactData(
 					? undefined
 					: column.sortOrder,
 			cellDataType: false,
+			comparator: (valueA: SongTableRowValue, valueB: SongTableRowValue) =>
+				compareSongTableValues(valueA, valueB, localeCollator),
 			suppressKeyboardEvent: (params: SuppressKeyboardEventParams): boolean => {
 				return params.event.key === " ";
 			},
 		}));
-	}, [columns, isCompact, isReorderingEnabled, isSortingEnabled]);
+	}, [
+		columns,
+		isCompact,
+		isReorderingEnabled,
+		isSortingEnabled,
+		localeCollator,
+	]);
 
 	const selectionColumnDef: SelectionColumnDef = useMemo(() => {
 		return {

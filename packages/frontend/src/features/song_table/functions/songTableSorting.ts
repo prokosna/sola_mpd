@@ -1,7 +1,36 @@
 import { compareSongsByMetadataValue } from "@sola_mpd/shared/src/functions/songMetadata.js";
 import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 
-import type { SongTableColumnView } from "../types/songTableTypes";
+import type {
+	SongTableColumnView,
+	SongTableRowValue,
+} from "../types/songTableTypes";
+
+export function compareSongTableValues(
+	valueA: SongTableRowValue,
+	valueB: SongTableRowValue,
+	collator: Intl.Collator,
+): number {
+	if (valueA === undefined || valueB === undefined) {
+		if (valueA === undefined && valueB === undefined) {
+			return 0;
+		}
+		return valueA === undefined ? -1 : 1;
+	}
+	if (typeof valueA === "number" && typeof valueB === "number") {
+		if (valueA === valueB) {
+			return 0;
+		}
+		return valueA > valueB ? 1 : -1;
+	}
+	if (valueA === "" && typeof valueB === "number") {
+		return -1;
+	}
+	if (typeof valueA === "number" && valueB === "") {
+		return 1;
+	}
+	return collator.compare(String(valueA), String(valueB));
+}
 
 export function sortSongsByColumns(
 	songs: Song[],

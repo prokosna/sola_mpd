@@ -14,6 +14,9 @@ export function useHandleColumnsUpdated(
 ): (event: AgGridEvent) => void {
 	return useCallback(
 		(event: AgGridEvent) => {
+			if ("finished" in event && event.finished === false) {
+				return;
+			}
 			const { api } = event;
 			const updatedColumns = convertAgGridColumnsToSongTableColumnViews(
 				api.getAllGridColumns(),

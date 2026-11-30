@@ -1,7 +1,14 @@
-import { Song_MetadataTag } from "@sola_mpd/shared/src/models/song_pb.js";
+import { create } from "@bufbuild/protobuf";
+import { StringValueSchema } from "@bufbuild/protobuf/wkt";
+import {
+	Song_MetadataTag,
+	Song_MetadataValueSchema,
+	SongSchema,
+} from "@sola_mpd/shared/src/models/song_pb.js";
 import { describe, expect, it } from "vitest";
 
 import {
+	convertSongForGridRowValueCompact,
 	convertSongMetadataTagFromDisplayName,
 	convertSongMetadataTagToDisplayName,
 } from "./songTableConversion";
@@ -38,6 +45,36 @@ describe("songTableConversion", () => {
 			expect(
 				convertSongMetadataTagFromDisplayName("Not A Real Tag"),
 			).toBeUndefined();
+		});
+	});
+
+	describe("convertSongForGridRowValueCompact", () => {
+		it("falls back to albumArtist and then '-' when artist is empty", () => {
+			const withAlbumArtist = create(SongSchema, {
+				path: "/a.flac",
+				metadata: {
+					[Song_MetadataTag.ALBUM]: create(Song_MetadataValueSchema, {
+						value: {
+							case: "stringValue",
+							value: create(StringValueSchema, { value: "Comp" }),
+						},
+					}),
+					[Song_MetadataTag.ALBUM_ARTIST]: create(Song_MetadataValueSchema, {
+						value: {
+							case: "stringValue",
+							value: create(StringValueSchema, { value: "Various Artists" }),
+						},
+					}),
+				},
+			});
+			expect(
+				convertSongForGridRowValueCompact(withAlbumArtist).secondLine,
+			).toBe("Comp / Various Artists");
+
+			const withNeither = create(SongSchema, { path: "/b.flac" });
+			expect(convertSongForGridRowValueCompact(withNeither).secondLine).toBe(
+				"-",
+			);
 		});
 	});
 });

@@ -47,6 +47,7 @@ export type SongTableColumnDefinition = {
 	sort?: "asc" | "desc" | null;
 	sortIndex?: number;
 	cellDataType?: boolean;
+	comparator?: (valueA: SongTableRowValue, valueB: SongTableRowValue) => number;
 	suppressKeyboardEvent: (params: SuppressKeyboardEventParams) => boolean;
 	cellRenderer?: (props: CustomCellRendererProps) => JSX.Element;
 	valueFormatter?: (
