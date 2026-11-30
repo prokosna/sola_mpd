@@ -9,7 +9,7 @@ import {
 import { describe, expect, it } from "vitest";
 
 import type { SubsonicSong } from "../types.js";
-import { diffSongs } from "./subsonicFunctions.js";
+import { diffResolvedSongs, diffSongs } from "./subsonicFunctions.js";
 
 const createSong = (title: string, artist: string, album: string): Song => {
 	return create(SongSchema, {
@@ -45,6 +45,27 @@ const createSubsonicSong = (
 	title,
 	artist,
 	album,
+});
+
+describe("diffResolvedSongs", () => {
+	it("returns empty array when resolved and existing Subsonic song IDs match", () => {
+		const songs: SubsonicSong[] = [{ id: "s1" }, { id: "s2" }];
+		expect(diffResolvedSongs(songs, songs)).toEqual([]);
+	});
+
+	it("returns trailing songs when resolved extends existing prefix", () => {
+		const s1: SubsonicSong = { id: "s1" };
+		const s2: SubsonicSong = { id: "s2" };
+		const s3: SubsonicSong = { id: "s3" };
+		expect(diffResolvedSongs([s1, s2, s3], [s1, s2])).toEqual([s3]);
+	});
+
+	it("returns undefined when IDs diverge or existing is longer", () => {
+		const s1: SubsonicSong = { id: "s1" };
+		const s2: SubsonicSong = { id: "s2" };
+		expect(diffResolvedSongs([s1], [s2])).toBeUndefined();
+		expect(diffResolvedSongs([s1], [s1, s2])).toBeUndefined();
+	});
 });
 
 describe("diffSongs", () => {

@@ -49,3 +49,18 @@ export const diffSongs = (
 	}
 	return toAddSongs;
 };
+
+export const diffResolvedSongs = (
+	targetSongs: SubsonicSong[],
+	existingSongs: SubsonicSong[],
+): SubsonicSong[] | undefined => {
+	if (existingSongs.length > targetSongs.length) {
+		return undefined;
+	}
+	for (const [index, existingSong] of existingSongs.entries()) {
+		if (targetSongs[index]?.id !== existingSong.id) {
+			return undefined;
+		}
+	}
+	return targetSongs.slice(existingSongs.length);
+};
