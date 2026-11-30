@@ -111,11 +111,9 @@ function resolveTarget(target) {
 	);
 }
 
-const targets = process.argv.slice(2);
-if (targets.length === 0) {
-	console.error("Usage: node scripts/lint-comments.mjs <path>...");
-	process.exit(1);
-}
+const DEFAULT_TARGETS = ["packages/*/src", "plugins/*/src"];
+const args = process.argv.slice(2);
+const targets = args.length > 0 ? args : DEFAULT_TARGETS;
 
 const generated = new Set(GENERATED_GLOBS.flatMap((glob) => globSync(glob)));
 const files = [...new Set(targets.flatMap(resolveTarget))]
