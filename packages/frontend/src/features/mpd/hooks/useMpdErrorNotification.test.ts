@@ -1,13 +1,9 @@
+import { notifications, notificationsStore } from "@mantine/notifications";
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { showNotification } from "../../../lib/mantine/showNotification";
 import { MpdCommandError } from "../types/MpdCommandError";
 import { useMpdErrorNotification } from "./useMpdErrorNotification";
-
-vi.mock("../../../lib/mantine/showNotification", () => ({
-	showNotification: vi.fn(),
-}));
 
 const rejectUnhandled = (reason: unknown): Event => {
 	const event = new Event("unhandledrejection", { cancelable: true });
@@ -16,9 +12,14 @@ const rejectUnhandled = (reason: unknown): Event => {
 	return event;
 };
 
+const shownMessages = (): unknown[] => {
+	const { notifications: shown, queue } = notificationsStore.getState();
+	return [...shown, ...queue].map((n) => n.message);
+};
+
 describe("useMpdErrorNotification", () => {
 	beforeEach(() => {
-		vi.mocked(showNotification).mockClear();
+		notifications.clean();
 		vi.spyOn(console, "error").mockImplementation(() => {});
 	});
 
@@ -26,26 +27,42 @@ describe("useMpdErrorNotification", () => {
 		vi.restoreAllMocks();
 	});
 
-	it("notifies an unhandled MpdCommandError once and marks it handled", () => {
+	it("notifies an unhandled MpdCommandError and marks it handled", () => {
 		renderHook(() => useMpdErrorNotification());
 
 		const event = rejectUnhandled(new MpdCommandError("no such song"));
 
 		expect(event.defaultPrevented).toBe(true);
-		expect(showNotification).toHaveBeenCalledWith({
+		const [shown] = notificationsStore.getState().notifications;
+		expect(shown).toMatchObject({
 			title: "MPD command failed",
-			description: "no such song",
-			status: "error",
+			message: "no such song",
+			color: "red",
+			autoClose: false,
 		});
 	});
 
-	it("collapses repeats of the same failure", () => {
+	it("keeps one notification per failure while it is displayed", () => {
 		renderHook(() => useMpdErrorNotification());
 
-		rejectUnhandled(new MpdCommandError("connection refused"));
-		rejectUnhandled(new MpdCommandError("connection refused"));
+		rejectUnhandled(new MpdCommandError("read ECONNRESET"));
+		rejectUnhandled(new MpdCommandError("read ECONNRESET"));
+		rejectUnhandled(new MpdCommandError("no such song"));
+		rejectUnhandled(new MpdCommandError("read ECONNRESET"));
 
-		expect(showNotification).toHaveBeenCalledTimes(1);
+		expect(shownMessages()).toEqual(["read ECONNRESET", "no such song"]);
+	});
+
+	it("notifies the same failure again once the user dismissed it", () => {
+		renderHook(() => useMpdErrorNotification());
+
+		rejectUnhandled(new MpdCommandError("read ECONNRESET"));
+		const [shown] = notificationsStore.getState().notifications;
+		notifications.hide(shown.id as string);
+		expect(shownMessages()).toEqual([]);
+		rejectUnhandled(new MpdCommandError("read ECONNRESET"));
+
+		expect(shownMessages()).toEqual(["read ECONNRESET"]);
 	});
 
 	it("leaves other rejections alone", () => {
@@ -54,7 +71,7 @@ describe("useMpdErrorNotification", () => {
 		const event = rejectUnhandled(new Error("unrelated"));
 
 		expect(event.defaultPrevented).toBe(false);
-		expect(showNotification).not.toHaveBeenCalled();
+		expect(shownMessages()).toEqual([]);
 	});
 
 	it("stops listening after unmount", () => {
@@ -63,6 +80,6 @@ describe("useMpdErrorNotification", () => {
 
 		rejectUnhandled(new MpdCommandError("no such song"));
 
-		expect(showNotification).not.toHaveBeenCalled();
+		expect(shownMessages()).toEqual([]);
 	});
 });
