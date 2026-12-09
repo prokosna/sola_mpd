@@ -4,6 +4,8 @@ export type NotificationParams = {
 	title: string;
 	description?: string;
 	status: "info" | "warning" | "success" | "error";
+	// Mantine drops a show() whose id is already displayed or queued.
+	id?: string;
 };
 
 // Mantine's `notifications.show` is backed by a module-scoped store, not React
@@ -13,8 +15,10 @@ export function showNotification({
 	title,
 	description,
 	status,
+	id,
 }: NotificationParams): void {
 	notifications.show({
+		id,
 		title,
 		message: description,
 		color:

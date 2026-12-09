@@ -1,15 +1,12 @@
 import { useEffect } from "react";
 
 import { showNotification } from "../../../lib/mantine/showNotification";
-import { MPD_ERROR_NOTIFICATION_WINDOW_MS } from "../const/mpdErrorNotification";
-import { shouldNotifyMpdError } from "../functions/mpdErrorNotification";
 import { MpdCommandError } from "../types/MpdCommandError";
 
 // Only rejections no caller handled reach here, so failures a caller already
 // reports (profile validation, paged loads) are not notified twice.
 export function useMpdErrorNotification(): void {
 	useEffect(() => {
-		const lastNotifiedAt = new Map<string, number>();
 		const onUnhandledRejection = (event: PromiseRejectionEvent) => {
 			if (!(event.reason instanceof MpdCommandError)) {
 				return;
@@ -17,19 +14,11 @@ export function useMpdErrorNotification(): void {
 			event.preventDefault();
 			console.error(event.reason);
 			const message = event.reason.message;
-			const now = Date.now();
-			if (
-				!shouldNotifyMpdError(
-					lastNotifiedAt,
-					message,
-					now,
-					MPD_ERROR_NOTIFICATION_WINDOW_MS,
-				)
-			) {
-				return;
-			}
-			lastNotifiedAt.set(message, now);
+			// Error notifications never auto-close, so a failure that keeps
+			// recurring (e.g. while the network to MPD is down) stays one
+			// notification until the user dismisses it.
 			showNotification({
+				id: `mpd-command-failed:${message}`,
 				title: "MPD command failed",
 				description: message,
 				status: "error",
