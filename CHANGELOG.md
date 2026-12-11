@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.15.2](https://github.com/prokosna/sola_mpd/compare/v4.15.1...v4.15.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **frontend:** show one MPD error notification per message while displayed ([#513](https://github.com/prokosna/sola_mpd/issues/513)) ([62aee33](https://github.com/prokosna/sola_mpd/commit/62aee33029ef561e11bef4ac8ea7b79134b73c73))
+
 ## [4.15.1](https://github.com/prokosna/sola_mpd/compare/v4.15.0...v4.15.1) (2026-11-30)
 
 
