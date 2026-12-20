@@ -20,7 +20,7 @@ import {
 	extractRecentlyAddedFilterValues,
 	sortRecentlyAddedFilterValues,
 } from "../../functions/recentlyAddedFiltering";
-import { recentlyAddedFastStateAtom } from "./recentlyAddedFastStateAtom";
+import { recentlyAddedFastSongListAtom } from "./recentlyAddedFastStateAtom";
 import { recentlyAddedSelectionAtom } from "./recentlyAddedSelectionAtom";
 import { recentlyAddedStateAtom } from "./recentlyAddedStateAtom";
 
@@ -94,8 +94,13 @@ const recentlyAddedSlowSortedFilterValuesMapAtom = atomWithSync(
 );
 
 const recentlyAddedFastSortedFilterValuesMapAtom = atom((get) => {
-	const fastState = get(recentlyAddedFastStateAtom);
-	return extractRecentlyAddedFastFilterValues(fastState.songs);
+	const filterTags = get(recentlyAddedFilterTagsAtom);
+	const selection = get(recentlyAddedSelectionAtom);
+	return extractRecentlyAddedFastFilterValues(
+		get(recentlyAddedFastSongListAtom),
+		filterTags ?? [],
+		selection,
+	);
 });
 
 const recentlyAddedSortedFilterValuesMapAtom = atom((get) => {

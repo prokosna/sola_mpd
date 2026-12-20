@@ -22,6 +22,7 @@ import {
 	isRecentlyAddedLoadingAtom,
 	syncRecentlyAddedLoadingEffectAtom,
 } from "../states/atoms/recentlyAddedUiAtom";
+import { useLoadMoreRecentlyAdded } from "./useLoadMoreRecentlyAdded";
 
 export function useRecentlyAddedSongTableProps(
 	songsToAddToPlaylistRef: MutableRefObject<Song[]>,
@@ -75,6 +76,7 @@ export function useRecentlyAddedSongTableProps(
 	);
 
 	const onSongDoubleClick = useHandleSongDoubleClick();
+	const onScrolledNearBottom = useLoadMoreRecentlyAdded();
 
 	const onLoadingCompleted = useCallback(async () => {
 		setIsRecentlyAddedLoading(false);
@@ -89,7 +91,7 @@ export function useRecentlyAddedSongTableProps(
 		songTableKeyType,
 		songs,
 		columns,
-		isSortingEnabled: true,
+		isSortingEnabled: false,
 		isReorderingEnabled: false,
 		isGlobalFilterEnabled: true,
 		contextMenuSections,
@@ -100,5 +102,6 @@ export function useRecentlyAddedSongTableProps(
 		onSongsSelected,
 		onSongDoubleClick,
 		onLoadingCompleted,
+		onScrolledNearBottom,
 	};
 }

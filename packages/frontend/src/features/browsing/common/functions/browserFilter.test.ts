@@ -18,6 +18,7 @@ import {
 	hasBrowserFilterSelection,
 	haveBrowserFilterTagsChanged,
 	listBrowserSongMetadataTags,
+	listNarrowingSelectionEntries,
 	mergeBrowserSelectionFromViews,
 	removeBrowserFilter,
 	removeBrowserSelectionValue,
@@ -353,6 +354,38 @@ describe("browserFilter", () => {
 			expect(
 				removeBrowserSelectionValue(selection, Song_MetadataTag.ARTIST, "x"),
 			).toBe(selection);
+		});
+	});
+
+	describe("listNarrowingSelectionEntries", () => {
+		const selection: BrowserSelection = [
+			{ tag: Song_MetadataTag.ARTIST, values: ["Beatles"] },
+			{ tag: Song_MetadataTag.GENRE, values: ["Rock"] },
+			{ tag: Song_MetadataTag.ALBUM, values: ["Help!"] },
+		];
+
+		it("returns nothing for the earliest-selected tag", () => {
+			expect(
+				listNarrowingSelectionEntries(selection, Song_MetadataTag.ARTIST),
+			).toEqual([]);
+		});
+
+		it("returns only the earlier entries for a later-selected tag", () => {
+			expect(
+				listNarrowingSelectionEntries(selection, Song_MetadataTag.ALBUM),
+			).toEqual(selection.slice(0, 2));
+		});
+
+		it("returns the whole selection for an unselected tag", () => {
+			expect(
+				listNarrowingSelectionEntries(selection, Song_MetadataTag.COMPOSER),
+			).toEqual(selection);
+		});
+
+		it("returns nothing when nothing is selected", () => {
+			expect(
+				listNarrowingSelectionEntries([], Song_MetadataTag.ARTIST),
+			).toEqual([]);
 		});
 	});
 

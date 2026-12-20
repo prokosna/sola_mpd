@@ -1,4 +1,3 @@
-import { getSongMetadataAsString } from "@sola_mpd/shared/src/functions/songMetadata.js";
 import { atom } from "jotai";
 import { atomWithRefresh } from "jotai/utils";
 
@@ -13,8 +12,10 @@ import { currentMpdProfileAtom } from "../../../../profile/states/atoms/mpdProfi
 import { songTableColumnViewAtom } from "../../../../song_table/states/atoms/songTableColumnViewAtom";
 import { hasBrowserFilterSelection } from "../../../common/functions/browserFilter";
 import { fetchBrowserSongs } from "../../../common/functions/browserSongs";
+import { createSelectionMatcher } from "../../functions/recentlyAddedFiltering";
+import { sortRecentlyAddedSongs } from "../../functions/recentlyAddedSongOrder";
 import { sortSongsByPath } from "../../functions/sortSongsByPath";
-import { recentlyAddedFastStateAtom } from "./recentlyAddedFastStateAtom";
+import { recentlyAddedFastSongListAtom } from "./recentlyAddedFastStateAtom";
 import { recentlyAddedFiltersAtom } from "./recentlyAddedFiltersAtom";
 
 export const recentlyAddedSongsAsyncAtom = atomWithRefresh(async (get) => {
@@ -31,8 +32,12 @@ export const recentlyAddedSongsAsyncAtom = atomWithRefresh(async (get) => {
 
 const recentlyAddedSlowSongsAtom = atomWithSync(recentlyAddedSongsAsyncAtom);
 
+const recentlyAddedFastOrderedSongsAtom = atom((get) =>
+	sortRecentlyAddedSongs(get(recentlyAddedFastSongListAtom)),
+);
+
 const recentlyAddedFastSongsAtom = atom((get) => {
-	const fastState = get(recentlyAddedFastStateAtom);
+	const orderedSongs = get(recentlyAddedFastOrderedSongsAtom);
 	const browserFilters = get(recentlyAddedFiltersAtom);
 	if (browserFilters === undefined) {
 		return undefined;
@@ -40,15 +45,10 @@ const recentlyAddedFastSongsAtom = atom((get) => {
 	if (!hasBrowserFilterSelection(browserFilters)) {
 		return [];
 	}
-	return fastState.songs.filter((song) =>
-		browserFilters.every((filter) => {
-			if (filter.selectedValues.length === 0) {
-				return true;
-			}
-			const songValue = getSongMetadataAsString(song, filter.tag);
-			return filter.selectedValues.some((value) => value === songValue);
-		}),
-	);
+	const entries = browserFilters
+		.filter((filter) => filter.selectedValues.length > 0)
+		.map((filter) => ({ tag: filter.tag, values: filter.selectedValues }));
+	return orderedSongs.filter(createSelectionMatcher(entries));
 });
 
 const recentlyAddedSongsAtom = atom((get) => {
@@ -56,13 +56,11 @@ const recentlyAddedSongsAtom = atom((get) => {
 	if (capabilities === undefined) {
 		return undefined;
 	}
-	const songs = capabilities.isMpd024OrLater
-		? get(recentlyAddedFastSongsAtom)
-		: get(recentlyAddedSlowSongsAtom);
-	if (songs === undefined) {
-		return undefined;
+	if (capabilities.isMpd024OrLater) {
+		return get(recentlyAddedFastSongsAtom);
 	}
-	return sortSongsByPath(songs);
+	const songs = get(recentlyAddedSlowSongsAtom);
+	return songs === undefined ? undefined : sortSongsByPath(songs);
 });
 
 export const recentlyAddedVisibleSongsAtom = atom((get) => {

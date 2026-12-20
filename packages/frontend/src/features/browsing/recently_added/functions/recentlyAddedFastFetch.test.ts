@@ -75,15 +75,27 @@ describe("fetchRecentlyAddedFastDelta", () => {
 });
 
 describe("computeSinceTime", () => {
-	it("subtracts days from the supplied reference time", () => {
-		const now = new Date("2026-05-04T12:00:00.000Z");
-		expect(computeSinceTime(0, now).toISOString()).toBe(
-			"2026-05-04T12:00:00.000Z",
+	it("returns local midnight of the date daysAgo before now", () => {
+		const now = new Date(2026, 4, 4, 15, 30, 12, 345);
+		expect(computeSinceTime(0, now).getTime()).toBe(
+			new Date(2026, 4, 4).getTime(),
 		);
-		expect(computeSinceTime(90, now).toISOString()).toBe(
-			"2026-02-03T12:00:00.000Z",
+		expect(computeSinceTime(90, now).getTime()).toBe(
+			new Date(2026, 1, 3).getTime(),
 		);
-		const ms = 36500 * 24 * 60 * 60 * 1000;
-		expect(computeSinceTime(36500, now).getTime()).toBe(now.getTime() - ms);
+	});
+
+	it("crosses month and year boundaries on calendar days", () => {
+		const now = new Date(2026, 0, 2, 0, 1);
+		expect(computeSinceTime(2, now).getTime()).toBe(
+			new Date(2025, 11, 31).getTime(),
+		);
+	});
+
+	it("does not mutate the supplied reference time", () => {
+		const now = new Date(2026, 4, 4, 12);
+		const before = now.getTime();
+		computeSinceTime(30, now);
+		expect(now.getTime()).toBe(before);
 	});
 });
