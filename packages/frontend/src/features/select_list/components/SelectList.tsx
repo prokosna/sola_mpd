@@ -1,8 +1,9 @@
-import type { BodyScrollEvent, GetRowIdParams } from "ag-grid-community";
+import type { GetRowIdParams } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
 import { useAtomValue } from "jotai";
 import { useCallback, useMemo, useRef } from "react";
 
+import { useAgGridNearBottomTrigger } from "../../../lib/agGrid/hooks/useAgGridNearBottomTrigger";
 import { useAgGridTheme } from "../../../lib/agGrid/hooks/useAgGridTheme";
 import { ContextMenu, type ContextMenuSection } from "../../context_menu";
 import { globalFilterTokensAtom } from "../../global_filter/states/atoms/globalFilterAtom";
@@ -33,14 +34,14 @@ export type SelectListProps = {
 	onItemsSelected: (selectedValues: SelectListRowValue[]) => Promise<void>;
 	onLoadingCompleted: () => Promise<void>;
 	// Fires when the user has scrolled within `nearBottomThreshold` rows of the
-	// last row. Callers may use this to trigger progressive loading. Only fired
-	// for vertical scroll events.
+	// last row, or wheels/swipes toward the end of a list too short to scroll.
+	// Callers may use this to trigger progressive loading.
 	onScrolledNearBottom?: () => void;
 	nearBottomThreshold?: number;
 };
 
 export function SelectList(props: SelectListProps) {
-	const ref = useRef(null);
+	const ref = useRef<HTMLDivElement>(null);
 	const gridRef = useRef<AgGridReact>(null);
 
 	const { rowData, columnDefs } = useAgGridReactData(
@@ -64,24 +65,11 @@ export function SelectList(props: SelectListProps) {
 		syncSelectedValues,
 	);
 
-	const onScrolledNearBottom = props.onScrolledNearBottom;
-	const nearBottomThreshold =
-		props.nearBottomThreshold ?? DEFAULT_NEAR_BOTTOM_THRESHOLD;
-	const handleBodyScroll = useCallback(
-		(event: BodyScrollEvent) => {
-			if (
-				onScrolledNearBottom === undefined ||
-				event.direction !== "vertical"
-			) {
-				return;
-			}
-			const total = event.api.getDisplayedRowCount();
-			const lastIndex = event.api.getLastDisplayedRowIndex();
-			if (total > 0 && lastIndex >= total - nearBottomThreshold) {
-				onScrolledNearBottom();
-			}
-		},
-		[onScrolledNearBottom, nearBottomThreshold],
+	const handleBodyScroll = useAgGridNearBottomTrigger(
+		ref,
+		gridRef,
+		props.onScrolledNearBottom,
+		props.nearBottomThreshold ?? DEFAULT_NEAR_BOTTOM_THRESHOLD,
 	);
 
 	const globalFilterTokens = useAtomValue(globalFilterTokensAtom);

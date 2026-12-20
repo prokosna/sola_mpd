@@ -217,6 +217,18 @@ export function removeBrowserSelectionValue(
 }
 
 /**
+ * The selection entries that narrow a panel's choices: all of them for an
+ * unselected tag, only the earlier-selected ones for a selected tag.
+ */
+export function listNarrowingSelectionEntries(
+	selection: BrowserSelection,
+	tag: Song_MetadataTag,
+): BrowserSelection {
+	const selectedIndex = selection.findIndex((entry) => entry.tag === tag);
+	return selectedIndex < 0 ? selection : selection.slice(0, selectedIndex);
+}
+
+/**
  * Progressive faceting: a panel with no selection is narrowed by every
  * selected panel, the earliest-selected panel is shown unfiltered, and every
  * later one is narrowed only by what was selected before it — chronology
@@ -232,10 +244,7 @@ export async function fetchBrowserFilterValues(
 	const browserFilterValuesPairs: [Song_MetadataTag, string[]][] =
 		await Promise.all(
 			filterTags.map(async (tag) => {
-				const selectedIndex = selection.findIndex((entry) => entry.tag === tag);
-				const precedingEntries =
-					selectedIndex < 0 ? selection : selection.slice(0, selectedIndex);
-				const conditions = precedingEntries
+				const conditions = listNarrowingSelectionEntries(selection, tag)
 					.map((entry) =>
 						convertBrowserFilterToCondition(entry.tag, entry.values),
 					)

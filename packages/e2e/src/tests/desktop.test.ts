@@ -7,6 +7,7 @@ import { filtersAndRestoresSelection } from "../scenarios/browserFilter.js";
 import { connectAndBrowse, opensIntoHome } from "../scenarios/mpdProfile.js";
 import { createsAndDeletesPlaylist } from "../scenarios/playlist.js";
 import { queuesAndPlaysSong } from "../scenarios/playQueue.js";
+import { facetsPanelsAndKeepsSongOrder } from "../scenarios/recentlyAdded.js";
 import { searchesAndSavesQuery } from "../scenarios/search.js";
 import { startTestMpdServer, type TestMpdServer } from "../support/mpd.js";
 import { type DesktopSession, launchDesktopApp } from "../targets/desktop.js";
@@ -99,6 +100,10 @@ test.describe
 			[
 				"filters in Browser and restores the selection from the URL",
 				filtersAndRestoresSelection,
+			],
+			[
+				"facets Recently Added panels and keeps its fixed song order",
+				facetsPanelsAndKeepsSongOrder,
 			],
 			["searches, saves the query, and deletes it", searchesAndSavesQuery],
 			[

@@ -33,3 +33,9 @@ export const recentlyAddedFastStateAtom = atom((get) =>
 		initialRecentlyAddedFastState,
 	),
 );
+
+// Loading-flag and error updates replace the state object but keep `songs`;
+// consumers of the song list read this so they skip those recomputations.
+export const recentlyAddedFastSongListAtom = atom(
+	(get) => get(recentlyAddedFastStateAtom).songs,
+);

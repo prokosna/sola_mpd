@@ -8,6 +8,7 @@ import {
 import { describe, expect, it } from "vitest";
 
 import {
+	createSelectionMatcher,
 	extractRecentlyAddedFastFilterValues,
 	extractRecentlyAddedFilterValues,
 	sortRecentlyAddedFilterValues,
@@ -80,14 +81,57 @@ describe("extractRecentlyAddedFilterValues", () => {
 	});
 });
 
+function createFacetSong(path: string, artist: string, album: string) {
+	return create(SongSchema, {
+		path,
+		metadata: {
+			[Song_MetadataTag.ARTIST]: createStringMetadataValue(artist),
+			[Song_MetadataTag.ALBUM]: createStringMetadataValue(album),
+		},
+	});
+}
+
+describe("createSelectionMatcher", () => {
+	const song = createFacetSong("/a.mp3", "Artist A", "Album X");
+
+	it("matches when there are no entries", () => {
+		expect(createSelectionMatcher([])(song)).toBe(true);
+	});
+
+	it("requires every entry to match one of its values", () => {
+		expect(
+			createSelectionMatcher([
+				{ tag: Song_MetadataTag.ARTIST, values: ["Artist B", "Artist A"] },
+				{ tag: Song_MetadataTag.ALBUM, values: ["Album X"] },
+			])(song),
+		).toBe(true);
+		expect(
+			createSelectionMatcher([
+				{ tag: Song_MetadataTag.ARTIST, values: ["Artist A"] },
+				{ tag: Song_MetadataTag.ALBUM, values: ["Album Y"] },
+			])(song),
+		).toBe(false);
+	});
+
+	it("compares exact strings", () => {
+		expect(
+			createSelectionMatcher([
+				{ tag: Song_MetadataTag.ARTIST, values: ["artist a"] },
+			])(song),
+		).toBe(false);
+	});
+});
+
 describe("extractRecentlyAddedFastFilterValues", () => {
+	const tags = [Song_MetadataTag.ARTIST, Song_MetadataTag.ALBUM];
+
 	it("emits values in first-seen order from a recency-sorted song list", () => {
 		const songs = [
-			createBrowsingSong("/0.mp3", 300n, "Artist B"),
-			createBrowsingSong("/1.mp3", 200n, "Artist A"),
-			createBrowsingSong("/2.mp3", 100n, "Artist B"),
+			createFacetSong("/0.mp3", "Artist B", "Album 1"),
+			createFacetSong("/1.mp3", "Artist A", "Album 2"),
+			createFacetSong("/2.mp3", "Artist B", "Album 3"),
 		];
-		const result = extractRecentlyAddedFastFilterValues(songs);
+		const result = extractRecentlyAddedFastFilterValues(songs, tags, []);
 		expect(result.get(Song_MetadataTag.ARTIST)).toEqual([
 			"Artist B",
 			"Artist A",
@@ -96,18 +140,62 @@ describe("extractRecentlyAddedFastFilterValues", () => {
 
 	it("skips empty values and dedupes per tag", () => {
 		const songs = [
-			createBrowsingSong("/a.mp3", 100n, ""),
-			createBrowsingSong("/b.mp3", 200n, "Artist A"),
-			createBrowsingSong("/c.mp3", 300n, "Artist A"),
+			createFacetSong("/a.mp3", "", "Album 1"),
+			createFacetSong("/b.mp3", "Artist A", "Album 1"),
+			createFacetSong("/c.mp3", "Artist A", "Album 2"),
 		];
-		const result = extractRecentlyAddedFastFilterValues(songs);
+		const result = extractRecentlyAddedFastFilterValues(songs, tags, []);
 		expect(result.get(Song_MetadataTag.ARTIST)).toEqual(["Artist A"]);
+		expect(result.get(Song_MetadataTag.ALBUM)).toEqual(["Album 1", "Album 2"]);
 	});
 
-	it("returns a map seeded with all browser tags even when empty", () => {
-		const result = extractRecentlyAddedFastFilterValues([]);
+	it("returns an entry for every requested tag even when empty", () => {
+		const result = extractRecentlyAddedFastFilterValues([], tags, []);
 		expect(result.get(Song_MetadataTag.ARTIST)).toEqual([]);
 		expect(result.get(Song_MetadataTag.ALBUM)).toEqual([]);
+	});
+
+	it("narrows an unselected panel by the whole selection", () => {
+		const songs = [
+			createFacetSong("/0.mp3", "Artist A", "Album 1"),
+			createFacetSong("/1.mp3", "Artist B", "Album 2"),
+			createFacetSong("/2.mp3", "Artist A", "Album 3"),
+		];
+		const result = extractRecentlyAddedFastFilterValues(songs, tags, [
+			{ tag: Song_MetadataTag.ARTIST, values: ["Artist A"] },
+		]);
+		expect(result.get(Song_MetadataTag.ALBUM)).toEqual(["Album 1", "Album 3"]);
+	});
+
+	it("keeps the earliest-selected panel unfiltered and narrows later ones by earlier picks", () => {
+		const songs = [
+			createFacetSong("/0.mp3", "Artist A", "Album 1"),
+			createFacetSong("/1.mp3", "Artist B", "Album 2"),
+			createFacetSong("/2.mp3", "Artist A", "Album 3"),
+		];
+		const result = extractRecentlyAddedFastFilterValues(songs, tags, [
+			{ tag: Song_MetadataTag.ARTIST, values: ["Artist A"] },
+			{ tag: Song_MetadataTag.ALBUM, values: ["Album 3"] },
+		]);
+		expect(result.get(Song_MetadataTag.ARTIST)).toEqual([
+			"Artist A",
+			"Artist B",
+		]);
+		expect(result.get(Song_MetadataTag.ALBUM)).toEqual(["Album 1", "Album 3"]);
+	});
+
+	it("honours selection chronology rather than panel order", () => {
+		const songs = [
+			createFacetSong("/0.mp3", "Artist A", "Album 1"),
+			createFacetSong("/1.mp3", "Artist B", "Album 1"),
+			createFacetSong("/2.mp3", "Artist A", "Album 2"),
+		];
+		const result = extractRecentlyAddedFastFilterValues(songs, tags, [
+			{ tag: Song_MetadataTag.ALBUM, values: ["Album 2"] },
+			{ tag: Song_MetadataTag.ARTIST, values: ["Artist A"] },
+		]);
+		expect(result.get(Song_MetadataTag.ALBUM)).toEqual(["Album 1", "Album 2"]);
+		expect(result.get(Song_MetadataTag.ARTIST)).toEqual(["Artist A"]);
 	});
 });
 

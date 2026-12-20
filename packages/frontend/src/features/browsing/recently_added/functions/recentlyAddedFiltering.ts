@@ -6,7 +6,11 @@ import {
 	type Song,
 	Song_MetadataTag,
 } from "@sola_mpd/shared/src/models/song_pb.js";
-import { listBrowserSongMetadataTags } from "../../common/functions/browserFilter";
+import {
+	listBrowserSongMetadataTags,
+	listNarrowingSelectionEntries,
+} from "../../common/functions/browserFilter";
+import type { BrowserSelection } from "../../common/types/browserSelection";
 
 export function extractRecentlyAddedFilterValues(
 	all_songs: Song[],
@@ -50,36 +54,58 @@ export function extractRecentlyAddedFilterValues(
 	return filterValuesMap;
 }
 
+export function createSelectionMatcher(
+	entries: BrowserSelection,
+): (song: Song) => boolean {
+	const valueSets = entries.map((entry) => ({
+		tag: entry.tag,
+		values: new Set(entry.values),
+	}));
+	return (song) =>
+		valueSets.every(({ tag, values }) =>
+			values.has(getSongMetadataAsString(song, tag)),
+		);
+}
+
+function listDistinctValues(songs: Song[], tag: Song_MetadataTag): string[] {
+	const seen = new Set<string>();
+	const values: string[] = [];
+	for (const song of songs) {
+		const value = getSongMetadataAsString(song, tag);
+		if (value === "" || seen.has(value)) {
+			continue;
+		}
+		seen.add(value);
+		values.push(value);
+	}
+	return values;
+}
+
 /**
- * Fast-path counterpart to extractRecentlyAddedFilterValues. Expects a song
- * list that is already sorted by recency (ADDED_AT descending) and emits
- * per-tag values in first-seen order, which preserves the recency order
- * without an additional sort step.
+ * Fast-path counterpart to extractRecentlyAddedFilterValues. Expects songs in
+ * ADDED_AT descending order and emits values in first-seen (recency) order,
+ * narrowed per tag like `fetchBrowserFilterValues`.
  */
 export function extractRecentlyAddedFastFilterValues(
 	sortedSongs: Song[],
+	filterTags: Song_MetadataTag[],
+	selection: BrowserSelection,
 ): Map<Song_MetadataTag, string[]> {
-	const tags = listBrowserSongMetadataTags();
-	const seen = new Map<Song_MetadataTag, Set<string>>();
+	// Narrowing entries are always a prefix of `selection`, so panels with the
+	// same prefix length share one pass over the songs.
+	const matchingByPrefixLength = new Map<number, Song[]>();
 	const result = new Map<Song_MetadataTag, string[]>();
-	for (const tag of tags) {
-		seen.set(tag, new Set());
-		result.set(tag, []);
-	}
-	for (const song of sortedSongs) {
-		for (const tag of tags) {
-			const value = getSongMetadataAsString(song, tag);
-			if (value === undefined || value === "") {
-				continue;
-			}
-			const seenSet = seen.get(tag);
-			const values = result.get(tag);
-			if (seenSet === undefined || values === undefined || seenSet.has(value)) {
-				continue;
-			}
-			seenSet.add(value);
-			values.push(value);
+	for (const tag of filterTags) {
+		const narrowing = listNarrowingSelectionEntries(selection, tag);
+		let matching = matchingByPrefixLength.get(narrowing.length);
+		if (matching === undefined) {
+			matching =
+				narrowing.length === 0
+					? sortedSongs
+					: sortedSongs.filter(createSelectionMatcher(narrowing));
+			matchingByPrefixLength.set(narrowing.length, matching);
 		}
+		result.set(tag, listDistinctValues(matching, tag));
 	}
 	return result;
 }
