@@ -74,11 +74,10 @@ export async function fetchRecentlyAddedFastDelta(
 	return res.command.value.songs;
 }
 
+/** Local midnight, so a progressive load never splits a calendar-day bucket. */
 export function computeSinceTime(
 	daysAgo: number,
 	now: Date = new Date(),
 ): Date {
-	const since = new Date(now);
-	since.setUTCDate(since.getUTCDate() - daysAgo);
-	return since;
+	return new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo);
 }

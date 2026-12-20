@@ -1,6 +1,6 @@
 import type { Song_MetadataTag } from "@sola_mpd/shared/src/models/song_pb.js";
 import { useAtomValue, useSetAtom } from "jotai";
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { useNotification } from "../../../../lib/mantine/hooks/useNotification";
 import { mpdCapabilitiesAtom } from "../../../mpd/states/atoms/mpdCapabilitiesAtom";
@@ -11,9 +11,8 @@ import {
 	filteredRecentlyAddedFilterValuesMapAtom,
 	recentlyAddedFiltersAtom,
 } from "../states/atoms/recentlyAddedFiltersAtom";
+import { useLoadMoreRecentlyAdded } from "./useLoadMoreRecentlyAdded";
 import { useUpdateRecentlyAddedFilters } from "./useUpdateRecentlyAddedFilters";
-
-const SCROLL_RETRY_BACKOFF_MS = 5_000;
 
 type RecentlyAddedNavigationProps = {
 	browserFilters?: BrowserFilterView[];
@@ -60,39 +59,12 @@ export function useRecentlyAddedNavigationProps(): RecentlyAddedNavigationProps 
 		}
 	}, [isFast, fastEmpty, fastIdle, fastState.error, loadMore, notify]);
 
-	const lastScrollErrorAtRef = useRef<number | undefined>(undefined);
-	const hadErrorRef = useRef(fastState.error !== undefined);
-	hadErrorRef.current = fastState.error !== undefined;
-
-	const onScrolledNearBottom = useCallback(() => {
-		if (
-			lastScrollErrorAtRef.current !== undefined &&
-			Date.now() - lastScrollErrorAtRef.current < SCROLL_RETRY_BACKOFF_MS
-		) {
-			return;
-		}
-		const wasInError = hadErrorRef.current;
-		loadMore()
-			.then(() => {
-				lastScrollErrorAtRef.current = undefined;
-			})
-			.catch((err) => {
-				lastScrollErrorAtRef.current = Date.now();
-				console.error("Failed to load more recently added songs:", err);
-				if (!wasInError) {
-					notify({
-						status: "error",
-						title: "Failed to load more recently added songs",
-						description: err instanceof Error ? err.message : String(err),
-					});
-				}
-			});
-	}, [loadMore, notify]);
+	const onScrolledNearBottom = useLoadMoreRecentlyAdded();
 
 	return {
 		browserFilters,
 		browserFilterValues,
 		updateBrowserFilters,
-		onScrolledNearBottom: isFast ? onScrolledNearBottom : undefined,
+		onScrolledNearBottom,
 	};
 }

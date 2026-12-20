@@ -4,6 +4,7 @@ import { AgGridReact } from "ag-grid-react";
 import { useAtomValue } from "jotai";
 import { type JSX, type RefObject, useCallback, useMemo, useRef } from "react";
 
+import { useAgGridNearBottomTrigger } from "../../../lib/agGrid/hooks/useAgGridNearBottomTrigger";
 import { useAgGridTheme } from "../../../lib/agGrid/hooks/useAgGridTheme";
 import { ContextMenu, type ContextMenuSection } from "../../context_menu";
 import { globalFilterTokensAtom } from "../../global_filter/states/atoms/globalFilterAtom";
@@ -33,6 +34,8 @@ import type {
 	SongTableRowData,
 } from "../types/songTableTypes";
 
+const NEAR_BOTTOM_THRESHOLD = 5;
+
 export type SongTableProps = {
 	id: string;
 	songTableKeyType: SongTableKeyType;
@@ -51,6 +54,7 @@ export type SongTableProps = {
 	onSongsSelected: (selectedSongs: Song[]) => Promise<void>;
 	onSongDoubleClick: (clickedSong: Song, songs: Song[]) => Promise<void>;
 	onLoadingCompleted: () => Promise<void>;
+	onScrolledNearBottom?: () => void;
 };
 
 export function SongTable(props: SongTableProps): JSX.Element {
@@ -122,6 +126,13 @@ export function SongTable(props: SongTableProps): JSX.Element {
 		props.scrollToPlayingSong ?? false,
 	);
 
+	const handleBodyScroll = useAgGridNearBottomTrigger(
+		ref,
+		gridRef,
+		props.onScrolledNearBottom,
+		NEAR_BOTTOM_THRESHOLD,
+	);
+
 	const globalFilterTokens = useAtomValue(globalFilterTokensAtom);
 	const isGlobalFilterApplied =
 		props.isGlobalFilterEnabled && globalFilterTokens.length > 0;
@@ -158,6 +169,7 @@ export function SongTable(props: SongTableProps): JSX.Element {
 						onSelectionChanged={handleSelectionChange}
 						onRowDataUpdated={handleRowDataUpdated}
 						onRowClicked={handleRowClick}
+						onBodyScroll={handleBodyScroll}
 						animateRows={true}
 						overlayComponentParams={overlayComponentParams}
 						enableCellTextSelection={true}
