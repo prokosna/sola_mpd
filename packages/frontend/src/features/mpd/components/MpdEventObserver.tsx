@@ -1,7 +1,8 @@
 import { MpdEvent_EventType } from "@sola_mpd/shared/src/models/mpd/mpd_event_pb.js";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect } from "react";
-
+import { useNotification } from "../../../lib/mantine/hooks/useNotification";
+import { refreshRecentlyAddedSongsActionAtom } from "../../browsing";
 import { refreshPlayQueueSongsActionAtom } from "../../play_queue";
 import {
 	refreshCurrentSongActionAtom,
@@ -26,14 +27,30 @@ export function MpdEventObserver() {
 	const refreshPlayerVolume = useSetAtom(refreshPlayerVolumeActionAtom);
 	const refreshCurrentSong = useSetAtom(refreshCurrentSongActionAtom);
 	const refreshPlayerStatus = useSetAtom(refreshPlayerStatusActionAtom);
+	const notify = useNotification();
+	const refreshRecentlyAddedSongs = useSetAtom(
+		refreshRecentlyAddedSongsActionAtom,
+	);
 
 	useEffect(() => {
+		const refreshRecentlyAdded = () => {
+			refreshRecentlyAddedSongs().catch((e) => {
+				console.error("Failed to refresh recently added songs:", e);
+				notify({
+					title: "Failed to refresh recently added songs",
+					description: e instanceof Error ? e.message : String(e),
+					status: "error",
+				});
+			});
+		};
+
 		if (profile === undefined) {
 			return;
 		}
 
 		mpdListener.on(MpdEvent_EventType.DATABASE, () => {
 			refreshStats();
+			refreshRecentlyAdded();
 		});
 		mpdListener.on(MpdEvent_EventType.UPDATE, () => {
 			refreshStats();
@@ -71,6 +88,7 @@ export function MpdEventObserver() {
 			refreshPlaylists();
 			refreshPlaylistSongs();
 			refreshPlayerVolume();
+			refreshRecentlyAdded();
 		});
 		mpdListener.subscribe(profile);
 
@@ -79,6 +97,7 @@ export function MpdEventObserver() {
 		};
 	}, [
 		mpdListener,
+		notify,
 		profile,
 		refreshCurrentSong,
 		refreshPlayQueueSongs,
@@ -86,6 +105,7 @@ export function MpdEventObserver() {
 		refreshPlayerVolume,
 		refreshPlaylistSongs,
 		refreshPlaylists,
+		refreshRecentlyAddedSongs,
 		refreshStats,
 	]);
 

@@ -15,6 +15,7 @@ export { RecentlyAdded } from "./recently_added/components/RecentlyAdded";
 
 // Repositories
 export type { RecentlyAddedStateRepository } from "./recently_added/repositories/RecentlyAddedStateRepository";
+export { refreshRecentlyAddedSongsActionAtom } from "./recently_added/states/actions/refreshRecentlyAddedSongsActionAtom";
 export { refreshRecentlyAddedStateActionAtom } from "./recently_added/states/actions/refreshRecentlyAddedStateActionAtom";
 export { updateRecentlyAddedStateActionAtom } from "./recently_added/states/actions/updateRecentlyAddedStateActionAtom";
 // States

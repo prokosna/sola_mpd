@@ -1,5 +1,6 @@
 import type { Song_MetadataTag } from "@sola_mpd/shared/src/models/song_pb.js";
 import { atom } from "jotai";
+import { atomWithRefresh } from "jotai/utils";
 
 import { ROUTE_HOME_RECENTLY_ADDED } from "../../../../../const/routes";
 import { atomWithSync } from "../../../../../lib/jotai/atomWithSync";
@@ -50,25 +51,27 @@ const allSongsSortedFilterValuesMapAtom = atom((get) => {
 	return extractRecentlyAddedFilterValues(allSongs);
 });
 
-const recentlyAddedFilterValuesMapAsyncAtom = atom(async (get) => {
-	const mpdClient = get(mpdClientAtom);
-	const filterTags = get(recentlyAddedFilterTagsAtom);
-	const selection = get(recentlyAddedSelectionAtom);
-	const currentMpdProfile = get(currentMpdProfileAtom);
-	const collator = get(localeCollatorAtom);
+export const recentlyAddedFilterValuesMapAsyncAtom = atomWithRefresh(
+	async (get) => {
+		const mpdClient = get(mpdClientAtom);
+		const filterTags = get(recentlyAddedFilterTagsAtom);
+		const selection = get(recentlyAddedSelectionAtom);
+		const currentMpdProfile = get(currentMpdProfileAtom);
+		const collator = get(localeCollatorAtom);
 
-	if (currentMpdProfile === undefined || filterTags === undefined) {
-		return undefined;
-	}
+		if (currentMpdProfile === undefined || filterTags === undefined) {
+			return undefined;
+		}
 
-	return await fetchBrowserFilterValues(
-		mpdClient,
-		currentMpdProfile,
-		filterTags,
-		selection,
-		collator,
-	);
-});
+		return await fetchBrowserFilterValues(
+			mpdClient,
+			currentMpdProfile,
+			filterTags,
+			selection,
+			collator,
+		);
+	},
+);
 
 const recentlyAddedSortedFilterValuesMapAsyncAtom = atom(async (get) => {
 	const sortedAllFilterValuesMap = get(allSongsSortedFilterValuesMapAtom);

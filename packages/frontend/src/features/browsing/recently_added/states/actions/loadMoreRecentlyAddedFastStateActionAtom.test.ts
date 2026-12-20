@@ -19,8 +19,12 @@ import {
 	mpdProfileStateAsyncAtom,
 } from "../../../../profile/states/atoms/mpdProfileAtom";
 import { selectedProfileNameAtom } from "../../../../profile/states/atoms/selectedProfileNameAtom";
-import { recentlyAddedFastStateAtom } from "../atoms/recentlyAddedFastStateAtom";
+import {
+	initialRecentlyAddedFastState,
+	recentlyAddedFastStateAtom,
+} from "../atoms/recentlyAddedFastStateAtom";
 import { loadMoreRecentlyAddedFastStateActionAtom } from "./loadMoreRecentlyAddedFastStateActionAtom";
+import { setRecentlyAddedFastStateActionAtom } from "./setRecentlyAddedFastStateActionAtom";
 
 type PendingFetch = {
 	profile: MpdProfile;
@@ -115,6 +119,8 @@ describe("loadMoreRecentlyAddedFastStateActionAtom", () => {
 
 		expect(store.get(recentlyAddedFastStateAtom).songs).toHaveLength(2);
 		expect(store.get(recentlyAddedFastStateAtom).isLoading).toBe(false);
+		// The mocked computeSinceTime returns the epoch.
+		expect(store.get(recentlyAddedFastStateAtom).since).toEqual(new Date(0));
 	});
 
 	it("shows the initial state for a new profile while the previous load is in flight, and loads for it", async () => {
@@ -194,5 +200,38 @@ describe("loadMoreRecentlyAddedFastStateActionAtom", () => {
 		void store.set(loadMoreRecentlyAddedFastStateActionAtom);
 		expect(pendingFetches).toHaveLength(2);
 		expect(pendingFetches[1].profile.name).toBe("A");
+	});
+
+	it("does not write its result or stay loading when a refresh supersedes it", async () => {
+		const store = await createStoreWithProfiles();
+
+		const load = store.set(loadMoreRecentlyAddedFastStateActionAtom);
+		store.set(setRecentlyAddedFastStateActionAtom, "A", {
+			...initialRecentlyAddedFastState,
+			generation: 1,
+		});
+		await settle(load, 0, buildSongs(2, "stale"));
+
+		expect(store.get(recentlyAddedFastStateAtom)).toEqual({
+			...initialRecentlyAddedFastState,
+			generation: 1,
+		});
+	});
+
+	it("does not reject when a refresh supersedes it and it then fails", async () => {
+		const store = await createStoreWithProfiles();
+
+		const load = store.set(loadMoreRecentlyAddedFastStateActionAtom);
+		store.set(setRecentlyAddedFastStateActionAtom, "A", {
+			...initialRecentlyAddedFastState,
+			generation: 1,
+		});
+		pendingFetches[0].reject(new Error("stale failure"));
+
+		await expect(load).resolves.toBeUndefined();
+		expect(store.get(recentlyAddedFastStateAtom)).toEqual({
+			...initialRecentlyAddedFastState,
+			generation: 1,
+		});
 	});
 });

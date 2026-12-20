@@ -12,6 +12,13 @@ export type RecentlyAddedFastState = {
 	daysVisible: number;
 	isLoading: boolean;
 	hasMore: boolean;
+	// Bumped by every refresh; in-flight loads captured an older value and
+	// must not write their result.
+	generation: number;
+	// The cutoff `songs` was fetched with. A refresh re-queries from it rather
+	// than from a recomputed one, which would slide forward with the clock and
+	// drop loaded songs while `hasMore` stays false.
+	since?: Date;
 	error?: string;
 };
 
@@ -20,6 +27,7 @@ export const initialRecentlyAddedFastState: RecentlyAddedFastState = {
 	daysVisible: 0,
 	isLoading: false,
 	hasMore: true,
+	generation: 0,
 };
 
 export const storedRecentlyAddedFastStateAtom = atom<

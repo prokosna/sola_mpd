@@ -41,24 +41,31 @@ export const loadMoreRecentlyAddedFastStateActionAtom = atom(
 			error: undefined,
 		});
 
+		const generation = state.generation;
+		const isSuperseded = () =>
+			get(currentMpdProfileAtom)?.name !== profile.name ||
+			get(recentlyAddedFastStateAtom).generation !== generation;
+
 		let songs = state.songs;
 		let daysVisible = state.daysVisible;
+		let since = state.since;
 		let hasMore = true;
 
 		try {
 			while (true) {
 				const nextDaysVisible = daysVisible + RECENTLY_ADDED_STEP_DAYS;
-				const since = computeSinceTime(nextDaysVisible);
+				const nextSince = computeSinceTime(nextDaysVisible);
 				const delta = await fetchRecentlyAddedFastDelta(
 					mpdClient,
 					profile,
-					since,
+					nextSince,
 					songs.length,
 				);
-				if (get(currentMpdProfileAtom)?.name !== profile.name) {
+				if (isSuperseded()) {
 					return;
 				}
 				daysVisible = nextDaysVisible;
+				since = nextSince;
 				songs = songs.concat(delta);
 
 				if (stats !== undefined && songs.length >= stats.songsCount) {
@@ -78,14 +85,25 @@ export const loadMoreRecentlyAddedFastStateActionAtom = atom(
 				daysVisible,
 				isLoading: false,
 				hasMore,
+				generation,
+				since,
 			});
 		} catch (e) {
-			if (get(currentMpdProfileAtom)?.name === profile.name) {
+			// A refresh replaced the state under this load, so its failure is moot.
+			if (
+				get(currentMpdProfileAtom)?.name === profile.name &&
+				get(recentlyAddedFastStateAtom).generation !== generation
+			) {
+				return;
+			}
+			if (!isSuperseded()) {
 				set(setRecentlyAddedFastStateActionAtom, profile.name, {
 					songs,
 					daysVisible,
 					isLoading: false,
 					hasMore: true,
+					generation,
+					since,
 					error: e instanceof Error ? e.message : String(e),
 				});
 			}
