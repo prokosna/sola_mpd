@@ -1,4 +1,5 @@
 import { atom } from "jotai";
+import { atomWithRefresh } from "jotai/utils";
 
 import { ROUTE_HOME_FILE_EXPLORE } from "../../../../const/routes";
 import { atomWithSync } from "../../../../lib/jotai/atomWithSync";
@@ -12,7 +13,7 @@ import { fetchFileExploreSongs } from "../../functions/fileExploreFetching";
 
 import { selectedFileExploreFolderAtom } from "./fileExploreFoldersAtom";
 
-const fileExploreSongsAsyncAtom = atom(async (get) => {
+export const fileExploreSongsAsyncAtom = atomWithRefresh(async (get) => {
 	const mpdClient = get(mpdClientAtom);
 	const profile = get(currentMpdProfileAtom);
 	const selectedFileExploreFolder = get(selectedFileExploreFolderAtom);

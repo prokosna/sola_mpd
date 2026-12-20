@@ -5,7 +5,10 @@ import { currentMpdProfileAtom } from "../../../profile/states/atoms/mpdProfileA
 import { statsAtom } from "../../../stats/states/atoms/statsAtom";
 import { ALL_SONGS_CHUNK_SIZE } from "../../const/allSongsDefaults";
 import { loadAllSongsFast } from "../../functions/allSongsFastLoading";
-import { allSongsFastStateAtom } from "../atoms/allSongsFastStateAtom";
+import {
+	allSongsFastLoadGenerationAtom,
+	allSongsFastStateAtom,
+} from "../atoms/allSongsFastStateAtom";
 import { clearAllSongsFastStateActionAtom } from "./clearAllSongsFastStateActionAtom";
 import { setAllSongsFastStateActionAtom } from "./setAllSongsFastStateActionAtom";
 
@@ -27,6 +30,12 @@ export const loadAllSongsFastActionAtom = atom(null, async (get, set) => {
 		error: undefined,
 	});
 
+	const generation = get(allSongsFastLoadGenerationAtom) + 1;
+	set(allSongsFastLoadGenerationAtom, generation);
+	const isReplaced = () => get(allSongsFastLoadGenerationAtom) !== generation;
+	const isSuperseded = () =>
+		get(currentMpdProfileAtom)?.name !== profile.name || isReplaced();
+
 	let lastProgress = {
 		songs: state.songs,
 		offset: state.offset,
@@ -41,7 +50,7 @@ export const loadAllSongsFastActionAtom = atom(null, async (get, set) => {
 			initialOffset: state.offset,
 			chunkSize: ALL_SONGS_CHUNK_SIZE,
 			onProgress: (progress) => {
-				if (get(currentMpdProfileAtom)?.name !== profile.name) {
+				if (isSuperseded()) {
 					return;
 				}
 				lastProgress = progress;
@@ -54,7 +63,7 @@ export const loadAllSongsFastActionAtom = atom(null, async (get, set) => {
 			},
 		});
 
-		if (get(currentMpdProfileAtom)?.name !== profile.name) {
+		if (isSuperseded()) {
 			return;
 		}
 
@@ -67,7 +76,11 @@ export const loadAllSongsFastActionAtom = atom(null, async (get, set) => {
 			);
 		}
 	} catch (e) {
-		if (get(currentMpdProfileAtom)?.name === profile.name) {
+		// A refresh or a newer load owns the state now, so this failure is moot.
+		if (isReplaced()) {
+			return;
+		}
+		if (!isSuperseded()) {
 			set(setAllSongsFastStateActionAtom, profile.name, {
 				songs: lastProgress.songs,
 				offset: lastProgress.offset,
@@ -79,8 +92,8 @@ export const loadAllSongsFastActionAtom = atom(null, async (get, set) => {
 		throw e;
 	} finally {
 		// A stale `isLoading: true` would otherwise block every retry once the
-		// user switches back to this profile.
-		if (get(currentMpdProfileAtom)?.name !== profile.name) {
+		// user switches back to this profile. A replaced load no longer owns it.
+		if (!isReplaced() && get(currentMpdProfileAtom)?.name !== profile.name) {
 			set(clearAllSongsFastStateActionAtom, profile.name);
 		}
 	}

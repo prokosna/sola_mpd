@@ -25,6 +25,7 @@ import {
 } from "../../functions/allSongsFastLoading";
 import { allSongsFastStateAtom } from "../atoms/allSongsFastStateAtom";
 import { loadAllSongsFastActionAtom } from "./loadAllSongsFastActionAtom";
+import { refreshAllSongsActionAtom } from "./refreshAllSongsActionAtom";
 
 type PendingLoad = {
 	options: {
@@ -44,6 +45,11 @@ vi.mock("../../functions/allSongsFastLoading", () => ({
 			}),
 	),
 }));
+
+vi.mock("../../../mpd/states/atoms/mpdCapabilitiesAtom", async () => {
+	const { atom } = await import("jotai");
+	return { mpdCapabilitiesAtom: atom({ isMpd024OrLater: true }) };
+});
 
 vi.mock("../../../stats/states/atoms/statsAtom", async () => {
 	const { atom } = await import("jotai");
@@ -211,5 +217,124 @@ describe("loadAllSongsFastActionAtom", () => {
 		void store.set(loadAllSongsFastActionAtom);
 		expect(pendingLoads).toHaveLength(1);
 		expect(pendingLoads[0].options.profile.name).toBe("A");
+	});
+
+	describe("when a refresh supersedes the load", () => {
+		it("does not write progress or the final result afterwards", async () => {
+			const store = await createStoreWithProfiles();
+			const load = store.set(loadAllSongsFastActionAtom);
+			const first = { songs: buildSongs(2, "old"), offset: 2, hasMore: true };
+			pendingLoads[0].options.onProgress(first);
+
+			store.set(refreshAllSongsActionAtom);
+			expect(store.get(allSongsFastStateAtom)).toMatchObject({
+				songs: [],
+				isLoading: false,
+			});
+
+			const late = { songs: buildSongs(4, "old"), offset: 4, hasMore: false };
+			pendingLoads[0].options.onProgress(late);
+			pendingLoads[0].resolve(late);
+			await load;
+
+			expect(store.get(allSongsFastStateAtom)).toMatchObject({
+				songs: [],
+				isLoading: false,
+				hasMore: true,
+			});
+		});
+
+		it("neither writes nor rethrows the failure of the superseded load", async () => {
+			const store = await createStoreWithProfiles();
+			let rejectLoad: (e: Error) => void = () => {};
+			vi.mocked(loadAllSongsFast).mockImplementationOnce(
+				() =>
+					new Promise((_, reject) => {
+						rejectLoad = reject;
+					}),
+			);
+			const load = store.set(loadAllSongsFastActionAtom);
+			store.set(refreshAllSongsActionAtom);
+
+			rejectLoad(new Error("boom"));
+			await expect(load).resolves.toBeUndefined();
+
+			expect(store.get(allSongsFastStateAtom).isLoading).toBe(false);
+			expect(store.get(allSongsFastStateAtom).error).toBeUndefined();
+		});
+
+		it("lets a new load run while the superseded one is ignored", async () => {
+			const store = await createStoreWithProfiles();
+			const oldLoad = store.set(loadAllSongsFastActionAtom);
+			store.set(refreshAllSongsActionAtom);
+
+			const newLoad = store.set(loadAllSongsFastActionAtom);
+			expect(pendingLoads).toHaveLength(2);
+			const progress = {
+				songs: buildSongs(1, "new"),
+				offset: 1,
+				hasMore: true,
+			};
+			pendingLoads[1].options.onProgress(progress);
+			pendingLoads[0].options.onProgress({
+				songs: buildSongs(5, "old"),
+				offset: 5,
+				hasMore: true,
+			});
+			expect(store.get(allSongsFastStateAtom)).toMatchObject({
+				songs: progress.songs,
+				isLoading: true,
+			});
+
+			const done = { songs: buildSongs(2, "new"), offset: 2, hasMore: false };
+			pendingLoads[1].options.onProgress(done);
+			pendingLoads[1].resolve(done);
+			pendingLoads[0].resolve({ songs: [], offset: 0, hasMore: false });
+			await Promise.all([oldLoad, newLoad]);
+
+			expect(store.get(allSongsFastStateAtom)).toMatchObject({
+				isLoading: false,
+				hasMore: false,
+			});
+			expect(store.get(allSongsFastStateAtom).songs).toHaveLength(2);
+		});
+
+		it("stays superseded after a profile round-trip resets the state", async () => {
+			const store = await createStoreWithProfiles();
+			const oldLoad = store.set(loadAllSongsFastActionAtom);
+			store.set(refreshAllSongsActionAtom);
+
+			store.set(selectedProfileNameAtom, "B");
+			void store.set(loadAllSongsFastActionAtom);
+			store.set(selectedProfileNameAtom, "A");
+			expect(store.get(allSongsFastStateAtom).songs).toEqual([]);
+			pendingLoads[0].options.onProgress({
+				songs: buildSongs(3, "old"),
+				offset: 3,
+				hasMore: true,
+			});
+			pendingLoads[0].resolve({ songs: [], offset: 3, hasMore: false });
+			await oldLoad;
+
+			expect(store.get(allSongsFastStateAtom).songs).toEqual([]);
+			expect(store.get(allSongsFastStateAtom).isLoading).toBe(false);
+		});
+		it("does not clear a newer load's state when it ends on another profile", async () => {
+			const store = await createStoreWithProfiles();
+			const oldLoad = store.set(loadAllSongsFastActionAtom);
+			store.set(refreshAllSongsActionAtom);
+			const newLoad = store.set(loadAllSongsFastActionAtom);
+			const done = { songs: buildSongs(2, "new"), offset: 2, hasMore: false };
+			pendingLoads[1].options.onProgress(done);
+			pendingLoads[1].resolve(done);
+			await newLoad;
+
+			store.set(selectedProfileNameAtom, "B");
+			pendingLoads[0].resolve({ songs: [], offset: 0, hasMore: false });
+			await oldLoad;
+			store.set(selectedProfileNameAtom, "A");
+
+			expect(store.get(allSongsFastStateAtom).songs).toHaveLength(2);
+		});
 	});
 });

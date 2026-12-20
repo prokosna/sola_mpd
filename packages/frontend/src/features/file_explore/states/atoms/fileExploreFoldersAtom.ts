@@ -23,3 +23,6 @@ export const fileExploreFoldersAtom = atomWithSync(fileExploreFoldersAsyncAtom);
 export const selectedFileExploreFolderAtom = atom<Folder | undefined>(
 	undefined,
 );
+
+/** Lets an older refresh tell that a newer one started while it awaited. */
+export const fileExploreRefreshGenerationAtom = atom(0);

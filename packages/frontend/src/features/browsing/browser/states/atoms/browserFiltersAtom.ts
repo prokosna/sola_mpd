@@ -1,5 +1,6 @@
 import type { Song_MetadataTag } from "@sola_mpd/shared/src/models/song_pb.js";
 import { atom } from "jotai";
+import { atomWithRefresh } from "jotai/utils";
 
 import { ROUTE_HOME_BROWSER } from "../../../../../const/routes";
 import { atomWithSync } from "../../../../../lib/jotai/atomWithSync";
@@ -32,7 +33,7 @@ export const browserFiltersAtom = atom((get) => {
 	return composeBrowserFilterView(filterTags, selection);
 });
 
-const browserFilterValuesMapAsyncAtom = atom(async (get) => {
+export const browserFilterValuesMapAsyncAtom = atomWithRefresh(async (get) => {
 	const mpdClient = get(mpdClientAtom);
 	const filterTags = get(browserFilterTagsAtom);
 	const selection = get(browserSelectionAtom);

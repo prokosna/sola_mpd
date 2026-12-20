@@ -1,6 +1,5 @@
 import { atom } from "jotai";
 
-import { refreshAllSongsActionAtom } from "../../../../all_songs/states/actions/refreshAllSongsActionAtom";
 import { mpdCapabilitiesAtom } from "../../../../mpd/states/atoms/mpdCapabilitiesAtom";
 import { mpdClientAtom } from "../../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../../profile/states/atoms/mpdProfileAtom";
@@ -34,8 +33,6 @@ export const refreshRecentlyAddedSongsActionAtom = atom(
 		if (!capabilities.isMpd024OrLater) {
 			set(recentlyAddedSongsAsyncAtom);
 			set(recentlyAddedFilterValuesMapAsyncAtom);
-			// The panel ordering is derived from the full library.
-			set(refreshAllSongsActionAtom);
 			return;
 		}
 
