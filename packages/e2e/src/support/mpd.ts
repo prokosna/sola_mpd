@@ -9,6 +9,8 @@ import { repoRoot } from "./paths.js";
 export type TestMpdServer = {
 	host: string;
 	port: number;
+	/** Host path of a disposable copy of MPD's music directory, when known. */
+	musicDir?: string;
 	stop: () => Promise<void>;
 };
 
@@ -101,6 +103,7 @@ export async function startTestMpdServer(): Promise<TestMpdServer | undefined> {
 		return {
 			host,
 			port,
+			musicDir: process.env.SOLA_E2E_MPD_MUSIC_DIR,
 			stop: async () => {},
 		};
 	}
@@ -120,7 +123,11 @@ export async function startTestMpdServer(): Promise<TestMpdServer | undefined> {
 	const playlistsDir = path.join(tmpDir, "playlists");
 	fs.mkdirSync(playlistsDir, { recursive: true });
 
-	const musicDir = path.join(repoRoot, "mpd", "music");
+	// A copy, so scenarios can add files without touching the repository.
+	const musicDir = path.join(tmpDir, "music");
+	fs.cpSync(path.join(repoRoot, "mpd", "music"), musicDir, {
+		recursive: true,
+	});
 	const confPath = path.join(tmpDir, "mpd.conf");
 	const conf = [
 		`music_directory "${musicDir}"`,
@@ -165,6 +172,7 @@ export async function startTestMpdServer(): Promise<TestMpdServer | undefined> {
 	return {
 		host,
 		port,
+		musicDir,
 		stop: async () => {
 			if (child.exitCode === null) {
 				child.kill("SIGTERM");
