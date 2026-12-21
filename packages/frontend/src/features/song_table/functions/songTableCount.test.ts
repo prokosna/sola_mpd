@@ -20,4 +20,8 @@ describe("getSongTableCountText", () => {
 	it("should return undefined when the unfiltered count is unknown", () => {
 		expect(getSongTableCountText(10, undefined, true)).toBeUndefined();
 	});
+
+	it("should return undefined when there are no songs to filter", () => {
+		expect(getSongTableCountText(0, 0, true)).toBeUndefined();
+	});
 });
