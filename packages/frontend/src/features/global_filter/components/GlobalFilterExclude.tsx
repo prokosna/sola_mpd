@@ -21,11 +21,15 @@ export function GlobalFilterExclude() {
 						<GlobalFilterExcludePill
 							text={props.pillText}
 							maxWidth={props.pillMaxWidth}
+							isTooltipDisabled={props.isOpened}
 							onClick={props.handleToggle}
 							onClear={props.handleClear}
 						/>
 					) : (
-						<GlobalFilterExcludeButton onClick={props.handleToggle} />
+						<GlobalFilterExcludeButton
+							isTooltipDisabled={props.isOpened}
+							onClick={props.handleToggle}
+						/>
 					)}
 				</div>
 			</Popover.Target>
