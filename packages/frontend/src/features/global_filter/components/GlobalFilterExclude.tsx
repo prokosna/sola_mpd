@@ -20,7 +20,7 @@ export function GlobalFilterExclude() {
 					{props.isActive ? (
 						<GlobalFilterExcludePill
 							text={props.pillText}
-							maxWidth={props.pillMaxWidth}
+							isCompact={props.isPillCompact}
 							isTooltipDisabled={props.isOpened}
 							onClick={props.handleToggle}
 							onClear={props.handleClear}

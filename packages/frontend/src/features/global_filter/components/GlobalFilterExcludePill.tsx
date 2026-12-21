@@ -3,7 +3,7 @@ import { IconFilterMinus, IconX } from "@tabler/icons-react";
 
 type Props = {
 	text: string;
-	maxWidth: number;
+	isCompact: boolean;
 	isTooltipDisabled: boolean;
 	onClick: () => void;
 	onClear: () => void;
@@ -17,26 +17,33 @@ export function GlobalFilterExcludePill(props: Props) {
 					size="md"
 					variant="light"
 					color="red"
-					maw={props.maxWidth}
+					maw={240}
 					px="sm"
-					leftSection={<IconFilterMinus size={16} />}
+					aria-label={props.isCompact ? props.text : undefined}
+					leftSection={
+						props.isCompact ? undefined : <IconFilterMinus size={16} />
+					}
 					styles={{
 						inner: { minWidth: 0 },
 						label: { minWidth: 0, overflow: "hidden" },
 					}}
 					onClick={props.onClick}
 				>
-					<Box
-						component="span"
-						style={{
-							display: "block",
-							overflow: "hidden",
-							textOverflow: "ellipsis",
-							whiteSpace: "nowrap",
-						}}
-					>
-						{props.text}
-					</Box>
+					{props.isCompact ? (
+						<IconFilterMinus size={16} />
+					) : (
+						<Box
+							component="span"
+							style={{
+								display: "block",
+								overflow: "hidden",
+								textOverflow: "ellipsis",
+								whiteSpace: "nowrap",
+							}}
+						>
+							{props.text}
+						</Box>
+					)}
 				</Button>
 			</Tooltip>
 			<Button

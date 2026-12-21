@@ -10,7 +10,7 @@ export function GlobalFilterIncludeInput() {
 	return (
 		<TextInput
 			flex={1}
-			miw={0}
+			miw={100}
 			ref={inputRef}
 			size="md"
 			placeholder="Filter songs..."

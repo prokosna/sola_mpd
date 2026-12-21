@@ -50,7 +50,7 @@ export function useGlobalFilterExcludeProps() {
 		isActive: excludeTerms.length > 0,
 		excludeText,
 		pillText: excludeText.trim(),
-		pillMaxWidth: userDeviceType === "small" ? 130 : 240,
+		isPillCompact: userDeviceType === "small",
 		isOpened,
 		handleOpenedChange,
 		handleToggle,
