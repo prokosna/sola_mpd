@@ -14,6 +14,7 @@ export function GlobalFilterExclude() {
 			onChange={props.handleOpenedChange}
 			position="bottom-end"
 			shadow="md"
+			withRoles={false}
 		>
 			<Popover.Target>
 				<div style={{ flexShrink: 0 }}>
@@ -21,20 +22,21 @@ export function GlobalFilterExclude() {
 						<GlobalFilterExcludePill
 							text={props.pillText}
 							isCompact={props.isPillCompact}
-							isTooltipDisabled={props.isOpened}
+							isOpened={props.isOpened}
 							onClick={props.handleToggle}
 							onClear={props.handleClear}
 						/>
 					) : (
 						<GlobalFilterExcludeButton
-							isTooltipDisabled={props.isOpened}
+							isOpened={props.isOpened}
 							onClick={props.handleToggle}
 						/>
 					)}
 				</div>
 			</Popover.Target>
-			<Popover.Dropdown>
+			<Popover.Dropdown role="dialog" aria-label="Exclude songs">
 				<GlobalFilterExcludeEditor
+					key={props.editorKey}
 					initialText={props.excludeText}
 					onChange={props.handleTextChange}
 					onKeyDown={props.handleInputKeyDown}

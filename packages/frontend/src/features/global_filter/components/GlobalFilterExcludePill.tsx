@@ -4,7 +4,7 @@ import { IconFilterMinus, IconX } from "@tabler/icons-react";
 type Props = {
 	text: string;
 	isCompact: boolean;
-	isTooltipDisabled: boolean;
+	isOpened: boolean;
 	onClick: () => void;
 	onClear: () => void;
 };
@@ -12,7 +12,7 @@ type Props = {
 export function GlobalFilterExcludePill(props: Props) {
 	return (
 		<Button.Group>
-			<Tooltip label={props.text} disabled={props.isTooltipDisabled}>
+			<Tooltip label={props.text} disabled={props.isOpened}>
 				<Button
 					size="md"
 					variant="light"
@@ -20,6 +20,8 @@ export function GlobalFilterExcludePill(props: Props) {
 					maw={240}
 					px="sm"
 					aria-label={props.isCompact ? props.text : undefined}
+					aria-haspopup="dialog"
+					aria-expanded={props.isOpened}
 					leftSection={
 						props.isCompact ? undefined : <IconFilterMinus size={16} />
 					}

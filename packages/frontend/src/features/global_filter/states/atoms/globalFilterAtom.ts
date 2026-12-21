@@ -11,7 +11,7 @@ export const globalFilterIncludeTermsAtom = atom((get) =>
 	convertGlobalFilterTextToTerms(get(globalFilterIncludeTextAtom)),
 );
 
-const globalFilterExcludeTermsAtom = atom((get) =>
+export const globalFilterExcludeTermsAtom = atom((get) =>
 	convertGlobalFilterTextToTerms(get(globalFilterExcludeTextAtom)),
 );
 
