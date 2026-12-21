@@ -59,3 +59,7 @@ export const searchVisibleSongsAtom = atom((get) => {
 
 	return filterSongsByGlobalFilter(searchSongs, globalFilter, searchColumns);
 });
+
+export const searchUnfilteredCountAtom = atom(
+	(get) => get(searchSongsAtom)?.length,
+);

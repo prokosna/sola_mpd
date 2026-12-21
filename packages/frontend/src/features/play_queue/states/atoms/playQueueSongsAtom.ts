@@ -46,3 +46,7 @@ export const playQueueVisibleSongsAtom = atom((get) => {
 		songTableColumns,
 	);
 });
+
+export const playQueueUnfilteredCountAtom = atom(
+	(get) => get(playQueueSongsAtom)?.length,
+);

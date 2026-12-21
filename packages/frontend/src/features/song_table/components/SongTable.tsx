@@ -10,6 +10,7 @@ import { ContextMenu, type ContextMenuSection } from "../../context_menu";
 import { isGlobalFilterActiveAtom } from "../../global_filter";
 import { CenterSpinnerOverlay } from "../../loading/components/CenterSpinnerOverlay";
 import { useIsCompactMode, useIsTouchDevice } from "../../user_device";
+import { getSongTableCountText } from "../functions/songTableCount";
 import { getSongTableNoRowsMessage } from "../functions/songTableNoRows";
 import { useAgGridReactData } from "../hooks/useAgGridReactData";
 import { useHandleColumnsUpdated } from "../hooks/useHandleColumnsUpdated";
@@ -33,6 +34,7 @@ import type {
 	SongTableNoRows,
 	SongTableRowData,
 } from "../types/songTableTypes";
+import { SongTableCountOverlay } from "./SongTableCountOverlay";
 
 const NEAR_BOTTOM_THRESHOLD = 5;
 
@@ -44,6 +46,7 @@ export type SongTableProps = {
 	isSortingEnabled: boolean;
 	isReorderingEnabled: boolean;
 	isGlobalFilterEnabled: boolean;
+	unfilteredSongCount: number | undefined;
 	contextMenuSections: ContextMenuSection<SongTableContextMenuItemParams>[];
 	isLoading: boolean;
 	noRows: SongTableNoRows;
@@ -136,6 +139,13 @@ export function SongTable(props: SongTableProps): JSX.Element {
 	const isGlobalFilterActive = useAtomValue(isGlobalFilterActiveAtom);
 	const isGlobalFilterApplied =
 		props.isGlobalFilterEnabled && isGlobalFilterActive;
+	const countText = props.isLoading
+		? undefined
+		: getSongTableCountText(
+				props.songs.length,
+				props.unfilteredSongCount,
+				isGlobalFilterApplied,
+			);
 	const { isIdle, message } = props.noRows;
 	const overlayComponentParams = useMemo(
 		() => ({
@@ -193,6 +203,7 @@ export function SongTable(props: SongTableProps): JSX.Element {
 						onFirstDataRendered={handleFirstDataRendered}
 					/>
 				</div>
+				<SongTableCountOverlay text={countText} />
 			</CenterSpinnerOverlay>
 			<ContextMenu id={props.id} sections={props.contextMenuSections} />
 		</>

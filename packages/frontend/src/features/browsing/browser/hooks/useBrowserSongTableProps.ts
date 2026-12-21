@@ -17,7 +17,10 @@ import {
 import { hasBrowserFilterSelection } from "../../common/functions/browserFilter";
 import { setIsBrowserLoadingActionAtom } from "../states/actions/setIsBrowserLoadingActionAtom";
 import { browserFiltersAtom } from "../states/atoms/browserFiltersAtom";
-import { browserVisibleSongsAtom } from "../states/atoms/browserSongsAtom";
+import {
+	browserUnfilteredCountAtom,
+	browserVisibleSongsAtom,
+} from "../states/atoms/browserSongsAtom";
 import {
 	isBrowserLoadingAtom,
 	syncBrowserLoadingEffectAtom,
@@ -33,6 +36,7 @@ export function useBrowserSongTableProps(
 	useAtomValue(syncBrowserLoadingEffectAtom);
 	const isLoading = useAtomValue(isBrowserLoadingAtom);
 	const songs = useAtomValue(browserVisibleSongsAtom);
+	const unfilteredSongCount = useAtomValue(browserUnfilteredCountAtom);
 	const columns = useAtomValue(songTableColumnViewAtom);
 	const filters = useAtomValue(browserFiltersAtom);
 	const noRows = !hasBrowserFilterSelection(filters)
@@ -90,6 +94,7 @@ export function useBrowserSongTableProps(
 		isSortingEnabled: true,
 		isReorderingEnabled: false,
 		isGlobalFilterEnabled: true,
+		unfilteredSongCount,
 		contextMenuSections,
 		isLoading,
 		noRows,

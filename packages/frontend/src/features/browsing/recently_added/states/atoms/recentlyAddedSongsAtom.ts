@@ -85,3 +85,7 @@ export const recentlyAddedVisibleSongsAtom = atom((get) => {
 		songTableColumns,
 	);
 });
+
+export const recentlyAddedUnfilteredCountAtom = atom(
+	(get) => get(recentlyAddedSongsAtom)?.length,
+);

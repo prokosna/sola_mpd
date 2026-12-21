@@ -58,3 +58,7 @@ export const fileExploreVisibleSongsAtom = atom((get) => {
 
 	return filteredSongs.toSorted((a, b) => (a.path > b.path ? 1 : -1));
 });
+
+export const fileExploreUnfilteredCountAtom = atom(
+	(get) => get(fileExploreSongsAtom)?.length,
+);
