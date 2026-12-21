@@ -1,10 +1,5 @@
 import { useAtomValue, useSetAtom } from "jotai";
-import {
-	type KeyboardEvent,
-	type MouseEvent,
-	useCallback,
-	useState,
-} from "react";
+import { type KeyboardEvent, useCallback, useState } from "react";
 
 import { useUserDeviceType } from "../../user_device";
 import { setGlobalFilterExcludeTextActionAtom } from "../states/actions/setGlobalFilterExcludeTextActionAtom";
@@ -37,13 +32,10 @@ export function useGlobalFilterExcludeProps() {
 		handleOpenedChange(!isOpened);
 	}, [handleOpenedChange, isOpened]);
 
-	const handleClear = useCallback(
-		(e: MouseEvent) => {
-			e.stopPropagation();
-			applyNow("");
-		},
-		[applyNow],
-	);
+	const handleClear = useCallback(() => {
+		applyNow("");
+		setIsOpened(false);
+	}, [applyNow]);
 
 	const handleInputKeyDown = useCallback(
 		(e: KeyboardEvent) => {
@@ -58,7 +50,7 @@ export function useGlobalFilterExcludeProps() {
 		isActive: excludeTerms.length > 0,
 		excludeText,
 		pillText: excludeText.trim(),
-		pillMaxWidth: userDeviceType === "small" ? 90 : 200,
+		pillMaxWidth: userDeviceType === "small" ? 130 : 240,
 		isOpened,
 		handleOpenedChange,
 		handleToggle,
