@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.16.0](https://github.com/prokosna/sola_mpd/compare/v4.15.2...v4.16.0) (2026-12-21)
+
+
+### Features
+
+* **frontend:** facet Recently Added panels and fix its song order ([#515](https://github.com/prokosna/sola_mpd/issues/515)) ([1f05784](https://github.com/prokosna/sola_mpd/commit/1f057840800006861865c5c70a93625178a2d41b))
+
+
+### Bug Fixes
+
+* **frontend:** refresh library pages on MPD database change ([#518](https://github.com/prokosna/sola_mpd/issues/518)) ([dbef45c](https://github.com/prokosna/sola_mpd/commit/dbef45c81daf84caece2f2dcba9acdb02fe32880))
+* **frontend:** refresh Recently Added on MPD database change ([#516](https://github.com/prokosna/sola_mpd/issues/516)) ([f1b30f1](https://github.com/prokosna/sola_mpd/commit/f1b30f15686fcecbf86294e4ab742b4b97420faa))
+
 ## [4.15.2](https://github.com/prokosna/sola_mpd/compare/v4.15.1...v4.15.2) (2026-12-09)
 
 
