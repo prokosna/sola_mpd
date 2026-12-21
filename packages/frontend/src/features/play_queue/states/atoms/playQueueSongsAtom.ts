@@ -3,8 +3,10 @@ import { atomWithRefresh } from "jotai/utils";
 
 import { ROUTE_HOME_PLAY_QUEUE } from "../../../../const/routes";
 import { atomWithSync } from "../../../../lib/jotai/atomWithSync";
-import { filterSongsByGlobalFilter } from "../../../global_filter";
-import { globalFilterTokensAtom } from "../../../global_filter/states/atoms/globalFilterAtom";
+import {
+	filterSongsByGlobalFilter,
+	globalFilterAtom,
+} from "../../../global_filter";
 import { pathnameAtom } from "../../../location/states/atoms/locationAtom";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../profile/states/atoms/mpdProfileAtom";
@@ -27,7 +29,7 @@ export const playQueueSongsAtom = atomWithSync(playQueueSongsAsyncAtom);
 export const playQueueVisibleSongsAtom = atom((get) => {
 	const playQueueSongs = get(playQueueSongsAtom);
 	const songTableColumns = get(songTableColumnViewAtom);
-	const globalFilterTokens = get(globalFilterTokensAtom);
+	const globalFilter = get(globalFilterAtom);
 	const pathname = get(pathnameAtom);
 
 	if (
@@ -40,7 +42,7 @@ export const playQueueVisibleSongsAtom = atom((get) => {
 
 	return filterSongsByGlobalFilter(
 		playQueueSongs,
-		globalFilterTokens,
+		globalFilter,
 		songTableColumns,
 	);
 });

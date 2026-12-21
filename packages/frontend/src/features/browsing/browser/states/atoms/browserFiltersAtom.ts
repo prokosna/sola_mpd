@@ -4,8 +4,10 @@ import { atomWithRefresh } from "jotai/utils";
 
 import { ROUTE_HOME_BROWSER } from "../../../../../const/routes";
 import { atomWithSync } from "../../../../../lib/jotai/atomWithSync";
-import { filterStringsByGlobalFilter } from "../../../../global_filter";
-import { globalFilterTokensAtom } from "../../../../global_filter/states/atoms/globalFilterAtom";
+import {
+	filterStringsByGlobalFilter,
+	globalFilterIncludeTermsAtom,
+} from "../../../../global_filter";
 import { pathnameAtom } from "../../../../location/states/atoms/locationAtom";
 import { mpdClientAtom } from "../../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../../profile/states/atoms/mpdProfileAtom";
@@ -60,7 +62,7 @@ const browserFilterValuesMapAtom = atomWithSync(
 export const filteredBrowserFilterValuesMapAtom = atom((get) => {
 	const browserFilters = get(browserFiltersAtom);
 	const valuesMap = get(browserFilterValuesMapAtom);
-	const globalFilterTokens = get(globalFilterTokensAtom);
+	const includeTerms = get(globalFilterIncludeTermsAtom);
 	const pathname = get(pathnameAtom);
 
 	if (pathname !== ROUTE_HOME_BROWSER || browserFilters === undefined) {
@@ -79,7 +81,7 @@ export const filteredBrowserFilterValuesMapAtom = atom((get) => {
 			filterStringsByGlobalFilter(
 				values,
 				browserFilter.selectedValues,
-				globalFilterTokens,
+				includeTerms,
 			),
 		);
 	}

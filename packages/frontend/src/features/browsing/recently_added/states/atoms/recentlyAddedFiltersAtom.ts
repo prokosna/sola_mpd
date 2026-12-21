@@ -5,8 +5,10 @@ import { atomWithRefresh } from "jotai/utils";
 import { ROUTE_HOME_RECENTLY_ADDED } from "../../../../../const/routes";
 import { atomWithSync } from "../../../../../lib/jotai/atomWithSync";
 import { allSongsAtom } from "../../../../all_songs/states/atoms/allSongsAtom";
-import { filterStringsByGlobalFilter } from "../../../../global_filter";
-import { globalFilterTokensAtom } from "../../../../global_filter/states/atoms/globalFilterAtom";
+import {
+	filterStringsByGlobalFilter,
+	globalFilterIncludeTermsAtom,
+} from "../../../../global_filter";
 import { pathnameAtom } from "../../../../location/states/atoms/locationAtom";
 import { mpdCapabilitiesAtom } from "../../../../mpd/states/atoms/mpdCapabilitiesAtom";
 import { mpdClientAtom } from "../../../../mpd/states/atoms/mpdClientAtom";
@@ -120,7 +122,7 @@ const recentlyAddedSortedFilterValuesMapAtom = atom((get) => {
 export const filteredRecentlyAddedFilterValuesMapAtom = atom((get) => {
 	const browserFilters = get(recentlyAddedFiltersAtom);
 	const valuesMap = get(recentlyAddedSortedFilterValuesMapAtom);
-	const globalFilterTokens = get(globalFilterTokensAtom);
+	const includeTerms = get(globalFilterIncludeTermsAtom);
 	const pathname = get(pathnameAtom);
 
 	if (pathname !== ROUTE_HOME_RECENTLY_ADDED || browserFilters === undefined) {
@@ -139,7 +141,7 @@ export const filteredRecentlyAddedFilterValuesMapAtom = atom((get) => {
 			filterStringsByGlobalFilter(
 				values,
 				browserFilter.selectedValues,
-				globalFilterTokens,
+				includeTerms,
 			),
 		);
 	}

@@ -6,7 +6,7 @@ import { useCallback, useMemo, useRef } from "react";
 import { useAgGridNearBottomTrigger } from "../../../lib/agGrid/hooks/useAgGridNearBottomTrigger";
 import { useAgGridTheme } from "../../../lib/agGrid/hooks/useAgGridTheme";
 import { ContextMenu, type ContextMenuSection } from "../../context_menu";
-import { globalFilterTokensAtom } from "../../global_filter/states/atoms/globalFilterAtom";
+import { globalFilterIncludeTermsAtom } from "../../global_filter";
 import { CenterSpinnerOverlay } from "../../loading/components/CenterSpinnerOverlay";
 import { useAgGridReactData } from "../hooks/useAgGridReactData";
 import { useHandleRowDataUpdated } from "../hooks/useHandleRowDataUpdated";
@@ -72,9 +72,9 @@ export function SelectList(props: SelectListProps) {
 		props.nearBottomThreshold ?? DEFAULT_NEAR_BOTTOM_THRESHOLD,
 	);
 
-	const globalFilterTokens = useAtomValue(globalFilterTokensAtom);
+	const includeTerms = useAtomValue(globalFilterIncludeTermsAtom);
 	const noRowsText =
-		props.isGlobalFilterEnabled && globalFilterTokens.length > 0
+		props.isGlobalFilterEnabled && includeTerms.length > 0
 			? NO_ROWS_FILTERED_MESSAGE
 			: props.noRowsMessage;
 	const overlayComponentParams = useMemo(

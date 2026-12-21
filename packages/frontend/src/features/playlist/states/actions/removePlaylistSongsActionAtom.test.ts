@@ -18,7 +18,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ROUTE_HOME_PLAYLIST } from "../../../../const/routes";
 import { deviceSettingsRepositoryAtom } from "../../../common";
-import { globalFilterTextAtom } from "../../../global_filter/states/atoms/globalFilterAtom";
+import { setGlobalFilterIncludeTextActionAtom } from "../../../global_filter/states/actions/setGlobalFilterIncludeTextActionAtom";
 import { pathnameAtom } from "../../../location/states/atoms/locationAtom";
 import type { MpdClient } from "../../../mpd";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
@@ -116,7 +116,7 @@ describe("playlist mutations with Global Filter active", () => {
 			rock2,
 			pop,
 		]);
-		store.set(globalFilterTextAtom, "nirvana");
+		store.set(setGlobalFilterIncludeTextActionAtom, "nirvana");
 
 		const visible = store.get(playlistVisibleSongsAtom) ?? [];
 		expect(visible.map((s) => s.path)).toEqual(["rock1.flac", "rock2.flac"]);
@@ -150,7 +150,7 @@ describe("playlist mutations with Global Filter active", () => {
 			middle,
 			dupSecond,
 		]);
-		store.set(globalFilterTextAtom, "nirvana");
+		store.set(setGlobalFilterIncludeTextActionAtom, "nirvana");
 
 		const visible = store.get(playlistVisibleSongsAtom) ?? [];
 		expect(visible).toHaveLength(2);
@@ -182,7 +182,7 @@ describe("playlist mutations with Global Filter active", () => {
 			rock1,
 			rock2,
 		]);
-		store.set(globalFilterTextAtom, "nirvana");
+		store.set(setGlobalFilterIncludeTextActionAtom, "nirvana");
 
 		const visible = store.get(playlistVisibleSongsAtom) ?? [];
 		const dropped = await store.set(dropDuplicatePlaylistSongsActionAtom, {
@@ -206,7 +206,7 @@ describe("playlist mutations with Global Filter active", () => {
 		const c = makeSong("c.flac", "Nirvana");
 
 		const { store, commandBulk } = await setupFilteredPlaylistStore([a, b, c]);
-		store.set(globalFilterTextAtom, "nirvana");
+		store.set(setGlobalFilterIncludeTextActionAtom, "nirvana");
 
 		await store.set(reorderPlaylistActionAtom, {
 			orderedSongs: [c, b],

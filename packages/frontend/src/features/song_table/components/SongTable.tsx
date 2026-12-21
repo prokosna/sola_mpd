@@ -7,7 +7,7 @@ import { type JSX, type RefObject, useCallback, useMemo, useRef } from "react";
 import { useAgGridNearBottomTrigger } from "../../../lib/agGrid/hooks/useAgGridNearBottomTrigger";
 import { useAgGridTheme } from "../../../lib/agGrid/hooks/useAgGridTheme";
 import { ContextMenu, type ContextMenuSection } from "../../context_menu";
-import { globalFilterTokensAtom } from "../../global_filter/states/atoms/globalFilterAtom";
+import { isGlobalFilterActiveAtom } from "../../global_filter";
 import { CenterSpinnerOverlay } from "../../loading/components/CenterSpinnerOverlay";
 import { useIsCompactMode, useIsTouchDevice } from "../../user_device";
 import { getSongTableCountText } from "../functions/songTableCount";
@@ -136,9 +136,9 @@ export function SongTable(props: SongTableProps): JSX.Element {
 		NEAR_BOTTOM_THRESHOLD,
 	);
 
-	const globalFilterTokens = useAtomValue(globalFilterTokensAtom);
+	const isGlobalFilterActive = useAtomValue(isGlobalFilterActiveAtom);
 	const isGlobalFilterApplied =
-		props.isGlobalFilterEnabled && globalFilterTokens.length > 0;
+		props.isGlobalFilterEnabled && isGlobalFilterActive;
 	const countText = props.isLoading
 		? undefined
 		: getSongTableCountText(
