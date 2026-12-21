@@ -46,3 +46,7 @@ export const browserVisibleSongsAtom = atom((get) => {
 		songTableColumns,
 	);
 });
+
+export const browserUnfilteredCountAtom = atom(
+	(get) => get(browserSongsAtom)?.length,
+);

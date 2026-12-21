@@ -18,6 +18,7 @@ import { resetSearchLayoutActionAtom } from "../states/actions/resetSearchLayout
 import { setIsSearchLoadingActionAtom } from "../states/actions/setIsSearchLoadingActionAtom";
 import { searchColumnViewAtom } from "../states/atoms/searchColumnViewAtom";
 import {
+	searchUnfilteredCountAtom,
 	searchVisibleSongsAtom,
 	targetSearchAtom,
 } from "../states/atoms/searchSongsAtom";
@@ -33,6 +34,7 @@ export function useSearchSongTableProps(
 
 	const isLoading = useAtomValue(isSearchLoadingAtom);
 	const songs = useAtomValue(searchVisibleSongsAtom);
+	const unfilteredSongCount = useAtomValue(searchUnfilteredCountAtom);
 	const columns = useAtomValue(searchColumnViewAtom);
 	const targetSearch = useAtomValue(targetSearchAtom);
 	const noRows =
@@ -100,6 +102,7 @@ export function useSearchSongTableProps(
 		isSortingEnabled: true,
 		isReorderingEnabled: false,
 		isGlobalFilterEnabled: true,
+		unfilteredSongCount,
 		contextMenuSections,
 		isLoading,
 		noRows,

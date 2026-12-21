@@ -28,7 +28,10 @@ import { removePlaylistSongsActionAtom } from "../states/actions/removePlaylistS
 import { reorderPlaylistActionAtom } from "../states/actions/reorderPlaylistActionAtom";
 import { setIsPlaylistLoadingActionAtom } from "../states/actions/setIsPlaylistLoadingActionAtom";
 import { selectedPlaylistAtom } from "../states/atoms/playlistAtom";
-import { playlistVisibleSongsAtom } from "../states/atoms/playlistSongsAtom";
+import {
+	playlistUnfilteredCountAtom,
+	playlistVisibleSongsAtom,
+} from "../states/atoms/playlistSongsAtom";
 import {
 	isPlaylistLoadingAtom,
 	syncPlaylistLoadingEffectAtom,
@@ -46,6 +49,7 @@ export function usePlaylistSongTableProps(
 	useAtomValue(syncPlaylistLoadingEffectAtom);
 	const isLoading = useAtomValue(isPlaylistLoadingAtom);
 	const songs = useAtomValue(playlistVisibleSongsAtom);
+	const unfilteredSongCount = useAtomValue(playlistUnfilteredCountAtom);
 	const columns = useAtomValue(songTableColumnViewAtom);
 	const isGlobalFilterActive = useAtomValue(isGlobalFilterActiveAtom);
 	const selectedPlaylist = useAtomValue(selectedPlaylistAtom);
@@ -142,6 +146,7 @@ export function usePlaylistSongTableProps(
 		isSortingEnabled: false,
 		isReorderingEnabled: !isGlobalFilterActive,
 		isGlobalFilterEnabled: true,
+		unfilteredSongCount,
 		contextMenuSections,
 		isLoading,
 		noRows,

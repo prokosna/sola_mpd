@@ -23,7 +23,10 @@ import { playSongByIdActionAtom } from "../states/actions/playSongByIdActionAtom
 import { removeQueueSongsActionAtom } from "../states/actions/removeQueueSongsActionAtom";
 import { reorderQueueActionAtom } from "../states/actions/reorderQueueActionAtom";
 import { setIsPlayQueueLoadingActionAtom } from "../states/actions/setIsPlayQueueLoadingActionAtom";
-import { playQueueVisibleSongsAtom } from "../states/atoms/playQueueSongsAtom";
+import {
+	playQueueUnfilteredCountAtom,
+	playQueueVisibleSongsAtom,
+} from "../states/atoms/playQueueSongsAtom";
 import {
 	isPlayQueueLoadingAtom,
 	syncPlayQueueLoadingEffectAtom,
@@ -41,6 +44,7 @@ export function usePlayQueueSongTableProps(
 	useAtomValue(syncPlayQueueLoadingEffectAtom);
 	const isLoading = useAtomValue(isPlayQueueLoadingAtom);
 	const songs = useAtomValue(playQueueVisibleSongsAtom);
+	const unfilteredSongCount = useAtomValue(playQueueUnfilteredCountAtom);
 	const columns = useAtomValue(songTableColumnViewAtom);
 	const isGlobalFilterActive = useAtomValue(isGlobalFilterActiveAtom);
 	const noRows = {
@@ -148,6 +152,7 @@ export function usePlayQueueSongTableProps(
 		isSortingEnabled: false,
 		isReorderingEnabled: !isGlobalFilterActive,
 		isGlobalFilterEnabled: true,
+		unfilteredSongCount,
 		contextMenuSections,
 		isLoading,
 		noRows,

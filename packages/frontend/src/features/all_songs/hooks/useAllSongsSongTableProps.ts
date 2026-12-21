@@ -18,7 +18,10 @@ import {
 } from "../../song_table";
 import { loadAllSongsFastActionAtom } from "../states/actions/loadAllSongsFastActionAtom";
 import { setIsAllSongsLoadingActionAtom } from "../states/actions/setIsAllSongsLoadingActionAtom";
-import { allVisibleSongsAtom } from "../states/atoms/allSongsAtom";
+import {
+	allSongsUnfilteredCountAtom,
+	allVisibleSongsAtom,
+} from "../states/atoms/allSongsAtom";
 import { allSongsFastStateAtom } from "../states/atoms/allSongsFastStateAtom";
 import {
 	isAllSongsLoadingAtom,
@@ -37,6 +40,7 @@ export function useAllSongsSongTableProps(
 	useAtomValue(syncAllSongsLoadingEffectAtom);
 	const slowIsLoading = useAtomValue(isAllSongsLoadingAtom);
 	const songs = useAtomValue(allVisibleSongsAtom);
+	const unfilteredSongCount = useAtomValue(allSongsUnfilteredCountAtom);
 	const columns = useAtomValue(songTableColumnViewAtom);
 	const noRows = {
 		isIdle: false,
@@ -131,6 +135,7 @@ export function useAllSongsSongTableProps(
 		isSortingEnabled: true,
 		isReorderingEnabled: false,
 		isGlobalFilterEnabled: true,
+		unfilteredSongCount,
 		contextMenuSections,
 		isLoading,
 		noRows,

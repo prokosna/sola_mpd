@@ -16,7 +16,10 @@ import {
 } from "../../song_table";
 import { setIsFileExploreLoadingActionAtom } from "../states/actions/setIsFileExploreLoadingActionAtom";
 import { selectedFileExploreFolderAtom } from "../states/atoms/fileExploreFoldersAtom";
-import { fileExploreVisibleSongsAtom } from "../states/atoms/fileExploreSongsAtom";
+import {
+	fileExploreUnfilteredCountAtom,
+	fileExploreVisibleSongsAtom,
+} from "../states/atoms/fileExploreSongsAtom";
 import {
 	isFileExploreLoadingAtom,
 	syncFileExploreLoadingEffectAtom,
@@ -32,6 +35,7 @@ export function useFileExploreSongTableProps(
 	useAtomValue(syncFileExploreLoadingEffectAtom);
 	const isLoading = useAtomValue(isFileExploreLoadingAtom);
 	const songs = useAtomValue(fileExploreVisibleSongsAtom);
+	const unfilteredSongCount = useAtomValue(fileExploreUnfilteredCountAtom);
 	const columns = useAtomValue(songTableColumnViewAtom);
 	const selectedFolder = useAtomValue(selectedFileExploreFolderAtom);
 	const noRows =
@@ -87,6 +91,7 @@ export function useFileExploreSongTableProps(
 		isSortingEnabled: false,
 		isReorderingEnabled: false,
 		isGlobalFilterEnabled: true,
+		unfilteredSongCount,
 		contextMenuSections,
 		isLoading,
 		noRows,
