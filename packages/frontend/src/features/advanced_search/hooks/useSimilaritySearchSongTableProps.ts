@@ -78,6 +78,7 @@ export function useSimilaritySearchSongTableProps(
 		isSortingEnabled: false,
 		isReorderingEnabled: false,
 		isGlobalFilterEnabled: false,
+		unfilteredSongCount: undefined,
 		contextMenuSections,
 		isLoading,
 		noRows,

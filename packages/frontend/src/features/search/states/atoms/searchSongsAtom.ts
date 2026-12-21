@@ -61,3 +61,7 @@ export const searchVisibleSongsAtom = atom((get) => {
 		searchColumns,
 	);
 });
+
+export const searchUnfilteredCountAtom = atom(
+	(get) => get(searchSongsAtom)?.length,
+);

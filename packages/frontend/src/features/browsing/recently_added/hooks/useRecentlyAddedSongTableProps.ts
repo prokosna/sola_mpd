@@ -17,7 +17,10 @@ import {
 import { hasBrowserFilterSelection } from "../../common/functions/browserFilter";
 import { setIsRecentlyAddedLoadingActionAtom } from "../states/actions/setIsRecentlyAddedLoadingActionAtom";
 import { recentlyAddedFiltersAtom } from "../states/atoms/recentlyAddedFiltersAtom";
-import { recentlyAddedVisibleSongsAtom } from "../states/atoms/recentlyAddedSongsAtom";
+import {
+	recentlyAddedUnfilteredCountAtom,
+	recentlyAddedVisibleSongsAtom,
+} from "../states/atoms/recentlyAddedSongsAtom";
 import {
 	isRecentlyAddedLoadingAtom,
 	syncRecentlyAddedLoadingEffectAtom,
@@ -34,6 +37,7 @@ export function useRecentlyAddedSongTableProps(
 	useAtomValue(syncRecentlyAddedLoadingEffectAtom);
 	const isLoading = useAtomValue(isRecentlyAddedLoadingAtom);
 	const songs = useAtomValue(recentlyAddedVisibleSongsAtom);
+	const unfilteredSongCount = useAtomValue(recentlyAddedUnfilteredCountAtom);
 	const columns = useAtomValue(songTableColumnViewAtom);
 	const filters = useAtomValue(recentlyAddedFiltersAtom);
 	const noRows = !hasBrowserFilterSelection(filters)
@@ -94,6 +98,7 @@ export function useRecentlyAddedSongTableProps(
 		isSortingEnabled: false,
 		isReorderingEnabled: false,
 		isGlobalFilterEnabled: true,
+		unfilteredSongCount,
 		contextMenuSections,
 		isLoading,
 		noRows,

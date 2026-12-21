@@ -61,3 +61,7 @@ export const allVisibleSongsAtom = atom((get) => {
 		songTableColumns,
 	);
 });
+
+export const allSongsUnfilteredCountAtom = atom(
+	(get) => get(allSongsAtom)?.length,
+);
