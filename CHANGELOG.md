@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.17.0](https://github.com/prokosna/sola_mpd/compare/v4.16.0...v4.17.0) (2026-12-21)
+
+
+### Features
+
+* **frontend:** add an exclude control to the global filter ([#520](https://github.com/prokosna/sola_mpd/issues/520)) ([894894b](https://github.com/prokosna/sola_mpd/commit/894894b51fb4e489e4ac4d1808924f5ce5f68e4e))
+* **frontend:** show filtered song count while the global filter applies ([#519](https://github.com/prokosna/sola_mpd/issues/519)) ([8837d6a](https://github.com/prokosna/sola_mpd/commit/8837d6a3515277f68c379b8a43dc93e7c7575d57))
+
 ## [4.16.0](https://github.com/prokosna/sola_mpd/compare/v4.15.2...v4.16.0) (2026-12-21)
 
 
