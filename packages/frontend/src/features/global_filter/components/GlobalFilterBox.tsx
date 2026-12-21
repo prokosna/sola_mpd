@@ -1,44 +1,13 @@
-import { ActionIcon, Group, TextInput } from "@mantine/core";
-import { IconSearch, IconX } from "@tabler/icons-react";
-import { useRef } from "react";
-import { useHandleGlobalFilterTextChangeWithDebounce } from "../hooks/useHandleGlobalFilterTextChangeWithDebounce";
+import { Group } from "@mantine/core";
+
+import { GlobalFilterExclude } from "./GlobalFilterExclude";
+import { GlobalFilterIncludeInput } from "./GlobalFilterIncludeInput";
 
 export function GlobalFilterBox() {
-	const handleGlobalFilterTextChange =
-		useHandleGlobalFilterTextChangeWithDebounce();
-	const inputRef = useRef<HTMLInputElement>(null);
-
 	return (
-		<Group w="100%" miw={100} maw={500}>
-			<TextInput
-				w="100%"
-				ref={inputRef}
-				size="md"
-				placeholder="Filter songs..."
-				leftSection={
-					<ActionIcon variant="transparent" color="gray.5">
-						<IconSearch />
-					</ActionIcon>
-				}
-				leftSectionPointerEvents="none"
-				onChange={(e) => {
-					handleGlobalFilterTextChange(e.target.value);
-				}}
-				rightSection={
-					<ActionIcon
-						variant="transparent"
-						color="gray.5"
-						onClick={() => {
-							if (inputRef.current != null) {
-								inputRef.current.value = "";
-							}
-							handleGlobalFilterTextChange("");
-						}}
-					>
-						<IconX />
-					</ActionIcon>
-				}
-			/>
+		<Group w="100%" miw={100} maw={760} wrap="nowrap" gap="xs">
+			<GlobalFilterIncludeInput />
+			<GlobalFilterExclude />
 		</Group>
 	);
 }

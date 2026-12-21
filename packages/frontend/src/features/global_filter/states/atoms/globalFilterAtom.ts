@@ -1,13 +1,26 @@
 import { atom } from "jotai";
 
-import { convertGlobalFilterTextToTokens } from "../../functions/globalFilterFiltering";
+import { convertGlobalFilterTextToTerms } from "../../functions/globalFilterTerms";
+import type { GlobalFilter } from "../../types/globalFilter";
 
-export const globalFilterTextAtom = atom("");
+export const globalFilterIncludeTextAtom = atom("");
 
-export const globalFilterTokensAtom = atom((get) =>
-	convertGlobalFilterTextToTokens(get(globalFilterTextAtom)),
+export const globalFilterExcludeTextAtom = atom("");
+
+export const globalFilterIncludeTermsAtom = atom((get) =>
+	convertGlobalFilterTextToTerms(get(globalFilterIncludeTextAtom)),
 );
 
-export const isGlobalFilterActiveAtom = atom(
-	(get) => get(globalFilterTokensAtom).length > 0,
+const globalFilterExcludeTermsAtom = atom((get) =>
+	convertGlobalFilterTextToTerms(get(globalFilterExcludeTextAtom)),
 );
+
+export const globalFilterAtom = atom<GlobalFilter>((get) => ({
+	includeTerms: get(globalFilterIncludeTermsAtom),
+	excludeTerms: get(globalFilterExcludeTermsAtom),
+}));
+
+export const isGlobalFilterActiveAtom = atom((get) => {
+	const { includeTerms, excludeTerms } = get(globalFilterAtom);
+	return includeTerms.length > 0 || excludeTerms.length > 0;
+});

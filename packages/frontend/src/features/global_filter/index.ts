@@ -8,4 +8,8 @@ export {
 } from "./functions/globalFilterFiltering";
 
 // States
-export { isGlobalFilterActiveAtom } from "./states/atoms/globalFilterAtom";
+export {
+	globalFilterAtom,
+	globalFilterIncludeTermsAtom,
+	isGlobalFilterActiveAtom,
+} from "./states/atoms/globalFilterAtom";

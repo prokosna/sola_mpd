@@ -8,17 +8,10 @@ import {
 	normalize,
 } from "@sola_mpd/shared/src/utils/stringUtils.js";
 
+import type { GlobalFilter } from "../types/globalFilter";
+
 /** Loose enough to accept both a `SongTableColumnView[]` and a saved search's `SongTableColumn[]`. */
 type GlobalFilterTargetColumn = { tag: Song_MetadataTag };
-
-// Any whitespace separates tokens, so rows copied from a song table, which are
-// tab-separated, can be pasted into the filter as they are.
-export function convertGlobalFilterTextToTokens(text: string): string[] {
-	return text
-		.split(/\s+/)
-		.map((v) => normalize(v))
-		.filter((v) => v !== "");
-}
 
 // Match what the song table shows, so text copied from it filters back to it.
 function convertSongMetadataValueToDisplayString(
@@ -32,49 +25,40 @@ function convertSongMetadataValueToDisplayString(
 	return convertSongMetadataValueToString(value);
 }
 
-function getSongRepresentation(
+export function matchesGlobalFilter(
 	song: Song,
-	targetColumns: GlobalFilterTargetColumn[],
-): string {
-	let representation = "";
-	for (const column of targetColumns) {
-		const metadataValue = convertSongMetadataValueToDisplayString(
-			song,
-			column.tag,
-		);
-		representation += `${normalize(metadataValue)} `;
-	}
-	return representation;
-}
-
-export function includesToken(
-	song: Song,
-	filterTokens: string[],
+	filter: GlobalFilter,
 	targetColumns: GlobalFilterTargetColumn[],
 ): boolean {
-	const representation = getSongRepresentation(song, targetColumns);
-	return filterTokens.every((token) => representation.includes(token));
+	const columnValues = targetColumns.map((column) =>
+		normalize(convertSongMetadataValueToDisplayString(song, column.tag)),
+	);
+	const matches = (term: string) =>
+		columnValues.some((value) => value.includes(term));
+	return (
+		filter.includeTerms.every(matches) && !filter.excludeTerms.some(matches)
+	);
 }
 
 export function filterSongsByGlobalFilter(
 	songs: Song[],
-	filterTokens: string[],
+	filter: GlobalFilter,
 	targetColumns: GlobalFilterTargetColumn[],
 ): Song[] {
-	if (filterTokens.length === 0) {
+	if (filter.includeTerms.length === 0 && filter.excludeTerms.length === 0) {
 		return songs;
 	}
 	return songs.filter((song) =>
-		includesToken(song, filterTokens, targetColumns),
+		matchesGlobalFilter(song, filter, targetColumns),
 	);
 }
 
 export function filterStringsByGlobalFilter(
 	strings: string[],
 	shouldInclude: string[],
-	filterTokens: string[],
+	includeTerms: string[],
 ): string[] {
-	if (filterTokens.length === 0) {
+	if (includeTerms.length === 0) {
 		return strings;
 	}
 	const shouldIncludeSet = new Set(shouldInclude);
@@ -82,9 +66,7 @@ export function filterStringsByGlobalFilter(
 		if (shouldIncludeSet.has(str)) {
 			return true;
 		}
-		const representation = normalize(str);
-		return filterTokens.every((filterToken) =>
-			representation.includes(filterToken),
-		);
+		const normalized = normalize(str);
+		return includeTerms.every((term) => normalized.includes(term));
 	});
 }

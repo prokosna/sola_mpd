@@ -15,7 +15,8 @@ import { createStore } from "jotai";
 import { describe, expect, it, vi } from "vitest";
 
 import { deviceSettingsRepositoryAtom } from "../../../common";
-import { globalFilterTextAtom } from "../../../global_filter/states/atoms/globalFilterAtom";
+import { setGlobalFilterExcludeTextActionAtom } from "../../../global_filter/states/actions/setGlobalFilterExcludeTextActionAtom";
+import { setGlobalFilterIncludeTextActionAtom } from "../../../global_filter/states/actions/setGlobalFilterIncludeTextActionAtom";
 import type { MpdClient } from "../../../mpd";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
 import { mpdProfileStateAsyncAtom } from "../../../profile/states/atoms/mpdProfileAtom";
@@ -82,11 +83,16 @@ describe("reorderQueueActionAtom", () => {
 		store.get(playQueueSongsAtom);
 		await new Promise((resolve) => setTimeout(resolve, 0));
 
-		store.set(globalFilterTextAtom, "b");
+		store.set(setGlobalFilterIncludeTextActionAtom, "b");
 		await store.set(reorderQueueActionAtom, [s3, s2]);
 		expect(commandBulk).not.toHaveBeenCalled();
 
-		store.set(globalFilterTextAtom, "");
+		store.set(setGlobalFilterIncludeTextActionAtom, "");
+		store.set(setGlobalFilterExcludeTextActionAtom, "b");
+		await store.set(reorderQueueActionAtom, [s3, s2]);
+		expect(commandBulk).not.toHaveBeenCalled();
+
+		store.set(setGlobalFilterExcludeTextActionAtom, "");
 		await store.set(reorderQueueActionAtom, [s1, s3, s2]);
 		expect(commandBulk).toHaveBeenCalledTimes(1);
 		const commands = commandBulk.mock.calls[0]?.[0] ?? [];

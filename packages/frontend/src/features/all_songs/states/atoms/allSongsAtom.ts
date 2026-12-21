@@ -3,8 +3,10 @@ import { atomWithRefresh } from "jotai/utils";
 
 import { ROUTE_HOME_ALL_SONGS } from "../../../../const/routes";
 import { atomWithSync } from "../../../../lib/jotai/atomWithSync";
-import { filterSongsByGlobalFilter } from "../../../global_filter";
-import { globalFilterTokensAtom } from "../../../global_filter/states/atoms/globalFilterAtom";
+import {
+	filterSongsByGlobalFilter,
+	globalFilterAtom,
+} from "../../../global_filter";
 import { pathnameAtom } from "../../../location/states/atoms/locationAtom";
 import { mpdCapabilitiesAtom } from "../../../mpd/states/atoms/mpdCapabilitiesAtom";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
@@ -44,7 +46,7 @@ export const allSongsAtom = atom((get) => {
 export const allVisibleSongsAtom = atom((get) => {
 	const allSongs = get(allSongsAtom);
 	const songTableColumns = get(songTableColumnViewAtom);
-	const globalFilterTokens = get(globalFilterTokensAtom);
+	const globalFilter = get(globalFilterAtom);
 	const pathname = get(pathnameAtom);
 
 	if (
@@ -55,9 +57,5 @@ export const allVisibleSongsAtom = atom((get) => {
 		return undefined;
 	}
 
-	return filterSongsByGlobalFilter(
-		allSongs,
-		globalFilterTokens,
-		songTableColumns,
-	);
+	return filterSongsByGlobalFilter(allSongs, globalFilter, songTableColumns);
 });
