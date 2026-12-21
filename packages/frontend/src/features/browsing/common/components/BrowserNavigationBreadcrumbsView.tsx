@@ -52,6 +52,7 @@ export function BrowserNavigationBreadcrumbsView(
 					variant="transparent"
 					c="gray.5"
 					size="md"
+					aria-label="Clear selection"
 					onClick={handleResetClick}
 				>
 					<IconX />

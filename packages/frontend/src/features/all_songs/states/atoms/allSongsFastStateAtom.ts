@@ -22,6 +22,13 @@ export const initialAllSongsFastState: AllSongsFastState = {
 	hasMore: true,
 };
 
+/**
+ * Bumped by every load start and refresh so an older load can tell it was
+ * superseded. Store-wide rather than per profile: a profile round-trip resets
+ * the profile-scoped state, and a reset counter would revive an old load.
+ */
+export const allSongsFastLoadGenerationAtom = atom(0);
+
 export const storedAllSongsFastStateAtom = atom<
 	ProfileScopedState<AllSongsFastState> | undefined
 >(undefined);

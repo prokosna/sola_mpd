@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { FolderSchema } from "@sola_mpd/shared/src/models/file_explore_pb.js";
 import { describe, expect, it } from "vitest";
 
-import { buildFolderTree } from "./fileExploreTree";
+import { buildFolderTree, hasFolder } from "./fileExploreTree";
 
 function createFolder(path: string) {
 	return create(FolderSchema, { path });
@@ -51,5 +51,14 @@ describe("fileExploreTree", () => {
 			const result = buildFolderTree(folders, undefined);
 			expect(result[0].children[0].children[0].label).toBe("C");
 		});
+	});
+});
+
+describe("hasFolder", () => {
+	it("matches the exact path only", () => {
+		const folders = [createFolder("Music"), createFolder("Music/Rock")];
+		expect(hasFolder(folders, "Music/Rock")).toBe(true);
+		expect(hasFolder(folders, "Music/Jazz")).toBe(false);
+		expect(hasFolder(folders, "Mus")).toBe(false);
 	});
 });

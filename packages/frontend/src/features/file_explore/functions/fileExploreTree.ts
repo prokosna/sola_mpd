@@ -41,3 +41,7 @@ export function buildFolderTree(
 		.map((folder) => nodeMap.get(folder.path))
 		.filter((node): node is FileExploreTreeNode => node !== undefined);
 }
+
+export function hasFolder(folders: Folder[], path: string): boolean {
+	return folders.some((folder) => folder.path === path);
+}

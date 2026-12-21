@@ -4,6 +4,7 @@ export { Browser } from "./browser/components/Browser";
 
 // Repositories
 export type { BrowserStateRepository } from "./browser/repositories/BrowserStateRepository";
+export { refreshBrowserLibraryActionAtom } from "./browser/states/actions/refreshBrowserLibraryActionAtom";
 export { refreshBrowserStateActionAtom } from "./browser/states/actions/refreshBrowserStateActionAtom";
 export { updateBrowserStateActionAtom } from "./browser/states/actions/updateBrowserStateActionAtom";
 // States

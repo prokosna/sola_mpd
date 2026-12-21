@@ -76,18 +76,6 @@ vi.mock("../atoms/recentlyAddedFiltersAtom", async () => {
 	};
 });
 
-vi.mock(
-	"../../../../all_songs/states/actions/refreshAllSongsActionAtom",
-	async () => {
-		const { atom } = await import("jotai");
-		return {
-			refreshAllSongsActionAtom: atom(null, () => {
-				slowRefreshes.push("allSongs");
-			}),
-		};
-	},
-);
-
 vi.mock("../../../../stats/states/atoms/statsAtom", async () => {
 	const { atom } = await import("jotai");
 	return { statsAtom: atom(undefined) };
@@ -341,7 +329,7 @@ describe("refreshRecentlyAddedSongsActionAtom (slow mode)", () => {
 		slowRefreshes.length = 0;
 	});
 
-	it("refreshes the songs, the filter values and the all-songs source", async () => {
+	it("refreshes the songs, and the filter values", async () => {
 		const store = await createStoreWithProfiles();
 		// The module mock above makes the capabilities atom writable.
 		store.set(
@@ -353,7 +341,7 @@ describe("refreshRecentlyAddedSongsActionAtom (slow mode)", () => {
 
 		await store.set(refreshRecentlyAddedSongsActionAtom);
 
-		expect(slowRefreshes).toEqual(["songs", "filterValues", "allSongs"]);
+		expect(slowRefreshes).toEqual(["songs", "filterValues"]);
 		expect(pendingFetches).toHaveLength(0);
 	});
 });

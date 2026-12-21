@@ -1,7 +1,10 @@
 import { test } from "@playwright/test";
 import { bootsToLanding } from "../scenarios/boot.js";
 import { filtersAndRestoresSelection } from "../scenarios/browserFilter.js";
-import { reflectsDatabaseUpdates } from "../scenarios/databaseUpdates.js";
+import {
+	reflectsDatabaseUpdates,
+	reflectsDatabaseUpdatesOnLibraryPages,
+} from "../scenarios/databaseUpdates.js";
 import { connectAndBrowse, opensIntoHome } from "../scenarios/mpdProfile.js";
 import { createsAndDeletesPlaylist } from "../scenarios/playlist.js";
 import { queuesAndPlaysSong } from "../scenarios/playQueue.js";
@@ -63,6 +66,10 @@ test.describe
 			[
 				"reflects MPD database updates on Recently Added without a reload",
 				reflectsDatabaseUpdates,
+			],
+			[
+				"reflects MPD database updates on All Songs, Browser and File Explore without a reload",
+				reflectsDatabaseUpdatesOnLibraryPages,
 			],
 			["searches, saves the query, and deletes it", searchesAndSavesQuery],
 			[
