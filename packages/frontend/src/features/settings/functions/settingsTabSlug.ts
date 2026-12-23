@@ -4,6 +4,7 @@ export const SETTINGS_TAB_SLUG_TO_VALUE: Record<string, string> = {
 	shared: "Shared",
 	device: "This Device",
 	"raw-data": "Raw Data",
+	about: "About",
 };
 
 export const SETTINGS_TAB_VALUE_TO_SLUG: Record<string, string> =
