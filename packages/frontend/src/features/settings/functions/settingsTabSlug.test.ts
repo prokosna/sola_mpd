@@ -13,8 +13,9 @@ describe("resolveSettingsTabValue / resolveSettingsTabSlug", () => {
 		}
 	});
 
-	it("has exactly the four tabs of the scope-based restructure", () => {
+	it("has exactly the scope-based tabs plus About", () => {
 		expect(Object.keys(SETTINGS_TAB_SLUG_TO_VALUE).sort()).toEqual([
+			"about",
 			"device",
 			"profiles",
 			"raw-data",

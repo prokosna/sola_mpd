@@ -5,6 +5,7 @@ import {
 	resolveSettingsTabSlug,
 	resolveSettingsTabValue,
 } from "../functions/settingsTabSlug";
+import { About } from "./About";
 import { DeviceSettings } from "./DeviceSettings";
 import { Profiles } from "./Profiles";
 import { SettingsStates } from "./SettingsStates";
@@ -30,6 +31,7 @@ export function Settings() {
 					<Tabs.Tab value="Shared">Shared</Tabs.Tab>
 					<Tabs.Tab value="This Device">This Device</Tabs.Tab>
 					<Tabs.Tab value="Raw Data">Raw Data</Tabs.Tab>
+					<Tabs.Tab value="About">About</Tabs.Tab>
 				</Tabs.List>
 				<Tabs.Panel value="Profiles">
 					<Box p={16}>
@@ -49,6 +51,11 @@ export function Settings() {
 				<Tabs.Panel value="Raw Data">
 					<Box p={16}>
 						<SettingsStates />
+					</Box>
+				</Tabs.Panel>
+				<Tabs.Panel value="About">
+					<Box p={16}>
+						<About />
 					</Box>
 				</Tabs.Panel>
 			</Tabs>
