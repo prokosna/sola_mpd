@@ -41,10 +41,10 @@ const songTableDeviceLayoutAsyncAtom = atomWithDefault<
 	const legacyLayout = repository.get<LegacySongTableColumnLayout>(
 		legacySongTableColumnLayoutKey,
 	);
-	const result = await migrateSongTableDeviceLayout(legacyLayout, async () => {
-		const serverState = await get(songTableStateRepositoryAtom).fetch();
-		return serverState.columns;
-	});
+	const result = await migrateSongTableDeviceLayout(
+		legacyLayout,
+		get(songTableStateRepositoryAtom),
+	);
 
 	if (result.status === "failed") {
 		return DEFAULT_SONG_TABLE_DEVICE_LAYOUT;

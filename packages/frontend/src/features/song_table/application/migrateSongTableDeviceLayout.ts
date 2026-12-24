@@ -1,10 +1,9 @@
-import type { SongTableColumn } from "@sola_mpd/shared/src/models/song_table_pb.js";
-
 import {
 	buildDeviceLayoutFromServerColumns,
 	convertLegacySongTableColumnLayout,
 	type LegacySongTableColumnLayout,
 } from "../functions/songTableDeviceLayoutMigration";
+import type { SongTableStateRepository } from "../repositories/SongTableStateRepository";
 import type { SongTableDeviceLayout } from "../types/songTableTypes";
 
 export type SongTableDeviceLayoutMigrationResult =
@@ -19,7 +18,7 @@ export type SongTableDeviceLayoutMigrationResult =
  */
 export async function migrateSongTableDeviceLayout(
 	legacyLayout: LegacySongTableColumnLayout | undefined,
-	fetchServerColumns: () => Promise<SongTableColumn[]>,
+	songTableStateRepository: SongTableStateRepository,
 ): Promise<SongTableDeviceLayoutMigrationResult> {
 	if (legacyLayout !== undefined) {
 		return {
@@ -28,7 +27,7 @@ export async function migrateSongTableDeviceLayout(
 		};
 	}
 	try {
-		const columns = await fetchServerColumns();
+		const { columns } = await songTableStateRepository.fetch();
 		return {
 			status: "migrated",
 			layout: buildDeviceLayoutFromServerColumns(columns),

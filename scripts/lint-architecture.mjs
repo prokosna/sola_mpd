@@ -2,6 +2,7 @@
 // path-dependent import rules, so this reads the import lists oxc-parser
 // extracts.
 import { existsSync, globSync, readFileSync } from "node:fs";
+import { builtinModules } from "node:module";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { parseSync } from "oxc-parser";
 
@@ -60,7 +61,25 @@ const FUNCTIONS_FORBIDDEN_FOLDERS = [
 	"transports",
 	"lib/messaging",
 	"lib/mantine",
+	"lib/ipc",
 ];
+const FUNCTIONS_FORBIDDEN_PACKAGES = new Set([
+	"@mantine/notifications",
+	"jotai",
+	...builtinModules,
+]);
+// Built-in exports that only compute, so functions/ may import them.
+const PURE_BUILTIN_EXPORTS = { crypto: new Set(["createHash"]) };
+const IO_GLOBALS = new Set([
+	"fetch",
+	"localStorage",
+	"sessionStorage",
+	"navigator",
+	"XMLHttpRequest",
+	"WebSocket",
+	"document",
+	"window",
+]);
 const PROMISE_METHODS = new Set(["then", "catch", "finally"]);
 const FRONTEND_APPLICATION_FORBIDDEN_FOLDERS = [
 	"components",
@@ -143,7 +162,7 @@ const importCache = new Map();
 /**
  * Every import, re-export and string-literal dynamic import of a file.
  * `typeOnly` is true when nothing is emitted at runtime; `names` holds the
- * imported binding names.
+ * imported binding names and `valueNames` those used at runtime.
  */
 function readImports(file) {
 	const cached = importCache.get(file);
@@ -155,16 +174,22 @@ function readImports(file) {
 	const lineOf = createLineOf(text);
 	const imports = [];
 
+	const wholeModule = new Set(["NamespaceObject", "All", "AllButDefault"]);
+	const importedName = (e) =>
+		wholeModule.has(e.importName.kind)
+			? "*"
+			: (e.importName.name ?? "default");
+	const bindings = (entries) => ({
+		typeOnly: entries.length > 0 && entries.every((e) => e.isType),
+		names: entries.map(importedName),
+		valueNames: entries.filter((e) => !e.isType).map(importedName),
+	});
+
 	for (const decl of module.staticImports) {
 		imports.push({
 			specifier: decl.moduleRequest.value,
 			line: lineOf(decl.start),
-			typeOnly: decl.entries.length > 0 && decl.entries.every((e) => e.isType),
-			names: decl.entries.map((e) =>
-				e.importName.kind === "NamespaceObject"
-					? "*"
-					: (e.importName.name ?? "default"),
-			),
+			...bindings(decl.entries),
 		});
 	}
 	for (const decl of module.staticExports) {
@@ -180,9 +205,8 @@ function readImports(file) {
 			imports.push({
 				specifier,
 				line: lineOf(decl.start),
-				typeOnly: entries.every((e) => e.isType),
 				reexport: true,
-				names: entries.map((e) => e.importName.name ?? "*"),
+				...bindings(entries),
 			});
 		}
 	}
@@ -195,6 +219,7 @@ function readImports(file) {
 				line: lineOf(dyn.start),
 				typeOnly: false,
 				names: [],
+				valueNames: ["*"],
 			});
 		}
 	}
@@ -223,82 +248,125 @@ function importsFolder(fromFile, specifier, folders) {
 	return folders.some((f) => hasSegment(resolved, f));
 }
 
-/** True when the module itself exports the name. */
-function exportsName(file, name) {
-	const { module } = parseSync(file, readFileSync(file, "utf8"));
-	return module.staticExports
-		.flatMap((decl) => decl.entries)
-		.some(
-			(entry) =>
-				(entry.exportName.kind === "Default"
-					? "default"
-					: entry.exportName.name) === name,
-		);
+const moduleCache = new Map();
+
+function readModule(file) {
+	let module = moduleCache.get(file);
+	if (!module) {
+		module = parseSync(file, readFileSync(file, "utf8")).module;
+		moduleCache.set(file, module);
+	}
+	return module;
+}
+
+/** Where a local export (`export default x`) was imported from, if it was. */
+function localImport(module, localName) {
+	for (const decl of module.staticImports) {
+		for (const entry of decl.entries) {
+			if (entry.localName.value === localName) {
+				return {
+					moduleRequest: decl.moduleRequest,
+					importName: entry.importName,
+					isType: entry.isType,
+				};
+			}
+		}
+	}
+	return undefined;
 }
 
 /**
- * The files an imported name can come from, following barrel re-exports so
- * that a feature's `index.ts` cannot hide the folder a name lives in.
+ * The files an imported name can come from, following re-exports so that no
+ * intermediate file can hide the folder a name lives in. With `valuesOnly`,
+ * type-only re-exports are not followed.
  */
-function originFiles(file, name, seen = new Set()) {
+function originFiles(file, name, valuesOnly, seen = new Set()) {
 	const key = `${file}:${name}`;
 	if (seen.has(key)) {
 		return [];
 	}
 	seen.add(key);
-	const isBarrel = /(^|\/)index\.tsx?$/.test(toPosix(file));
-	if (!isBarrel) {
-		return name === "*" || exportsName(file, name) ? [file] : [];
-	}
-	const { module } = parseSync(file, readFileSync(file, "utf8"));
-	const origins = exportsName(file, name) || name === "*" ? [file] : [];
-	for (const entry of module.staticExports.flatMap((decl) => decl.entries)) {
-		if (!entry.moduleRequest) {
-			continue;
-		}
-		// `export * from` has no export name and may supply any name.
-		const exported = entry.exportName.name ?? undefined;
-		if (exported !== undefined && name !== "*" && exported !== name) {
-			continue;
-		}
-		// `export * from` never re-exports a default.
+	const module = readModule(file);
+	const entries = module.staticExports.flatMap((decl) => decl.entries);
+	const exportedAs = (entry) =>
+		entry.exportName.kind === "Default" ? "default" : entry.exportName.name;
+	const declares = entries.some((entry) => exportedAs(entry) === name);
+	const origins = declares || name === "*" ? [file] : [];
+	for (const entry of entries) {
+		// `export * from` has no export name and may supply any name but default.
+		const exported = exportedAs(entry) ?? undefined;
 		if (exported === undefined && name === "default") {
 			continue;
 		}
-		const target = rawTarget(file, entry.moduleRequest.value);
+		if (exported !== undefined && name !== "*" && exported !== name) {
+			continue;
+		}
+		const source = entry.moduleRequest
+			? entry
+			: localImport(module, entry.localName.name);
+		if (!source || (valuesOnly && (entry.isType || source.isType))) {
+			continue;
+		}
+		const target = rawTarget(file, source.moduleRequest.value);
 		const next = target && resolveSourceFile(target);
 		if (next) {
-			const imported =
-				exported === undefined ? name : (entry.importName.name ?? "*");
-			origins.push(...originFiles(next, imported, seen));
+			const { kind, name: sourceName } = source.importName;
+			let imported = sourceName ?? "*";
+			if (exported === undefined) {
+				imported = name;
+			} else if (kind === "Default") {
+				imported = "default";
+			}
+			origins.push(...originFiles(next, imported, valuesOnly, seen));
 		}
 	}
 	return origins;
 }
 
-/** The files an import's names can come from, barrels followed. */
-function importOrigins(fromFile, imp) {
+/** The files the given names of an import can come from. */
+function importOrigins(fromFile, imp, names = imp.names, valuesOnly = false) {
 	const target = rawTarget(fromFile, imp.specifier);
 	const resolved = target && resolveSourceFile(target);
 	if (!resolved) {
 		return [];
 	}
-	const names = imp.names.length > 0 ? imp.names : ["*"];
-	return names.flatMap((name) => originFiles(resolved, name));
+	return names.flatMap((name) => originFiles(resolved, name, valuesOnly));
+}
+
+/**
+ * True when something used at runtime comes from a port folder, whether the
+ * folder is named in the specifier or hidden behind a re-export.
+ */
+function importsPortValue(fromFile, imp) {
+	const folders = ["services", "repositories"];
+	if (imp.typeOnly) {
+		return false;
+	}
+	return (
+		importsFolder(fromFile, imp.specifier, folders) ||
+		importOrigins(fromFile, imp, imp.valueNames, true).some((origin) =>
+			folders.some((folder) => hasSegment(origin, folder)),
+		)
+	);
 }
 
 /** True when any imported name is defined under one of the folders. */
 function importsFromFolder(fromFile, imp, folders) {
 	return (
 		importsFolder(fromFile, imp.specifier, folders) ||
-		importOrigins(fromFile, imp).some((origin) =>
+		importOrigins(
+			fromFile,
+			imp,
+			imp.names.length > 0 ? imp.names : ["*"],
+		).some((origin) =>
 			folders.some((folder) => hasSegment(origin, folder)),
 		)
 	);
 }
 
 function importsFrontendApplication(fromFile, imp) {
-	return importOrigins(fromFile, imp).some(
+	const names = imp.names.length > 0 ? imp.names : ["*"];
+	return importOrigins(fromFile, imp, names).some(
 		(origin) =>
 			toPosix(relative(ROOT, origin)).startsWith("packages/frontend/") &&
 			hasSegment(origin, "application"),
@@ -309,41 +377,171 @@ function propertyName(member) {
 	return member.computed ? member.property.value : member.property.name;
 }
 
-/** Every piece of asynchronous syntax in a file, as `{ line, kind }`. */
-function findAsyncSyntax(file) {
+/** The method name when a call is `.then()` and friends, else undefined. */
+function promiseMethodOf(call) {
+	let callee = call.callee;
+	while (
+		callee.type === "ChainExpression" ||
+		callee.type === "ParenthesizedExpression" ||
+		callee.type === "TSNonNullExpression"
+	) {
+		callee = callee.expression;
+	}
+	if (callee.type !== "MemberExpression") {
+		return undefined;
+	}
+	const name = propertyName(callee);
+	return PROMISE_METHODS.has(name) ? name : undefined;
+}
+
+/** Names bound by a declaration or parameter pattern. */
+function patternNames(pattern) {
+	switch (pattern?.type) {
+		case "Identifier":
+			return [pattern.name];
+		case "ObjectPattern":
+			return pattern.properties.flatMap((p) =>
+				patternNames(p.type === "RestElement" ? p.argument : p.value),
+			);
+		case "ArrayPattern":
+			return pattern.elements.flatMap(patternNames);
+		case "AssignmentPattern":
+			return patternNames(pattern.left);
+		case "RestElement":
+			return patternNames(pattern.argument);
+		case "TSParameterProperty":
+			return patternNames(pattern.parameter);
+		default:
+			return [];
+	}
+}
+
+function statementNames(statement) {
+	switch (statement?.type) {
+		case "VariableDeclaration":
+			return statement.declarations.flatMap((d) => patternNames(d.id));
+		case "FunctionDeclaration":
+		case "ClassDeclaration":
+		case "TSEnumDeclaration":
+			return patternNames(statement.id);
+		case "ImportDeclaration":
+			return statement.specifiers.map((s) => s.local.name);
+		case "ExportNamedDeclaration":
+		case "ExportDefaultDeclaration":
+			return statementNames(statement.declaration);
+		default:
+			return [];
+	}
+}
+
+/** Names a node brings into scope for its own subtree. */
+function scopeNames(node) {
+	switch (node.type) {
+		case "Program":
+		case "BlockStatement":
+		case "StaticBlock":
+			return node.body.flatMap(statementNames);
+		case "SwitchStatement":
+			return node.cases.flatMap((c) => c.consequent.flatMap(statementNames));
+		case "FunctionDeclaration":
+		case "FunctionExpression":
+		case "ArrowFunctionExpression":
+			return [node.id, ...node.params].flatMap(patternNames);
+		case "CatchClause":
+			return patternNames(node.param);
+		case "ForStatement":
+			return statementNames(node.init);
+		case "ForInStatement":
+		case "ForOfStatement":
+			return statementNames(node.left);
+		default:
+			return [];
+	}
+}
+
+/** True when the identifier under `key` of `parent` names a member, not a value. */
+function isMemberName(parent, key) {
+	if (parent.type === "MemberExpression") {
+		return key === "property" && !parent.computed;
+	}
+	if (
+		parent.type === "ImportSpecifier" ||
+		parent.type === "ExportSpecifier"
+	) {
+		return key !== "local";
+	}
+	return key === "key" && !parent.computed;
+}
+
+const TYPE_ONLY_NODES = new Set([
+	"TSTypeAnnotation",
+	"TSTypeAliasDeclaration",
+	"TSInterfaceDeclaration",
+	"TSTypeParameterDeclaration",
+	"TSTypeParameterInstantiation",
+]);
+
+/**
+ * Asynchronous syntax and uses of I/O globals in a file, as `{ line, kind }`.
+ * `var` hoisting out of a block is not modelled.
+ */
+function findImpurities(file) {
 	const text = readFileSync(file, "utf8");
 	const { program } = parseSync(file, text);
 	const lineOf = createLineOf(text);
 	const found = [];
-	const visit = (node) => {
+	const add = (node, kind) =>
+		found.push({ line: lineOf(node.start), kind: `no ${kind}` });
+
+	const visit = (node, scope, inType, parent, key) => {
 		if (Array.isArray(node)) {
-			node.forEach(visit);
+			for (const child of node) {
+				visit(child, scope, inType, parent, key);
+			}
 			return;
 		}
 		if (typeof node?.type !== "string") {
 			return;
 		}
+		const names = scopeNames(node);
+		const inner = names.length > 0 ? new Set([...scope, ...names]) : scope;
+		const typed = inType || TYPE_ONLY_NODES.has(node.type);
+
 		if (node.async === true) {
-			found.push({ line: lineOf(node.start), kind: "async function" });
+			add(node, "async function");
 		} else if (
 			node.type === "AwaitExpression" ||
 			(node.type === "ForOfStatement" && node.await === true)
 		) {
-			found.push({ line: lineOf(node.start), kind: "await" });
-		} else if (node.type === "Identifier" && node.name === "Promise") {
-			found.push({ line: lineOf(node.start), kind: "reference to Promise" });
+			add(node, "await");
+		} else if (node.type === "CallExpression") {
+			const method = promiseMethodOf(node);
+			if (method) {
+				add(node, `.${method}()`);
+			}
 		} else if (
 			node.type === "MemberExpression" &&
-			PROMISE_METHODS.has(propertyName(node))
+			node.object.name === "globalThis" &&
+			IO_GLOBALS.has(propertyName(node))
 		) {
-			found.push({
-				line: lineOf(node.property.start),
-				kind: `.${propertyName(node)}()`,
-			});
+			add(node, `use of the ${propertyName(node)} global`);
+		} else if (node.type === "Identifier" && node.name === "Promise") {
+			add(node, "reference to Promise");
+		} else if (
+			node.type === "Identifier" &&
+			IO_GLOBALS.has(node.name) &&
+			!typed &&
+			!scope.has(node.name) &&
+			!isMemberName(parent, key)
+		) {
+			add(node, `use of the ${node.name} global`);
 		}
-		Object.values(node).forEach(visit);
+
+		for (const [childKey, child] of Object.entries(node)) {
+			visit(child, inner, typed, node, childKey);
+		}
 	};
-	visit(program);
+	visit(program, new Set(), false);
 	return found;
 }
 
@@ -368,8 +566,8 @@ for (const file of files) {
 		inApplication && file.startsWith("packages/frontend/");
 
 	if (inFunctions) {
-		for (const { line, kind } of findAsyncSyntax(abs)) {
-			report(file, line, `functions/ must be pure: no ${kind}`);
+		for (const { line, kind } of findImpurities(abs)) {
+			report(file, line, `functions/ must be pure: ${kind}`);
 		}
 	}
 
@@ -399,6 +597,22 @@ for (const file of files) {
 			);
 		}
 
+		const computesOnly =
+			imp.names.length > 0 &&
+			imp.names.every((name) => PURE_BUILTIN_EXPORTS[lib]?.has(name));
+		if (
+			inFunctions &&
+			!computesOnly &&
+			(imp.specifier.startsWith("node:") ||
+				FUNCTIONS_FORBIDDEN_PACKAGES.has(lib))
+		) {
+			report(
+				file,
+				imp.line,
+				`functions/ must be pure: do not import "${imp.specifier}"`,
+			);
+		}
+
 		if (
 			inFrontendApplication &&
 			importsFromFolder(abs, imp, FRONTEND_APPLICATION_FORBIDDEN_FOLDERS)
@@ -425,10 +639,8 @@ for (const file of files) {
 			);
 		}
 
-		const isPortFolder = importsFolder(abs, imp.specifier, [
-			"services",
-			"repositories",
-		]);
+		const isPortValue =
+			(inApplication || inTransports) && importsPortValue(abs, imp);
 
 		if (inApplication) {
 			if (lib === "@bufbuild/protobuf") {
@@ -442,14 +654,14 @@ for (const file of files) {
 					}
 				}
 			}
-			if (importsFolder(abs, imp.specifier, ["transports"])) {
+			if (importsFromFolder(abs, imp, ["transports"])) {
 				report(
 					file,
 					imp.line,
 					`use cases must not import from transports: "${imp.specifier}"`,
 				);
 			}
-			if (isPortFolder && !imp.typeOnly) {
+			if (isPortValue) {
 				report(
 					file,
 					imp.line,
@@ -458,7 +670,7 @@ for (const file of files) {
 			}
 		}
 
-		if (inTransports && isPortFolder && !imp.typeOnly) {
+		if (inTransports && isPortValue) {
 			report(
 				file,
 				imp.line,

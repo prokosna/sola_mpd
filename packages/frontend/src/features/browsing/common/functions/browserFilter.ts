@@ -233,6 +233,13 @@ export function buildNarrowingConditions(
 		);
 }
 
+export function sortBrowserFilterValues(
+	values: string[],
+	collator: Intl.Collator,
+): string[] {
+	return [...values].sort((a, b) => collator.compare(a, b));
+}
+
 export function hasBrowserFilterSelection(
 	filters: BrowserFilterView[] | undefined,
 ): boolean {

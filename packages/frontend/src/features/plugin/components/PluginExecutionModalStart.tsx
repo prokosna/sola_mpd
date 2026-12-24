@@ -9,12 +9,7 @@ import {
 } from "@mantine/core";
 import type { Plugin } from "@sola_mpd/shared/src/models/plugin/plugin_pb.js";
 import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
-import { useAtomValue, useSetAtom } from "jotai";
-import { useCallback, useState } from "react";
-import { closePluginExecutionModalActionAtom } from "../states/actions/closePluginExecutionModalActionAtom";
-import { executePluginActionAtom } from "../states/actions/executePluginActionAtom";
-import { showPluginExecutionProgressActionAtom } from "../states/actions/showPluginExecutionProgressActionAtom";
-import { isPreviousPluginStillRunningAtom } from "../states/atoms/pluginExecutionAtom";
+import { usePluginExecutionModalStartProps } from "../hooks/usePluginExecutionModalStartProps";
 
 type PluginExecutionModalStartProps = {
 	plugin: Plugin;
@@ -26,31 +21,13 @@ export function PluginExecutionModalStart(
 ) {
 	const { plugin, songs } = props;
 
-	const isPreviousPluginStillRunning = useAtomValue(
-		isPreviousPluginStillRunningAtom,
-	);
-	const executePlugin = useSetAtom(executePluginActionAtom);
-	const closePluginExecutionModal = useSetAtom(
-		closePluginExecutionModalActionAtom,
-	);
-	const showPluginExecutionProgress = useSetAtom(
-		showPluginExecutionProgressActionAtom,
-	);
-
-	const [parameterValues, setParameterValues] = useState<Map<string, string>>(
-		new Map(),
-	);
-
-	const onExecuted = useCallback(() => {
-		executePlugin({ plugin, songs, parameters: parameterValues });
-		showPluginExecutionProgress();
-	}, [
-		executePlugin,
+	const {
+		isPreviousPluginStillRunning,
 		parameterValues,
-		plugin,
-		songs,
-		showPluginExecutionProgress,
-	]);
+		onParameterChanged,
+		onExecuted,
+		onCanceled,
+	} = usePluginExecutionModalStartProps(plugin, songs);
 
 	if (plugin.info === undefined) {
 		return <Text>Invalid plugin: No information</Text>;
@@ -71,11 +48,7 @@ export function PluginExecutionModalStart(
 								key={key}
 								label={key}
 								value={parameterValues.get(key) || ""}
-								onChange={(e) => {
-									const newValues = new Map(parameterValues);
-									newValues.set(key, e.target.value);
-									setParameterValues(newValues);
-								}}
+								onChange={(e) => onParameterChanged(key, e.target.value)}
 							/>
 						))}
 					</>
@@ -85,7 +58,7 @@ export function PluginExecutionModalStart(
 					<Button onClick={onExecuted} loading={isPreviousPluginStillRunning}>
 						Execute
 					</Button>
-					<Button color="gray" onClick={() => closePluginExecutionModal()}>
+					<Button color="gray" onClick={onCanceled}>
 						Cancel
 					</Button>
 				</Group>

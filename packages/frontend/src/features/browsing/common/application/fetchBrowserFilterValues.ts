@@ -6,7 +6,10 @@ import {
 import type { MpdProfile } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import type { Song_MetadataTag } from "@sola_mpd/shared/src/models/song_pb.js";
 import type { MpdClient } from "../../../mpd";
-import { buildNarrowingConditions } from "../functions/browserFilter";
+import {
+	buildNarrowingConditions,
+	sortBrowserFilterValues,
+} from "../functions/browserFilter";
 import type { BrowserSelection } from "../types/browserSelection";
 
 /**
@@ -43,9 +46,10 @@ export async function fetchBrowserFilterValues(
 						`Invalid MPD response: ${toJsonString(MpdResponseSchema, res)}`,
 					);
 				}
-				const values = res.command.value.values;
-				const sortedValues = values.sort((a, b) => collator.compare(a, b));
-				return [tag, sortedValues];
+				return [
+					tag,
+					sortBrowserFilterValues(res.command.value.values, collator),
+				];
 			}),
 		);
 

@@ -19,6 +19,7 @@ import {
 	removeBrowserSelectionValue,
 	resetAllBrowserFilters,
 	selectBrowserFilterValues,
+	sortBrowserFilterValues,
 } from "./browserFilter";
 
 function createFilter(
@@ -420,5 +421,16 @@ describe("buildNarrowingConditions", () => {
 		expect(
 			buildNarrowingConditions(selection, Song_MetadataTag.ARTIST),
 		).toEqual([]);
+	});
+});
+
+describe("sortBrowserFilterValues", () => {
+	it("orders by the collator without changing the input", () => {
+		const values = ["b", "C", "a"];
+
+		const sorted = sortBrowserFilterValues(values, new Intl.Collator("en"));
+
+		expect(sorted).toEqual(["a", "b", "C"]);
+		expect(values).toEqual(["b", "C", "a"]);
 	});
 });

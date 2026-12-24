@@ -134,8 +134,10 @@ on non-test source:
   `better-sqlite3` or `@modelcontextprotocol/*`.
 - Pure code (`functions/`) declares no `async` function, uses no `await`, does not reference
   `Promise` or call `.then`, `.catch` or `.finally`, and imports nothing from `services/`,
-  `repositories/`, `states/`, `application/`, `transports/`, `lib/messaging` or `lib/mantine`,
-  directly or through a barrel.
+  `repositories/`, `states/`, `application/`, `transports/`, `lib/messaging`, `lib/mantine` or
+  `lib/ipc`, directly or through a re-export. Nor does it import `@mantine/notifications`,
+  `jotai` or Node built-ins (`createHash` excepted), or use `fetch`, `localStorage`, `sessionStorage`, `navigator`,
+  `XMLHttpRequest`, `WebSocket`, `document` or `window`.
 - Frontend use cases (`application/`) do not import from `components/`, `hooks/` or `states/`,
   and are imported only by `states/` and `application/`.
 
