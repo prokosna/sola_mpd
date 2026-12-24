@@ -23,17 +23,23 @@ import {
 	convertConditionToString,
 	convertSongMetadataTagToMpdSortTag,
 	convertSongMetadataTagToMpdTag,
-	escapeConditionArg,
+	escapeFilterValue,
 	escapeRegexString,
 } from "./mpdConverters.js";
 
 describe("mpdConverters", () => {
-	it("escapeConditionArg should correctly escape special characters", () => {
-		expect(escapeConditionArg('test"value')).toBe('test\\\\"value');
-		expect(escapeConditionArg("test'value")).toBe("test\\'value");
-		expect(escapeConditionArg("AC\\DC")).toBe("AC\\\\\\\\DC");
-		expect(escapeConditionArg("trailing\\")).toBe("trailing\\\\\\\\");
-		expect(escapeConditionArg(undefined)).toBe("");
+	it.each([
+		["a backslash", "AC\\DC", "AC\\\\DC"],
+		["a double quote", 'say "hi"', 'say \\"hi\\"'],
+		["a single quote", "it's", "it\\'s"],
+		["a trailing backslash", "trailing\\", "trailing\\\\"],
+		["a mix", `a\\"b'c\\`, `a\\\\\\"b\\'c\\\\`],
+	])("escapeFilterValue should escape %s once", (_, value, expected) => {
+		expect(escapeFilterValue(value)).toBe(expected);
+	});
+
+	it("escapeFilterValue should turn undefined into an empty string", () => {
+		expect(escapeFilterValue(undefined)).toBe("");
 	});
 
 	it("escapeRegexString should correctly escape regex characters", () => {
@@ -51,7 +57,7 @@ describe("mpdConverters", () => {
 			}),
 		});
 		expect(convertConditionToString(regexCondition)).toBe(
-			'album =~ "^(Album \\\\\\\\[Disc 1\\\\\\\\]|AC\\\\\\\\\\\\\\\\DC)$"',
+			String.raw`album =~ "^(Album \\[Disc 1\\]|AC\\\\DC)$"`,
 		);
 	});
 

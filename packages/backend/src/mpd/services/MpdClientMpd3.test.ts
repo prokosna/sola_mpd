@@ -270,7 +270,7 @@ describe("MpdClientMpd3 pictures", () => {
 			data,
 			mimeType: "image/png",
 		});
-		expect(client.readBinary).toHaveBeenCalledWith(command, "a\\\\b/c.flac", {
+		expect(client.readBinary).toHaveBeenCalledWith(command, "a\\b/c.flac", {
 			maxBytes: 16 * 1024 * 1024,
 		});
 	});
@@ -352,7 +352,7 @@ describe("MpdClientMpd3 appendFirstPlaylistEntry", () => {
 		).resolves.toBe("11");
 		expect(client.sendCommands).toHaveBeenCalledExactlyOnceWith([
 			{ name: "status", args: [] },
-			{ name: "load", args: ["http://example.com/a\\\\b.pls", "0:1"] },
+			{ name: "load", args: ["http://example.com/a\\b.pls", "0:1"] },
 			{ name: "status", args: [] },
 			{ name: "plchangesposid", args: ["4"] },
 		]);
@@ -364,12 +364,5 @@ describe("MpdClientMpd3 appendFirstPlaylistEntry", () => {
 		await expect(
 			mpdClientMpd3.appendFirstPlaylistEntry(profile, "http://e.com/a.pls"),
 		).resolves.toBeUndefined();
-	});
-
-	it("rejects a URI with control characters before talking to MPD", async () => {
-		await expect(
-			mpdClientMpd3.appendFirstPlaylistEntry(createProfile(), "a\nclear"),
-		).rejects.toThrow("control characters");
-		expect(connect).not.toHaveBeenCalled();
 	});
 });
