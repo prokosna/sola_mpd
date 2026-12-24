@@ -13,8 +13,9 @@ export const file_workspace_settings: GenFile = /*@__PURE__*/
   fileDesc("Chh3b3Jrc3BhY2Vfc2V0dGluZ3MucHJvdG8iUQoRV29ya3NwYWNlU2V0dGluZ3MSFgoOc2NoZW1hX3ZlcnNpb24YASABKA0SJAoJY292ZXJfYXJ0GAIgASgLMhEuQ292ZXJBcnRTZXR0aW5ncyIvChBDb3ZlckFydFNldHRpbmdzEhsKE3dlYl9zb3VyY2VzX2VuYWJsZWQYASABKAgi7AEKGFdvcmtzcGFjZVNldHRpbmdzUmVxdWVzdBIsCgNnZXQYASABKAsyHS5Xb3Jrc3BhY2VTZXR0aW5nc1JlcXVlc3QuR2V0SAASRAoQdXBkYXRlX2NvdmVyX2FydBgCIAEoCzIoLldvcmtzcGFjZVNldHRpbmdzUmVxdWVzdC5VcGRhdGVDb3ZlckFydEgAGgUKA0dldBpKCg5VcGRhdGVDb3ZlckFydBIgChN3ZWJfc291cmNlc19lbmFibGVkGAEgASgISACIAQFCFgoUX3dlYl9zb3VyY2VzX2VuYWJsZWRCCQoHY29tbWFuZCIpChZXb3Jrc3BhY2VTZXR0aW5nc0Vycm9yEg8KB21lc3NhZ2UYASABKAkidwoZV29ya3NwYWNlU2V0dGluZ3NSZXNwb25zZRImCghzZXR0aW5ncxgBIAEoCzISLldvcmtzcGFjZVNldHRpbmdzSAASKAoFZXJyb3IYAiABKAsyFy5Xb3Jrc3BhY2VTZXR0aW5nc0Vycm9ySABCCAoGcmVzdWx0YgZwcm90bzM");
 
 /**
- * Persisted. Lightweight settings shared by every device: flags, choices, thresholds.
- * Never collections (they get their own document) and never secrets (server env vars).
+ * Persisted. Lightweight settings shared by every device: flags, choices,
+ * thresholds. Never collections (they get their own document) and never secrets
+ * (server env vars).
  *
  * @generated from message WorkspaceSettings
  */
