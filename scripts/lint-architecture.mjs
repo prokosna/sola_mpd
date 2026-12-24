@@ -1,7 +1,6 @@
-// Enforces the import rules in docs/architecture.md and
-// docs/adr/0001-inbound-messaging-and-composition-root.md. Biome cannot
-// express path-dependent import rules, so this reads the import lists
-// oxc-parser extracts.
+// Enforces the import rules in docs/architecture.md. Biome cannot express
+// path-dependent import rules, so this reads the import lists oxc-parser
+// extracts.
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { parseSync } from "oxc-parser";

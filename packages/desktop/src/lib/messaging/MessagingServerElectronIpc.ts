@@ -90,6 +90,8 @@ export class MessagingServerElectronIpc implements MessagingServer {
 
 	private attachListeners(state: DocumentState): void {
 		const { webContents } = state;
+		// A peer is one renderer document: a reload keeps the webContents id and
+		// emits no "destroyed", so a main-frame navigation must end the peer.
 		webContents.on("did-start-navigation", (details) => {
 			if (details.isMainFrame && !details.isSameDocument) {
 				this.endPeer(state);
