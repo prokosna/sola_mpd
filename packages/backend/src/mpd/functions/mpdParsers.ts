@@ -569,23 +569,30 @@ function readResponseValues(section: string, key: string): string[] {
 
 /**
  * Reads the response to the command list `status`, `load <uri> 0:1`, `status`,
- * `plchangesposid <version>`. Undefined when the queue did not grow by one.
+ * `plchangesposid <version>`. Undefined when the queue length is unchanged.
  */
 export function parseAppendedEntryId(response: string): string | undefined {
+	const unexpected = () =>
+		new Error(`Unexpected playlist load response: ${response}`);
 	const [before, , after, changes] = response.split(/^list_OK$/m);
 	const [oldLength] = readResponseValues(before, "playlistlength");
 	const [newLength] = readResponseValues(after ?? "", "playlistlength");
-	if (oldLength === undefined || newLength === undefined) {
-		throw new Error(`Invalid playlist load response: ${response}`);
+	const isLength = (value: string | undefined) => /^\d+$/.test(value ?? "");
+	if (!isLength(oldLength) || !isLength(newLength)) {
+		throw unexpected();
 	}
-	if (Number(newLength) !== Number(oldLength) + 1) {
+	const appended = Number(newLength) - Number(oldLength);
+	if (appended === 0) {
 		return undefined;
+	}
+	if (appended !== 1) {
+		throw unexpected();
 	}
 	// The appended entry sits at the old length; `cpos` and `Id` lines pair up.
 	const index = readResponseValues(changes ?? "", "cpos").indexOf(oldLength);
 	const id = readResponseValues(changes ?? "", "Id")[index];
 	if (id === undefined) {
-		throw new Error(`Invalid playlist load response: ${response}`);
+		throw unexpected();
 	}
 	return id;
 }

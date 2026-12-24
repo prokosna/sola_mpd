@@ -12,10 +12,7 @@ export type MpdSubscriptionHandler = (name?: string) => void;
 export interface MpdClient {
 	execute: (request: MpdRequest) => Promise<MpdResponse>;
 	executeBulk: (requests: MpdRequest[]) => Promise<void>;
-	/**
-	 * Appends only the first entry of the playlist at `uri` to the queue.
-	 * Resolves to its song id, or undefined when nothing was appended.
-	 */
+	/** Resolves to the appended song id, or undefined when the playlist yielded no entry. */
 	appendFirstPlaylistEntry: (
 		profile: MpdProfile,
 		uri: string,

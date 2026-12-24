@@ -8,7 +8,6 @@ import { RadioStationsSchema } from "@sola_mpd/shared/src/models/radio_station_p
 import { describe, expect, it, vi } from "vitest";
 import type { MpdClient } from "../../mpd/services/MpdClient.js";
 import { enqueueRadioStationUseCase } from "./enqueueRadioStationUseCase.js";
-import { playRadioStationUseCase } from "./playRadioStationUseCase.js";
 
 const stations = create(RadioStationsSchema, {
 	stations: [
@@ -44,61 +43,6 @@ const setup = () => {
 	return { input, sent, appendFirstPlaylistEntry };
 };
 
-const playId = (id: string) => ({
-	case: "play",
-	value: { target: { case: "id", value: id } },
-});
-
-describe("playRadioStationUseCase", () => {
-	it("adds a plain stream and plays its id", async () => {
-		const { input, sent, appendFirstPlaylistEntry } = setup();
-
-		const { station } = await playRadioStationUseCase(input("stream"));
-
-		expect(station).toBe(stations.stations[0]);
-		expect(sent()).toMatchObject([
-			{ case: "addid", value: { uri: "http://example.com/live" } },
-			playId("7"),
-		]);
-		expect(appendFirstPlaylistEntry).not.toHaveBeenCalled();
-	});
-
-	it("appends one playlist entry and plays its id", async () => {
-		const { input, sent, appendFirstPlaylistEntry } = setup();
-
-		await playRadioStationUseCase(input("playlist"));
-
-		expect(appendFirstPlaylistEntry).toHaveBeenCalledExactlyOnceWith(
-			profiles.profiles[0],
-			"http://example.com/a.pls",
-		);
-		expect(sent()).toMatchObject([playId("9")]);
-	});
-
-	it.each([
-		["an unknown station", "x", "p", "Radio station not found: x"],
-		["an unknown profile", "stream", "x", "Unknown MPD profile: x"],
-	])("rejects %s without touching MPD", async (_, id, profile, message) => {
-		const { input, sent, appendFirstPlaylistEntry } = setup();
-
-		await expect(playRadioStationUseCase(input(id, profile))).rejects.toThrow(
-			message,
-		);
-		expect(sent()).toEqual([]);
-		expect(appendFirstPlaylistEntry).not.toHaveBeenCalled();
-	});
-
-	it("rejects an empty playlist without playing", async () => {
-		const { input, sent, appendFirstPlaylistEntry } = setup();
-		appendFirstPlaylistEntry.mockResolvedValue(undefined);
-
-		await expect(playRadioStationUseCase(input("playlist"))).rejects.toThrow(
-			"The playlist has no playable entry",
-		);
-		expect(sent()).toEqual([]);
-	});
-});
-
 describe("enqueueRadioStationUseCase", () => {
 	it.each([
 		["stream", "7"],
@@ -110,5 +54,28 @@ describe("enqueueRadioStationUseCase", () => {
 			songId,
 		});
 		expect(sent().map((command) => command.case)).not.toContain("play");
+	});
+
+	it.each([
+		["an unknown station", "x", "p", "Radio station not found: x"],
+		["an unknown profile", "stream", "x", "Unknown MPD profile: x"],
+	])("rejects %s without touching MPD", async (_, id, profile, message) => {
+		const { input, sent, appendFirstPlaylistEntry } = setup();
+
+		await expect(
+			enqueueRadioStationUseCase(input(id, profile)),
+		).rejects.toThrow(message);
+		expect(sent()).toEqual([]);
+		expect(appendFirstPlaylistEntry).not.toHaveBeenCalled();
+	});
+
+	it("rejects an empty playlist", async () => {
+		const { input, sent, appendFirstPlaylistEntry } = setup();
+		appendFirstPlaylistEntry.mockResolvedValue(undefined);
+
+		await expect(enqueueRadioStationUseCase(input("playlist"))).rejects.toThrow(
+			"The playlist has no playable entry",
+		);
+		expect(sent()).toEqual([]);
 	});
 });

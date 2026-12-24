@@ -7,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { showNotification } from "../../../../lib/mantine/showNotification";
 import type { RadioStationService } from "../../services/RadioStationService";
 import { radioStationServiceAtom } from "../atoms/radioStationServiceAtom";
-import { addRadioStationToQueueActionAtom } from "./addRadioStationToQueueActionAtom";
 import { playRadioStationActionAtom } from "./playRadioStationActionAtom";
 
 vi.mock("../../../../lib/mantine/showNotification", () => ({
@@ -34,10 +33,7 @@ const setup = (service: Partial<RadioStationService>) => {
 	return store;
 };
 
-describe.each([
-	["play", playRadioStationActionAtom],
-	["enqueue", addRadioStationToQueueActionAtom],
-] as const)("%s radio station action", (operation, actionAtom) => {
+describe("playRadioStationActionAtom", () => {
 	beforeEach(() => {
 		vi.mocked(showNotification).mockClear();
 		vi.spyOn(console, "error").mockImplementation(() => {});
@@ -52,7 +48,7 @@ describe.each([
 	it("asks the backend with the current profile's name", async () => {
 		const call = vi.fn(async () => station);
 
-		await setup({ [operation]: call }).set(actionAtom, station);
+		await setup({ play: call }).set(playRadioStationActionAtom, station);
 
 		expect(call).toHaveBeenCalledExactlyOnceWith("a", "p");
 	});
@@ -62,7 +58,7 @@ describe.each([
 			throw new Error("The playlist has no playable entry");
 		});
 
-		await setup({ [operation]: call }).set(actionAtom, station);
+		await setup({ play: call }).set(playRadioStationActionAtom, station);
 
 		expectError("The playlist has no playable entry");
 	});
@@ -71,7 +67,7 @@ describe.each([
 		profileState.name = undefined;
 		const call = vi.fn(async () => station);
 
-		await setup({ [operation]: call }).set(actionAtom, station);
+		await setup({ play: call }).set(playRadioStationActionAtom, station);
 
 		expect(call).not.toHaveBeenCalled();
 		expectError("No MPD profile is selected.");

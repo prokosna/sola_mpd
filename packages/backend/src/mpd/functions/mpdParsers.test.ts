@@ -491,7 +491,7 @@ describe("parseQueueVersion", () => {
 });
 
 describe("parseAppendedEntryId", () => {
-	const response = (after: number, changes: string[]) =>
+	const response = (after: number | string, changes: string[]) =>
 		[
 			"playlist: 2",
 			"playlistlength: 1",
@@ -512,15 +512,21 @@ describe("parseAppendedEntryId", () => {
 		expect(parseAppendedEntryId(response(2, changes))).toBe("8");
 	});
 
-	it.each([1, 3])("returns undefined when the length becomes %i", (after) => {
-		expect(parseAppendedEntryId(response(after, []))).toBeUndefined();
+	it("returns undefined when the length is unchanged", () => {
+		expect(parseAppendedEntryId(response(1, []))).toBeUndefined();
+	});
+
+	it.each([0, 3, "x", ""])("throws when the length becomes %j", (after) => {
+		expect(() => parseAppendedEntryId(response(after, []))).toThrow(
+			"Unexpected playlist load response",
+		);
 	});
 
 	it("throws when the appended position is not reported", () => {
-		expect(() => parseAppendedEntryId(response(2, []))).toThrow("Invalid");
+		expect(() => parseAppendedEntryId(response(2, []))).toThrow("Unexpected");
 	});
 
 	it("throws on a response without the queue lengths", () => {
-		expect(() => parseAppendedEntryId("OK")).toThrow("Invalid");
+		expect(() => parseAppendedEntryId("OK")).toThrow("Unexpected");
 	});
 });

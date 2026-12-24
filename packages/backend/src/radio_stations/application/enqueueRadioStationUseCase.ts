@@ -1,10 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { isPlaylistUrl } from "@sola_mpd/shared/src/functions/radioStation.js";
 import { MpdRequestSchema } from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
-import type {
-	MpdProfile,
-	MpdProfileState,
-} from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
+import type { MpdProfileState } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import type {
 	RadioStation,
 	RadioStations,
@@ -25,7 +22,7 @@ export type RadioStationPlaybackInput = {
 /** Appends the station to the queue as exactly one entry. */
 export async function enqueueRadioStationUseCase(
 	input: RadioStationPlaybackInput,
-): Promise<{ station: RadioStation; profile: MpdProfile; songId: string }> {
+): Promise<{ station: RadioStation; songId: string }> {
 	const { stationId, profileName, mpdClient } = input;
 	const station = findRadioStation(
 		input.radioStationRepository.get(),
@@ -50,7 +47,7 @@ export async function enqueueRadioStationUseCase(
 		if (songId === undefined) {
 			throw new Error("The playlist has no playable entry");
 		}
-		return { station, profile, songId };
+		return { station, songId };
 	}
 
 	const response = await mpdClient.execute(
@@ -62,5 +59,5 @@ export async function enqueueRadioStationUseCase(
 	if (response.command.case !== "addid") {
 		throw new Error(`Unexpected addid response: ${response.command.case}`);
 	}
-	return { station, profile, songId: response.command.value.id };
+	return { station, songId: response.command.value.id };
 }

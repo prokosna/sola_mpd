@@ -36,6 +36,9 @@ describe("registerRadioStationHandlers", () => {
 			command: { case: "addid", value: { id: "7" } },
 		}),
 	);
+	const appendFirstPlaylistEntry = vi.fn<MpdClient["appendFirstPlaylistEntry"]>(
+		async () => "9",
+	);
 	let fake: ReturnType<typeof createFakeMessagingServer>;
 
 	const send = async (command: Command) => {
@@ -75,7 +78,7 @@ describe("registerRadioStationHandlers", () => {
 			},
 			mpdClient: {
 				execute,
-				appendFirstPlaylistEntry: vi.fn(),
+				appendFirstPlaylistEntry,
 			} as unknown as MpdClient,
 		});
 		vi.spyOn(console, "error").mockImplementation(() => {});
@@ -160,6 +163,32 @@ describe("registerRadioStationHandlers", () => {
 
 		expect(result.case).toBe("error");
 		expect(execute).not.toHaveBeenCalled();
+		expect(fake.broadcast).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		["execute", "http://example.com/a", execute],
+		[
+			"appendFirstPlaylistEntry",
+			"http://example.com/a.pls",
+			appendFirstPlaylistEntry,
+		],
+	])("responds with MPD's error when %s rejects", async (_, url, operation) => {
+		value = create(RadioStationsSchema, {
+			stations: [{ id: "a", name: "A", url }],
+		});
+		operation.mockRejectedValueOnce(new Error("connection lost"));
+
+		const result = await send({
+			case: "play",
+			value: { id: "a", profileName: "p" },
+		});
+
+		expect(result).toMatchObject({
+			case: "error",
+			value: { message: "connection lost" },
+		});
+		expect(operation).toHaveBeenCalledOnce();
 		expect(fake.broadcast).not.toHaveBeenCalled();
 	});
 
