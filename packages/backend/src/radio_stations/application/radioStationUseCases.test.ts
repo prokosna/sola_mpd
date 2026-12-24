@@ -30,12 +30,14 @@ describe("radio station use cases", () => {
 		update,
 	};
 	const idGenerator = { generate: () => "new-id" };
+	const notifier = { changed: vi.fn() };
 
 	const storedIds = () => value.stations.map((station) => station.id);
 
 	beforeEach(() => {
 		value = stored;
 		update.mockClear();
+		notifier.changed.mockClear();
 	});
 
 	it("lists the stored stations", () => {
@@ -43,51 +45,71 @@ describe("radio station use cases", () => {
 	});
 
 	it("adds a station with a generated id", () => {
-		const change = addRadioStationUseCase(repository, idGenerator, input);
+		const change = addRadioStationUseCase(
+			repository,
+			notifier,
+			idGenerator,
+			input,
+		);
 
 		expect(change.ok).toBe(true);
 		expect(storedIds()).toEqual(["a", "b", "new-id"]);
+		expect(notifier.changed).toHaveBeenCalledOnce();
 	});
 
 	it("updates a station", () => {
-		updateRadioStationUseCase(repository, "a", input);
+		updateRadioStationUseCase(repository, notifier, "a", input);
 
 		expect(value.stations[0]).toMatchObject({ id: "a", ...input });
+		expect(notifier.changed).toHaveBeenCalledOnce();
 	});
 
 	it("removes a station", () => {
-		removeRadioStationUseCase(repository, "a");
+		removeRadioStationUseCase(repository, notifier, "a");
 
 		expect(storedIds()).toEqual(["b"]);
+		expect(notifier.changed).toHaveBeenCalledOnce();
 	});
 
 	it("moves a station", () => {
-		moveRadioStationUseCase(repository, "b", 0);
+		moveRadioStationUseCase(repository, notifier, "b", 0);
 
 		expect(storedIds()).toEqual(["b", "a"]);
+		expect(notifier.changed).toHaveBeenCalledOnce();
 	});
 
 	it.each([
 		[
 			"an invalid add",
 			() =>
-				addRadioStationUseCase(repository, idGenerator, {
+				addRadioStationUseCase(repository, notifier, idGenerator, {
 					name: "",
 					url: "x",
 				}),
 		],
 		[
 			"an invalid update",
-			() => updateRadioStationUseCase(repository, "a", { name: "", url: "x" }),
+			() =>
+				updateRadioStationUseCase(repository, notifier, "a", {
+					name: "",
+					url: "x",
+				}),
 		],
 		[
 			"an unknown update",
-			() => updateRadioStationUseCase(repository, "x", input),
+			() => updateRadioStationUseCase(repository, notifier, "x", input),
 		],
-		["an unknown remove", () => removeRadioStationUseCase(repository, "x")],
-		["an unknown move", () => moveRadioStationUseCase(repository, "x", 0)],
+		[
+			"an unknown remove",
+			() => removeRadioStationUseCase(repository, notifier, "x"),
+		],
+		[
+			"an unknown move",
+			() => moveRadioStationUseCase(repository, notifier, "x", 0),
+		],
 	])("leaves storage untouched on %s", (_, run) => {
 		expect(run().ok).toBe(false);
 		expect(update).not.toHaveBeenCalled();
+		expect(notifier.changed).not.toHaveBeenCalled();
 	});
 });

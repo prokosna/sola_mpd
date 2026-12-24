@@ -25,7 +25,6 @@ import { DeepMap } from "@sola_mpd/shared/src/utils/DeepMap.js";
 import { buildMpdCommand } from "../functions/mpdCommandBuilder.js";
 import {
 	parseAddedSongId,
-	parseAppendedEntryId,
 	parseFolder,
 	parseMpdEventType,
 	parseMpdOutputDevice,
@@ -33,7 +32,6 @@ import {
 	parseMpdPlayerVolume,
 	parseMpdStats,
 	parsePlaylist,
-	parseQueueVersion,
 	parseSong,
 } from "../functions/mpdParsers.js";
 import type { MpdPicture } from "../types/mpdPicture.js";
@@ -43,6 +41,7 @@ import type { MpdClient, MpdSubscriptionHandler } from "./MpdClient.js";
 // connection fails and frees its slot before the UI gives up.
 const MPD_COMMAND_TIMEOUT_MS = 10_000;
 
+const MAX_PLAYLIST_ENTRIES = 256;
 const MAX_PICTURE_BYTES = 16 * 1024 * 1024;
 const ACK_UNKNOWN_COMMAND = 5;
 const ACK_NO_EXIST = 50;
@@ -204,24 +203,21 @@ export class MpdClientMpd3 implements MpdClient {
 		this.subscriptions.delete(handle);
 	}
 
-	async appendFirstPlaylistEntry(
+	async listPlaylistEntries(
 		profile: MpdProfile,
 		uri: string,
-	): Promise<string | undefined> {
-		const load = Command.cmd("load", [uri, "0:1"]);
-		const status = Command.cmd("status", []);
+	): Promise<string[]> {
 		const client = await this.connect(profile);
-		const version = parseQueueVersion(
-			await this.streamCommandToObject(client, status),
+		let count = 0;
+		return this.streamCommandToList(
+			client,
+			Command.cmd("listplaylist", [uri]),
+			["file"],
+			(record) =>
+				record.file !== undefined && count++ < MAX_PLAYLIST_ENTRIES
+					? String(record.file)
+					: undefined,
 		);
-		// One command list, so no other client can edit the queue in between.
-		const response = await client.sendCommands([
-			status,
-			load,
-			status,
-			Command.cmd("plchangesposid", [version]),
-		]);
-		return parseAppendedEntryId(response);
 	}
 
 	readEmbeddedPicture(

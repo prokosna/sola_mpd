@@ -2,6 +2,9 @@ import type { RadioStation } from "../models/radio_station_pb.js";
 
 const MAX_NAME_LENGTH = 200;
 
+export const MAX_RESOLVED_STREAM_URLS = 16;
+export const MAX_RESOLVED_STREAM_URL_LENGTH = 2048;
+
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:"]);
 
 // MPD cannot `add` these, only `load` them. .m3u8 (HLS) is a stream, not a list.
@@ -25,6 +28,24 @@ export function normalizeStreamUrl(url: string): string | undefined {
 	return ALLOWED_PROTOCOLS.has(parsed.protocol) ? parsed.href : undefined;
 }
 
+/** Matches the registered URL only. */
+export function findRadioStationByUrl(
+	url: string,
+	stations: RadioStation[],
+): RadioStation | undefined {
+	const normalized = normalizeStreamUrl(url);
+	if (normalized === undefined) {
+		return undefined;
+	}
+	return stations.find(
+		(station) => normalizeStreamUrl(station.url) === normalized,
+	);
+}
+
+/**
+ * The station a queued URI belongs to. A registered URL wins over another
+ * station's resolved mirror.
+ */
 export function findRadioStationForUri(
 	uri: string,
 	stations: RadioStation[],
@@ -33,8 +54,13 @@ export function findRadioStationForUri(
 	if (normalized === undefined) {
 		return undefined;
 	}
-	return stations.find(
-		(station) => normalizeStreamUrl(station.url) === normalized,
+	return (
+		findRadioStationByUrl(normalized, stations) ??
+		stations.find((station) =>
+			station.resolvedStreamUrls.some(
+				(url) => normalizeStreamUrl(url) === normalized,
+			),
+		)
 	);
 }
 
@@ -55,7 +81,7 @@ export function validateRadioStationInput(
 	if (normalizeStreamUrl(input.url) === undefined) {
 		errors.push("URL must be a valid http or https address.");
 	} else {
-		const duplicate = findRadioStationForUri(
+		const duplicate = findRadioStationByUrl(
 			input.url,
 			existing.filter((station) => station.id !== editingId),
 		);

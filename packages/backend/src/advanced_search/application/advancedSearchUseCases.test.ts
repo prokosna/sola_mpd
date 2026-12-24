@@ -46,7 +46,7 @@ const createMpdClient = (overrides?: Partial<MpdClient>): MpdClient => {
 		executeBulk: vi.fn(),
 		subscribe: vi.fn(),
 		unsubscribe: vi.fn(),
-		appendFirstPlaylistEntry: vi.fn(),
+		listPlaylistEntries: vi.fn(),
 		readEmbeddedPicture: vi.fn(),
 		readFolderPicture: vi.fn(),
 		...overrides,

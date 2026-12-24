@@ -6,6 +6,9 @@ import path from "node:path";
 import { getFreePort } from "./freePort.js";
 import { repoRoot } from "./paths.js";
 
+/** Where MPD reaches servers the tests start; loopback unless it runs elsewhere. */
+export const STREAM_HOST = process.env.SOLA_E2E_STREAM_HOST ?? "127.0.0.1";
+
 export type TestMpdServer = {
 	host: string;
 	port: number;

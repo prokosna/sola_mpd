@@ -26,21 +26,20 @@ const setup = () => {
 					: { case: "play", value: {} },
 		}),
 	);
-	const appendFirstPlaylistEntry = vi.fn(
-		async (): Promise<string | undefined> => "9",
-	);
+	const listPlaylistEntries = vi.fn(async () => ["http://m.example.com/"]);
 	const input = (stationId: string, profileName = "p") => ({
 		stationId,
 		profileName,
 		radioStationRepository: { get: () => stations, update: vi.fn() },
+		radioStationsChangeNotifier: { changed: vi.fn() },
 		mpdProfileStateRepository: { get: () => profiles, update: vi.fn() },
 		mpdClient: {
 			execute,
-			appendFirstPlaylistEntry,
+			listPlaylistEntries,
 		} as unknown as MpdClient,
 	});
 	const sent = () => execute.mock.calls.map(([req]) => req.command);
-	return { input, sent, appendFirstPlaylistEntry };
+	return { input, sent, listPlaylistEntries };
 };
 
 const playId = (id: string) => ({
@@ -50,7 +49,7 @@ const playId = (id: string) => ({
 
 describe("playRadioStationUseCase", () => {
 	it("adds a plain stream and plays its id", async () => {
-		const { input, sent, appendFirstPlaylistEntry } = setup();
+		const { input, sent, listPlaylistEntries } = setup();
 
 		const { station } = await playRadioStationUseCase(input("stream"));
 
@@ -59,37 +58,36 @@ describe("playRadioStationUseCase", () => {
 			{ case: "addid", value: { uri: "http://example.com/live" } },
 			playId("7"),
 		]);
-		expect(appendFirstPlaylistEntry).not.toHaveBeenCalled();
+		expect(listPlaylistEntries).not.toHaveBeenCalled();
 	});
 
-	it("appends one playlist entry and plays its id", async () => {
-		const { input, sent, appendFirstPlaylistEntry } = setup();
+	it("appends a playlist's first stream and plays its id", async () => {
+		const { input, sent } = setup();
 
 		await playRadioStationUseCase(input("playlist"));
 
-		expect(appendFirstPlaylistEntry).toHaveBeenCalledExactlyOnceWith(
-			profiles.profiles[0],
-			"http://example.com/a.pls",
-		);
-		expect(sent()).toMatchObject([playId("9")]);
+		expect(sent()).toMatchObject([
+			{ case: "addid", value: { uri: "http://m.example.com/" } },
+			playId("7"),
+		]);
 	});
 
 	it.each([
 		["an unknown station", "x", "p", "Radio station not found: x"],
 		["an unknown profile", "stream", "x", "Unknown MPD profile: x"],
 	])("rejects %s without touching MPD", async (_, id, profile, message) => {
-		const { input, sent, appendFirstPlaylistEntry } = setup();
+		const { input, sent, listPlaylistEntries } = setup();
 
 		await expect(playRadioStationUseCase(input(id, profile))).rejects.toThrow(
 			message,
 		);
 		expect(sent()).toEqual([]);
-		expect(appendFirstPlaylistEntry).not.toHaveBeenCalled();
+		expect(listPlaylistEntries).not.toHaveBeenCalled();
 	});
 
 	it("rejects an empty playlist without playing", async () => {
-		const { input, sent, appendFirstPlaylistEntry } = setup();
-		appendFirstPlaylistEntry.mockResolvedValue(undefined);
+		const { input, sent, listPlaylistEntries } = setup();
+		listPlaylistEntries.mockResolvedValue([]);
 
 		await expect(playRadioStationUseCase(input("playlist"))).rejects.toThrow(
 			"The playlist has no playable entry",

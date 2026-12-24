@@ -61,17 +61,25 @@ export function updateRadioStation(
 	id: string,
 	input: RadioStationInput,
 ): RadioStationsChange {
-	if (!current.stations.some((station) => station.id === id)) {
+	const previous = current.stations.find((station) => station.id === id);
+	if (previous === undefined) {
 		return notFound(id);
 	}
 	const result = toStation(id, input, current.stations, id);
 	if ("message" in result) {
 		return rejected(result.message);
 	}
+	const updated =
+		normalizeStreamUrl(previous.url) === result.station.url
+			? {
+					...result.station,
+					resolvedStreamUrls: previous.resolvedStreamUrls,
+				}
+			: result.station;
 	return changed(
 		current,
 		current.stations.map((station) =>
-			station.id === id ? result.station : station,
+			station === previous ? updated : station,
 		),
 	);
 }

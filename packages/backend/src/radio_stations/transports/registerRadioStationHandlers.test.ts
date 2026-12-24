@@ -4,10 +4,7 @@ import {
 	type MessageInitShape,
 	toBinary,
 } from "@bufbuild/protobuf";
-import {
-	SOCKETIO_RADIO_STATION_COMMAND,
-	SOCKETIO_RADIO_STATIONS_CHANGED,
-} from "@sola_mpd/shared/src/const/socketio.js";
+import { SOCKETIO_RADIO_STATION_COMMAND } from "@sola_mpd/shared/src/const/socketio.js";
 import {
 	type MpdRequest,
 	MpdResponseSchema,
@@ -36,9 +33,10 @@ describe("registerRadioStationHandlers", () => {
 			command: { case: "addid", value: { id: "7" } },
 		}),
 	);
-	const appendFirstPlaylistEntry = vi.fn<MpdClient["appendFirstPlaylistEntry"]>(
-		async () => "9",
+	const listPlaylistEntries = vi.fn<MpdClient["listPlaylistEntries"]>(
+		async () => ["http://m.example.com/"],
 	);
+	const notifier = { changed: vi.fn() };
 	let fake: ReturnType<typeof createFakeMessagingServer>;
 
 	const send = async (command: Command) => {
@@ -64,6 +62,7 @@ describe("registerRadioStationHandlers", () => {
 			stations: [{ id: "a", name: "A", url: "http://example.com/a" }],
 		});
 		update.mockClear();
+		notifier.changed.mockClear();
 		execute.mockClear();
 		fake = createFakeMessagingServer();
 		registerRadioStationHandlers(fake.server, {
@@ -78,8 +77,9 @@ describe("registerRadioStationHandlers", () => {
 			},
 			mpdClient: {
 				execute,
-				appendFirstPlaylistEntry,
+				listPlaylistEntries,
 			} as unknown as MpdClient,
+			radioStationsChangeNotifier: notifier,
 		});
 		vi.spyOn(console, "error").mockImplementation(() => {});
 	});
@@ -92,11 +92,11 @@ describe("registerRadioStationHandlers", () => {
 		expect(fake.channels()).toEqual([SOCKETIO_RADIO_STATION_COMMAND]);
 	});
 
-	it("lists stations without broadcasting", async () => {
+	it("lists stations without announcing a change", async () => {
 		const result = await send({ case: "list", value: {} });
 
 		expect(namesOf(result)).toEqual(["A"]);
-		expect(fake.broadcast).not.toHaveBeenCalled();
+		expect(notifier.changed).not.toHaveBeenCalled();
 	});
 
 	it.each<[string, Command, string[]]>([
@@ -116,16 +116,12 @@ describe("registerRadioStationHandlers", () => {
 		["remove", { case: "remove", value: { id: "a" } }, []],
 		["move", { case: "move", value: { id: "a", toIndex: 3 } }, ["A"]],
 	])(
-		"returns the full list and notifies other peers after %s",
+		"returns the full list and announces the change after %s",
 		async (_, command, expected) => {
 			const result = await send(command);
 
 			expect(namesOf(result)).toEqual(expected);
-			expect(fake.broadcast).toHaveBeenCalledExactlyOnceWith(
-				SOCKETIO_RADIO_STATIONS_CHANGED,
-				new Uint8Array(0),
-				{ except: "sender" },
-			);
+			expect(notifier.changed).toHaveBeenCalledOnce();
 		},
 	);
 
@@ -138,11 +134,11 @@ describe("registerRadioStationHandlers", () => {
 
 		expect(result.case).toBe("error");
 		expect(update).not.toHaveBeenCalled();
-		expect(fake.broadcast).not.toHaveBeenCalled();
+		expect(notifier.changed).not.toHaveBeenCalled();
 	});
 
 	it.each(["play", "enqueue"] as const)(
-		"returns the station without notifying peers after %s",
+		"returns the station of a plain stream without a change after %s",
 		async (name) => {
 			const result = await send({
 				case: name,
@@ -151,7 +147,7 @@ describe("registerRadioStationHandlers", () => {
 
 			expect(result).toMatchObject({ case: "station", value: { name: "A" } });
 			expect(execute).toHaveBeenCalled();
-			expect(fake.broadcast).not.toHaveBeenCalled();
+			expect(notifier.changed).not.toHaveBeenCalled();
 		},
 	);
 
@@ -163,16 +159,12 @@ describe("registerRadioStationHandlers", () => {
 
 		expect(result.case).toBe("error");
 		expect(execute).not.toHaveBeenCalled();
-		expect(fake.broadcast).not.toHaveBeenCalled();
+		expect(notifier.changed).not.toHaveBeenCalled();
 	});
 
 	it.each([
 		["execute", "http://example.com/a", execute],
-		[
-			"appendFirstPlaylistEntry",
-			"http://example.com/a.pls",
-			appendFirstPlaylistEntry,
-		],
+		["listPlaylistEntries", "http://example.com/a.pls", listPlaylistEntries],
 	])("responds with MPD's error when %s rejects", async (_, url, operation) => {
 		value = create(RadioStationsSchema, {
 			stations: [{ id: "a", name: "A", url }],
@@ -189,7 +181,7 @@ describe("registerRadioStationHandlers", () => {
 			value: { message: "connection lost" },
 		});
 		expect(operation).toHaveBeenCalledOnce();
-		expect(fake.broadcast).not.toHaveBeenCalled();
+		expect(notifier.changed).not.toHaveBeenCalled();
 	});
 
 	it("responds with an error when persisting fails", async () => {
@@ -203,16 +195,6 @@ describe("registerRadioStationHandlers", () => {
 			case: "error",
 			value: { message: "disk full" },
 		});
-		expect(fake.broadcast).not.toHaveBeenCalled();
-	});
-
-	it("still succeeds when the broadcast fails", async () => {
-		fake.broadcast.mockImplementation(() => {
-			throw new Error("broadcast failed");
-		});
-
-		const result = await send({ case: "remove", value: { id: "a" } });
-
-		expect(namesOf(result)).toEqual([]);
+		expect(notifier.changed).not.toHaveBeenCalled();
 	});
 });

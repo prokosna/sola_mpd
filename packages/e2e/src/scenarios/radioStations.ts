@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { runMpdCommand, type TestMpdServer } from "../support/mpd.js";
+import { startPlaylistServer } from "../support/playlistServer.js";
 import { uniqueName } from "../support/unique.js";
 import type { TargetSession } from "../targets/session.js";
 import { openSection } from "./navigation.js";
@@ -7,8 +8,6 @@ import { openSection } from "./navigation.js";
 function ignoreMissingPlaylist(): void {}
 
 const TIMEOUT = { timeout: 15_000 };
-// Nothing listens here: the station is only queued, never played.
-const URL = "http://127.0.0.1:9/stream";
 const COMPACT_SIZE = { width: 400, height: 800 };
 
 export async function managesAndQueuesRadioStation(
@@ -26,12 +25,13 @@ export async function managesAndQueuesRadioStation(
 
 	await runMpdCommand(mpd, "stop");
 	await runMpdCommand(mpd, "clear");
+	const playlistServer = await startPlaylistServer();
 
 	try {
 		await openSection(page, "Radio");
 		await page.getByRole("button", { name: "Add station" }).click();
 		await page.getByLabel("Name").fill(name);
-		await page.getByLabel("URL").fill(URL);
+		await page.getByLabel("URL").fill(playlistServer.url);
 		await page.getByRole("button", { name: "Save" }).click();
 		await expect(page.getByText(name, { exact: true })).toBeVisible(TIMEOUT);
 
@@ -52,6 +52,7 @@ export async function managesAndQueuesRadioStation(
 			page.getByRole("gridcell").getByText(renamed, { exact: true }),
 		).toBeVisible(TIMEOUT);
 		await page.setViewportSize(originalSize);
+		await expect(page.locator('.ag-row [col-id="Title"]')).toHaveCount(1);
 
 		// The only queued row; a stored playlist keeps just its URI.
 		await page.locator('.ag-row [col-id="Title"]').click({ button: "right" });
@@ -81,5 +82,6 @@ export async function managesAndQueuesRadioStation(
 		await page.setViewportSize(originalSize);
 		await runMpdCommand(mpd, "clear");
 		await runMpdCommand(mpd, `rm "${playlist}"`).catch(ignoreMissingPlaylist);
+		await playlistServer.stop();
 	}
 }

@@ -74,6 +74,27 @@ describe("updateRadioStation", () => {
 		expect(change.ok).toBe(true);
 	});
 
+	it.each([
+		["keeps", "a rename", "http://example.com/a.pls", ["http://m/"]],
+		["clears", "a new URL", "http://example.com/b.pls", []],
+	])("%s the resolved URLs on %s", (_, __, url, expected) => {
+		const stored = create(RadioStationsSchema, {
+			stations: [
+				{
+					id: "a",
+					url: "http://example.com/a.pls",
+					resolvedStreamUrls: ["http://m/"],
+				},
+			],
+		});
+
+		const change = updateRadioStation(stored, "a", { name: "R", url });
+
+		expect(change.ok && change.value.stations[0].resolvedStreamUrls).toEqual(
+			expected,
+		);
+	});
+
 	it("rejects another station's URL", () => {
 		const change = updateRadioStation(current, "b", {
 			name: "B",
