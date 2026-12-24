@@ -4,12 +4,12 @@ import { atomWithRefresh } from "jotai/utils";
 import { atomWithSync } from "../../../../lib/jotai/atomWithSync";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../profile/states/atoms/mpdProfileAtom";
+import { fetchPlayerStatus } from "../../application/fetchPlayerStatus";
 import {
 	interpolateElapsed,
 	isPlaybackAdvancing,
 	type PlayerStatusSnapshot,
 } from "../../functions/playerElapsed";
-import { fetchPlayerStatus } from "../../functions/playerFetching";
 import { playerClockAtom } from "./playerClockAtom";
 
 export const playerStatusAsyncAtom = atomWithRefresh<

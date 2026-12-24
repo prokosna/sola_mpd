@@ -5,7 +5,7 @@ import { atomWithSync } from "../../../../lib/jotai/atomWithSync";
 import { showNotification } from "../../../../lib/mantine/showNotification";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../profile/states/atoms/mpdProfileAtom";
-import { fetchOutputDevices } from "../../functions/outputDeviceFetching";
+import { fetchOutputDevices } from "../../application/fetchOutputDevices";
 
 export const outputDevicesAsyncAtom = atomWithRefresh(async (get) => {
 	const mpdClient = get(mpdClientAtom);

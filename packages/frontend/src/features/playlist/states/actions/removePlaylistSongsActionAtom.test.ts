@@ -17,6 +17,7 @@ import { createStore } from "jotai";
 import { describe, expect, it, vi } from "vitest";
 
 import { ROUTE_HOME_PLAYLIST } from "../../../../const/routes";
+import { showNotification } from "../../../../lib/mantine/showNotification";
 import { deviceSettingsRepositoryAtom } from "../../../common";
 import { setGlobalFilterIncludeTextActionAtom } from "../../../global_filter/states/actions/setGlobalFilterIncludeTextActionAtom";
 import { pathnameAtom } from "../../../location/states/atoms/locationAtom";
@@ -35,6 +36,10 @@ import {
 import { dropDuplicatePlaylistSongsActionAtom } from "./dropDuplicatePlaylistSongsActionAtom";
 import { removePlaylistSongsActionAtom } from "./removePlaylistSongsActionAtom";
 import { reorderPlaylistActionAtom } from "./reorderPlaylistActionAtom";
+
+vi.mock("../../../../lib/mantine/showNotification", () => ({
+	showNotification: vi.fn(),
+}));
 
 function makeSong(path: string, artist: string): Song {
 	return create(SongSchema, {
@@ -128,6 +133,11 @@ describe("playlist mutations with Global Filter active", () => {
 		});
 
 		expect(commandBulk).toHaveBeenCalledTimes(1);
+		expect(showNotification).toHaveBeenCalledWith({
+			status: "success",
+			title: "Songs successfully removed",
+			description: '1 songs have been removed from the playlist "mix".',
+		});
 		const commands = commandBulk.mock.calls[0]?.[0] ?? [];
 		expect(commands[0]?.command.case).toBe("playlistclear");
 		const addedUris = commands
@@ -185,12 +195,17 @@ describe("playlist mutations with Global Filter active", () => {
 		store.set(setGlobalFilterIncludeTextActionAtom, "nirvana");
 
 		const visible = store.get(playlistVisibleSongsAtom) ?? [];
-		const dropped = await store.set(dropDuplicatePlaylistSongsActionAtom, {
+		await store.set(dropDuplicatePlaylistSongsActionAtom, {
 			sortedSongs: visible,
 			playlistName: "mix",
 		});
 
-		expect(dropped).toBe(1);
+		expect(showNotification).toHaveBeenCalledWith(
+			expect.objectContaining({
+				description:
+					'1 duplicated songs have been removed from the playlist "mix".',
+			}),
+		);
 		const commands = commandBulk.mock.calls[0]?.[0] ?? [];
 		const addedUris = commands
 			.slice(1)
@@ -198,6 +213,22 @@ describe("playlist mutations with Global Filter active", () => {
 				c.command.case === "playlistadd" ? c.command.value.uri : "",
 			);
 		expect(addedUris).toEqual(["jazz.flac", "jazz.flac", "rock.flac"]);
+	});
+
+	it("reports that there was nothing to drop", async () => {
+		const { store, commandBulk } = await setupFilteredPlaylistStore([
+			makeSong("a.flac", "Nirvana"),
+		]);
+
+		await store.set(dropDuplicatePlaylistSongsActionAtom, {
+			sortedSongs: store.get(playlistVisibleSongsAtom) ?? [],
+			playlistName: "mix",
+		});
+
+		expect(commandBulk).not.toHaveBeenCalled();
+		expect(showNotification).toHaveBeenLastCalledWith(
+			expect.objectContaining({ status: "info" }),
+		);
 	});
 
 	it("ignores playlist reorder while Global Filter is active", async () => {

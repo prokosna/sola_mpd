@@ -12,7 +12,7 @@ import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../profile/states/atoms/mpdProfileAtom";
 import { assignSongIndices } from "../../../song_table";
 import { songTableColumnViewAtom } from "../../../song_table/states/atoms/songTableColumnViewAtom";
-import { fetchPlaylistSongs } from "../../functions/playlistOperations";
+import { fetchPlaylistSongs } from "../../application/fetchPlaylistSongs";
 
 import { selectedPlaylistAtom } from "./playlistAtom";
 

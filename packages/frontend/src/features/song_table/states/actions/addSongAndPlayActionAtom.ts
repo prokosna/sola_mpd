@@ -3,7 +3,7 @@ import { atom } from "jotai";
 
 import { mpdClientAtom } from "../../../mpd";
 import { currentMpdProfileAtom } from "../../../profile";
-import { addSongAndPlay } from "../../functions/songTableCommand";
+import { addSongAndPlay } from "../../application/addSongAndPlay";
 
 export const addSongAndPlayActionAtom = atom(
 	null,

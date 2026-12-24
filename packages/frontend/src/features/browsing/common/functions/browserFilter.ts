@@ -1,4 +1,4 @@
-import { create, toJsonString } from "@bufbuild/protobuf";
+import { create } from "@bufbuild/protobuf";
 import { StringValueSchema } from "@bufbuild/protobuf/wkt";
 import { escapeRegexString } from "@sola_mpd/shared/src/functions/mpdConverters.js";
 import {
@@ -7,15 +7,9 @@ import {
 	FilterConditionSchema,
 } from "@sola_mpd/shared/src/models/filter_pb.js";
 import {
-	MpdRequestSchema,
-	MpdResponseSchema,
-} from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
-import type { MpdProfile } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
-import {
 	Song_MetadataTag,
 	Song_MetadataValueSchema,
 } from "@sola_mpd/shared/src/models/song_pb.js";
-import type { MpdClient } from "../../../mpd";
 import { convertSongMetadataTagToDisplayName } from "../../../song_table";
 import type { BrowserFilterView } from "../types/browserFilterView";
 import type { BrowserSelection } from "../types/browserSelection";
@@ -228,54 +222,15 @@ export function listNarrowingSelectionEntries(
 	return selectedIndex < 0 ? selection : selection.slice(0, selectedIndex);
 }
 
-/**
- * Progressive faceting: a panel with no selection is narrowed by every
- * selected panel, the earliest-selected panel is shown unfiltered, and every
- * later one is narrowed only by what was selected before it — chronology
- * comes entirely from `selection`'s order, not from panel display order.
- */
-export async function fetchBrowserFilterValues(
-	mpdClient: MpdClient,
-	profile: MpdProfile,
-	filterTags: Song_MetadataTag[],
+export function buildNarrowingConditions(
 	selection: BrowserSelection,
-	collator: Intl.Collator,
-): Promise<Map<Song_MetadataTag, string[]>> {
-	const browserFilterValuesPairs: [Song_MetadataTag, string[]][] =
-		await Promise.all(
-			filterTags.map(async (tag) => {
-				const conditions = listNarrowingSelectionEntries(selection, tag)
-					.map((entry) =>
-						convertBrowserFilterToCondition(entry.tag, entry.values),
-					)
-					.filter(
-						(condition): condition is FilterCondition =>
-							condition !== undefined,
-					);
-
-				const req = create(MpdRequestSchema, {
-					profile,
-					command: {
-						case: "list",
-						value: {
-							tag,
-							conditions,
-						},
-					},
-				});
-				const res = await mpdClient.command(req);
-				if (res.command.case !== "list") {
-					throw Error(
-						`Invalid MPD response: ${toJsonString(MpdResponseSchema, res)}`,
-					);
-				}
-				const values = res.command.value.values;
-				const sortedValues = values.sort((a, b) => collator.compare(a, b));
-				return [tag, sortedValues];
-			}),
+	tag: Song_MetadataTag,
+): FilterCondition[] {
+	return listNarrowingSelectionEntries(selection, tag)
+		.map((entry) => convertBrowserFilterToCondition(entry.tag, entry.values))
+		.filter(
+			(condition): condition is FilterCondition => condition !== undefined,
 		);
-
-	return new Map(browserFilterValuesPairs);
 }
 
 export function hasBrowserFilterSelection(

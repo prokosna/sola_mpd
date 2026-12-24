@@ -1,6 +1,5 @@
 import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 
-import type { NotificationParams } from "../../../lib/mantine/showNotification";
 import type { ContextMenuItem } from "../../context_menu";
 import { getTargetSongsForContextMenu } from "../../song_table/functions/songTableKey";
 import type {
@@ -11,16 +10,15 @@ import type {
 export function getSongTableContextMenuRemove(
 	songTableKeyType: SongTableKeyType,
 	playlistName: string,
-	showNotification: (params: NotificationParams) => void,
-	removePlaylistSongs: (params: {
+	onRemove: (params: {
 		targetSongs: Song[];
 		playlistName: string;
 		songTableKeyType: SongTableKeyType;
-	}) => Promise<void>,
+	}) => void,
 ): ContextMenuItem<SongTableContextMenuItemParams> {
 	return {
 		name: "Remove",
-		onClick: async (params?: SongTableContextMenuItemParams): Promise<void> => {
+		onClick: (params?: SongTableContextMenuItemParams) => {
 			if (params === undefined) {
 				return;
 			}
@@ -31,74 +29,40 @@ export function getSongTableContextMenuRemove(
 			if (targetSongs.length === 0) {
 				return;
 			}
-			await removePlaylistSongs({
-				targetSongs,
-				playlistName,
-				songTableKeyType,
-			});
-			showNotification({
-				status: "success",
-				title: "Songs successfully removed",
-				description: `${targetSongs.length} songs have been removed from the playlist "${playlistName}".`,
-			});
+			onRemove({ targetSongs, playlistName, songTableKeyType });
 		},
 	};
 }
 
 export function getSongTableContextMenuClear(
 	playlistName: string,
-	showNotification: (params: NotificationParams) => void,
-	clearPlaylist: (name: string) => Promise<void>,
+	onClear: (playlistName: string) => void,
 ): ContextMenuItem<SongTableContextMenuItemParams> {
 	return {
 		name: "Clear",
-		onClick: async (
-			_params?: SongTableContextMenuItemParams,
-		): Promise<void> => {
-			await clearPlaylist(playlistName);
-			showNotification({
-				status: "success",
-				title: "Songs successfully cleared",
-				description: `All songs have been removed from the playlist "${playlistName}".`,
-			});
+		onClick: () => {
+			onClear(playlistName);
 		},
 	};
 }
 
 export function getSongTableContextMenuDropDuplicates(
 	playlistName: string,
-	showNotification: (params: NotificationParams) => void,
-	dropDuplicatePlaylistSongs: (params: {
+	onDropDuplicates: (params: {
 		sortedSongs: Song[];
 		playlistName: string;
-	}) => Promise<number>,
+	}) => void,
 ): ContextMenuItem<SongTableContextMenuItemParams> {
 	return {
 		name: "Drop Duplicates",
-		onClick: async (params?: SongTableContextMenuItemParams): Promise<void> => {
+		onClick: (params?: SongTableContextMenuItemParams) => {
 			if (params === undefined) {
 				return;
 			}
 			if (params.sortedSongs.length === 0) {
 				return;
 			}
-			const duplicateCount = await dropDuplicatePlaylistSongs({
-				sortedSongs: params.sortedSongs,
-				playlistName,
-			});
-			if (duplicateCount === 0) {
-				showNotification({
-					status: "info",
-					title: "No duplicated songs",
-					description: "There are no duplicated songs to remove.",
-				});
-				return;
-			}
-			showNotification({
-				status: "success",
-				title: "Songs successfully removed",
-				description: `${duplicateCount} duplicated songs have been removed from the playlist "${playlistName}".`,
-			});
+			onDropDuplicates({ sortedSongs: params.sortedSongs, playlistName });
 		},
 	};
 }

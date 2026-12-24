@@ -1,15 +1,13 @@
-import { clone, create } from "@bufbuild/protobuf";
+import { clone } from "@bufbuild/protobuf";
 import type {
 	Plugin,
+	PluginInfo,
 	PluginState,
 } from "@sola_mpd/shared/src/models/plugin/plugin_pb.js";
 import {
-	PluginRegisterRequestSchema,
 	PluginSchema,
 	PluginStateSchema,
 } from "@sola_mpd/shared/src/models/plugin/plugin_pb.js";
-
-import type { PluginService } from "../services/PluginService";
 
 export type PluginRegistrationFailure = {
 	host: string;
@@ -17,43 +15,18 @@ export type PluginRegistrationFailure = {
 	error: unknown;
 };
 
-export async function registerPluginAndCheckAvailability(
+// A plugin that does not report its info keeps the previous one but is unavailable.
+export function buildRegisteredPlugin(
 	plugin: Plugin,
-	pluginService: PluginService,
-	onFailure?: (failure: PluginRegistrationFailure) => void,
-): Promise<Plugin> {
+	info: PluginInfo | undefined,
+): Plugin {
 	const newPlugin = clone(PluginSchema, plugin);
 	newPlugin.isAvailable = false;
-
-	const req = create(PluginRegisterRequestSchema, {
-		host: plugin.host,
-		port: plugin.port,
-	});
-
-	try {
-		const resp = await pluginService.register(req);
-		if (resp.info !== undefined) {
-			newPlugin.info = resp.info;
-			newPlugin.isAvailable = true;
-		}
-	} catch (e) {
-		console.error(e);
-		onFailure?.({ host: plugin.host, port: plugin.port, error: e });
+	if (info !== undefined) {
+		newPlugin.info = info;
+		newPlugin.isAvailable = true;
 	}
-
 	return newPlugin;
-}
-
-export async function registerAllPluginsAndCheckAvailability(
-	plugins: readonly Plugin[],
-	pluginService: PluginService,
-	onFailure?: (failure: PluginRegistrationFailure) => void,
-): Promise<Plugin[]> {
-	return Promise.all(
-		plugins.map((plugin) =>
-			registerPluginAndCheckAvailability(plugin, pluginService, onFailure),
-		),
-	);
 }
 
 export function removePluginFromState(

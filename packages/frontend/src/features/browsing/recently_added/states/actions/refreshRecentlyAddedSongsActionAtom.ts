@@ -3,10 +3,8 @@ import { atom } from "jotai";
 import { mpdCapabilitiesAtom } from "../../../../mpd/states/atoms/mpdCapabilitiesAtom";
 import { mpdClientAtom } from "../../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../../profile/states/atoms/mpdProfileAtom";
-import {
-	computeSinceTime,
-	fetchRecentlyAddedFastDelta,
-} from "../../functions/recentlyAddedFastFetch";
+import { fetchRecentlyAddedFastDelta } from "../../application/fetchRecentlyAddedFastDelta";
+import { computeSinceTime } from "../../functions/recentlyAddedFastFetch";
 import {
 	initialRecentlyAddedFastState,
 	recentlyAddedFastStateAtom,

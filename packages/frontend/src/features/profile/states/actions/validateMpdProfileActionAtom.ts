@@ -1,7 +1,7 @@
 import { atom } from "jotai";
 
 import { mpdClientAtom } from "../../../mpd";
-import { validateMpdProfile } from "../../functions/profileValidation";
+import { validateMpdProfile } from "../../application/validateMpdProfile";
 import type { ProfileInput } from "../../types/profileTypes";
 import type { ValidationResult } from "../../types/validationTypes";
 import { mpdProfileStateAtom } from "../atoms/mpdProfileAtom";

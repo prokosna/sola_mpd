@@ -7,7 +7,7 @@ import {
 	buildDeviceSettingKey,
 	DEVICE_SETTING_KEY_ADVANCED_SEARCH_QUERY_LIMIT,
 } from "../../../common";
-import { fetchAdvancedSearchStats } from "../../functions/advancedSearchOperations";
+import { fetchAdvancedSearchStats } from "../../application/fetchAdvancedSearchStats";
 import {
 	DEFAULT_QUERY_LIMIT,
 	parseQueryLimit,

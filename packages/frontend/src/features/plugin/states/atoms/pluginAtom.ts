@@ -6,7 +6,7 @@ import { atomWithDefault } from "jotai/utils";
 
 import { atomWithSync } from "../../../../lib/jotai/atomWithSync";
 import { showNotification } from "../../../../lib/mantine/showNotification";
-import { registerAllPluginsAndCheckAvailability } from "../../functions/pluginRegistration";
+import { registerAllPluginsAndCheckAvailability } from "../../application/registerAllPluginsAndCheckAvailability";
 
 import { pluginServiceAtom } from "./pluginServiceAtom";
 import { pluginStateRepositoryAtom } from "./pluginStateRepositoryAtom";

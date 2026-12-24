@@ -1,7 +1,9 @@
+// Use cases
+export { addUriAndPlay } from "./application/addUriAndPlay";
 // Components
+
 export { MpdErrorNotifier } from "./components/MpdErrorNotifier";
 export { MpdEventObserver } from "./components/MpdEventObserver";
-export { addUriAndPlay } from "./functions/mpdQueueCommands";
 // Functions
 export {
 	isMpd024OrLater,

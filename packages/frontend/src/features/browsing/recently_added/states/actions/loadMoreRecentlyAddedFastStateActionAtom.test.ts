@@ -36,6 +36,9 @@ const pendingFetches = vi.hoisted(() => [] as unknown[]) as PendingFetch[];
 
 vi.mock("../../functions/recentlyAddedFastFetch", () => ({
 	computeSinceTime: () => new Date(0),
+}));
+
+vi.mock("../../application/fetchRecentlyAddedFastDelta", () => ({
 	fetchRecentlyAddedFastDelta: vi.fn(
 		(_client: unknown, profile: MpdProfile) =>
 			new Promise<Song[]>((resolve, reject) => {

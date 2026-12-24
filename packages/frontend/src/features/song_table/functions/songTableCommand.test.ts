@@ -1,18 +1,11 @@
 import { create } from "@bufbuild/protobuf";
 import {
-	type MpdRequest,
-	MpdResponseSchema,
-} from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
-import {
 	type MpdProfile,
 	MpdProfileSchema,
 } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import { SongSchema } from "@sola_mpd/shared/src/models/song_pb.js";
-import { describe, expect, it, vi } from "vitest";
-import type { MpdClient } from "../../mpd";
-
+import { describe, expect, it } from "vitest";
 import {
-	addSongAndPlay,
 	buildAddCommands,
 	buildReplaceQueueCommands,
 } from "./songTableCommand";
@@ -65,45 +58,6 @@ describe("songTableCommand", () => {
 			const commands = buildReplaceQueueCommands([], createProfile());
 			expect(commands).toHaveLength(1);
 			expect(commands[0].command.case).toBe("clear");
-		});
-	});
-
-	describe("addSongAndPlay", () => {
-		it("adds the song with addid and plays the returned id", async () => {
-			const command = vi.fn(async (req: MpdRequest) =>
-				create(MpdResponseSchema, {
-					command:
-						req.command.case === "addid"
-							? { case: "addid", value: { id: "42" } }
-							: { case: "play", value: {} },
-				}),
-			);
-			const mpdClient = { command } as unknown as MpdClient;
-
-			await addSongAndPlay(
-				create(SongSchema, { path: "/a.mp3" }),
-				mpdClient,
-				createProfile(),
-			);
-
-			expect(command.mock.calls.map(([req]) => req.command)).toMatchObject([
-				{ case: "addid", value: { uri: "/a.mp3" } },
-				{ case: "play", value: { target: { case: "id", value: "42" } } },
-			]);
-		});
-
-		it("does not play when the add response is unexpected", async () => {
-			const command = vi.fn(async () => create(MpdResponseSchema, {}));
-			const mpdClient = { command } as unknown as MpdClient;
-
-			await expect(
-				addSongAndPlay(
-					create(SongSchema, { path: "/a.mp3" }),
-					mpdClient,
-					createProfile(),
-				),
-			).rejects.toThrow("Invalid MPD response");
-			expect(command).toHaveBeenCalledTimes(1);
 		});
 	});
 });

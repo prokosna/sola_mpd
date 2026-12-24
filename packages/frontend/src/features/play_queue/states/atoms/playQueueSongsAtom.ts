@@ -11,7 +11,7 @@ import { pathnameAtom } from "../../../location/states/atoms/locationAtom";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../profile/states/atoms/mpdProfileAtom";
 import { songTableColumnViewAtom } from "../../../song_table/states/atoms/songTableColumnViewAtom";
-import { fetchPlayQueueSongs } from "../../functions/playQueueFetching";
+import { fetchPlayQueueSongs } from "../../application/fetchPlayQueueSongs";
 
 export const playQueueSongsAsyncAtom = atomWithRefresh(async (get) => {
 	const mpdClient = get(mpdClientAtom);

@@ -6,7 +6,6 @@ import type { MpdProfile } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.
 import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 import { Song_MetadataTag } from "@sola_mpd/shared/src/models/song_pb.js";
 
-import { addUriAndPlay, type MpdClient } from "../../mpd";
 import type { SongTableKeyType } from "../types/songTableTypes";
 import { convertOrderingToOperations } from "./songTableOrdering";
 
@@ -110,30 +109,4 @@ export function buildPlaySongByIdCommand(
 			},
 		},
 	});
-}
-
-export async function addSongsToQueue(
-	mpdClient: MpdClient,
-	songs: Song[],
-	profile: MpdProfile,
-): Promise<void> {
-	const commands = buildAddCommands(songs, profile);
-	await mpdClient.commandBulk(commands);
-}
-
-export async function replaceQueueWithSongs(
-	mpdClient: MpdClient,
-	songs: Song[],
-	profile: MpdProfile,
-): Promise<void> {
-	const commands = buildReplaceQueueCommands(songs, profile);
-	await mpdClient.commandBulk(commands);
-}
-
-export async function addSongAndPlay(
-	song: Song,
-	mpdClient: MpdClient,
-	profile: MpdProfile,
-): Promise<void> {
-	await addUriAndPlay(song.path, mpdClient, profile);
 }

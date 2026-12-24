@@ -3,8 +3,8 @@ import { atom } from "jotai";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../profile/states/atoms/mpdProfileAtom";
 import { statsAtom } from "../../../stats/states/atoms/statsAtom";
+import { loadAllSongsFast } from "../../application/loadAllSongsFast";
 import { ALL_SONGS_CHUNK_SIZE } from "../../const/allSongsDefaults";
-import { loadAllSongsFast } from "../../functions/allSongsFastLoading";
 import {
 	allSongsFastLoadGenerationAtom,
 	allSongsFastStateAtom,

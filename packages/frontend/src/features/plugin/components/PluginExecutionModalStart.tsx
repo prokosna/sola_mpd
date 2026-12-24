@@ -11,8 +11,8 @@ import type { Plugin } from "@sola_mpd/shared/src/models/plugin/plugin_pb.js";
 import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useState } from "react";
-import { useHandlePluginExecuted } from "../hooks/useHandlePluginExecuted";
 import { closePluginExecutionModalActionAtom } from "../states/actions/closePluginExecutionModalActionAtom";
+import { executePluginActionAtom } from "../states/actions/executePluginActionAtom";
 import { showPluginExecutionProgressActionAtom } from "../states/actions/showPluginExecutionProgressActionAtom";
 import { isPreviousPluginStillRunningAtom } from "../states/atoms/pluginExecutionAtom";
 
@@ -29,7 +29,7 @@ export function PluginExecutionModalStart(
 	const isPreviousPluginStillRunning = useAtomValue(
 		isPreviousPluginStillRunningAtom,
 	);
-	const handlePluginExecuted = useHandlePluginExecuted();
+	const executePlugin = useSetAtom(executePluginActionAtom);
 	const closePluginExecutionModal = useSetAtom(
 		closePluginExecutionModalActionAtom,
 	);
@@ -42,10 +42,10 @@ export function PluginExecutionModalStart(
 	);
 
 	const onExecuted = useCallback(() => {
-		handlePluginExecuted(plugin, songs, parameterValues);
+		executePlugin({ plugin, songs, parameters: parameterValues });
 		showPluginExecutionProgress();
 	}, [
-		handlePluginExecuted,
+		executePlugin,
 		parameterValues,
 		plugin,
 		songs,

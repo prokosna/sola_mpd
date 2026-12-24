@@ -4,6 +4,7 @@ import {
 	FilterCondition_Operator,
 	FilterConditionSchema,
 } from "@sola_mpd/shared/src/models/filter_pb.js";
+import { MpdProfileSchema } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import {
 	type Query,
 	QuerySchema,
@@ -21,6 +22,7 @@ import { describe, expect, it } from "vitest";
 import {
 	addEditingQueryCondition,
 	addEditingSearchQuery,
+	buildSearchSongsRequest,
 	changeEditingQueryCondition,
 	changeEditingSearchName,
 	changeEditingSearchQuery,
@@ -530,5 +532,19 @@ describe("upsertSearch", () => {
 		expect(replaced.searches[1].name).toBe("b");
 		const added = create(SearchSchema, { name: "d" });
 		expect(upsertSearch(appended, added).searches[3]).not.toBe(added);
+	});
+});
+
+describe("buildSearchSongsRequest", () => {
+	const profile = create(MpdProfileSchema, { name: "test" });
+
+	it("searches with the MPD conditions", () => {
+		const req = buildSearchSongsRequest(profile, [getDefaultCondition()]);
+		expect(req.command.case).toBe("search");
+	});
+
+	it("lists the whole library without MPD conditions", () => {
+		const req = buildSearchSongsRequest(profile, []);
+		expect(req.command.case).toBe("listAllSongs");
 	});
 });

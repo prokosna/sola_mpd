@@ -19,10 +19,8 @@ import {
 	mpdProfileStateAsyncAtom,
 } from "../../../profile/states/atoms/mpdProfileAtom";
 import { selectedProfileNameAtom } from "../../../profile/states/atoms/selectedProfileNameAtom";
-import {
-	type AllSongsFastProgress,
-	loadAllSongsFast,
-} from "../../functions/allSongsFastLoading";
+import { loadAllSongsFast } from "../../application/loadAllSongsFast";
+import type { AllSongsFastProgress } from "../../functions/allSongsFastLoading";
 import { allSongsFastStateAtom } from "../atoms/allSongsFastStateAtom";
 import { loadAllSongsFastActionAtom } from "./loadAllSongsFastActionAtom";
 import { refreshAllSongsActionAtom } from "./refreshAllSongsActionAtom";
@@ -37,7 +35,7 @@ type PendingLoad = {
 
 const pendingLoads = vi.hoisted(() => [] as unknown[]) as PendingLoad[];
 
-vi.mock("../../functions/allSongsFastLoading", () => ({
+vi.mock("../../application/loadAllSongsFast", () => ({
 	loadAllSongsFast: vi.fn(
 		(options: unknown) =>
 			new Promise((resolve) => {

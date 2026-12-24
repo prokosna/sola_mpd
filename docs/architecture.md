@@ -65,7 +65,7 @@ concern is co-located. Within a feature, the folders below have fixed meanings.
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `types`        | Type definitions referenced from other feature packages. Types that stay inside a feature may live next to their usage.                                                                                                                                     |
 | `const`        | Constant definitions.                                                                                                                                                                                                                                       |
-| `functions`    | Business logic as pure functions. **Unit tests required.**                                                                                                                                                                                                  |
+| `functions`    | Business logic as pure functions. No I/O: nothing asynchronous, no ports, no notifications. **Unit tests required.**                                                                                                                                        |
 | `services`     | Business-domain Ports and Adapters for external interactions (`MpdClient`, `AdvancedSearchApi`).                                                                                                                                                            |
 | `repositories` | Persistence Ports and Adapters (`ConfigRepository`, `BrowserStateRepository`). Use this instead of `services` when the concern is state storage rather than a business operation.                                                                           |
 | `transports`   | Backend only. Registration functions that bind incoming messages to use cases (`registerMpdHandlers`), per-connection state (`MpdEventSubscriptions`), and channel ports used by a single feature (`McpMessageHandler`). See [Driving side](#driving-side). |
@@ -78,6 +78,10 @@ folders may be used at the package level.
 
 ### Frontend
 
+- `application`: One use case per file, named after its function with a verb phrase
+  (`fetchCurrentSong.ts`). Use cases orchestrate ports passed in as arguments and leave rules to
+  `functions`. Only `states` and other use cases call them; they never import components, hooks or
+  states.
 - `components`: React components. No logic — they render from hooks and props. One component
   per file.
 - `hooks`: Aggregate props for components so component files stay small. No business logic.
@@ -128,6 +132,12 @@ on non-test source:
   `createBackendDependencies.ts`, `registerMessagingHandlers.ts` and
   `registerResourceHandlers.ts`, which desktop bundles, never reaches `socket.io`, `express`,
   `better-sqlite3` or `@modelcontextprotocol/*`.
+- Pure code (`functions/`) declares no `async` function, uses no `await`, does not reference
+  `Promise` or call `.then`, `.catch` or `.finally`, and imports nothing from `services/`,
+  `repositories/`, `states/`, `application/`, `transports/`, `lib/messaging` or `lib/mantine`,
+  directly or through a barrel.
+- Frontend use cases (`application/`) do not import from `components/`, `hooks/` or `states/`,
+  and are imported only by `states/` and `application/`.
 
 ## Testing
 

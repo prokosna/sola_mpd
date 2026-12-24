@@ -11,7 +11,7 @@ import { pathnameAtom } from "../../../location/states/atoms/locationAtom";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../profile/states/atoms/mpdProfileAtom";
 import { songTableColumnViewAtom } from "../../../song_table/states/atoms/songTableColumnViewAtom";
-import { fetchFileExploreSongs } from "../../functions/fileExploreFetching";
+import { fetchFileExploreSongs } from "../../application/fetchFileExploreSongs";
 
 import { selectedFileExploreFolderAtom } from "./fileExploreFoldersAtom";
 

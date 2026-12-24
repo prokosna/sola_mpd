@@ -4,7 +4,6 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { type MutableRefObject, useCallback } from "react";
 
 import { COMPONENT_ID_PLAYLIST_MAIN_PANE } from "../../../const/component";
-import { useNotification } from "../../../lib/mantine/hooks/useNotification";
 import { useSimilarSongsContextMenuItems } from "../../advanced_search";
 import { isGlobalFilterActiveAtom } from "../../global_filter";
 import { usePluginContextMenuItems } from "../../plugin";
@@ -43,8 +42,6 @@ export function usePlaylistSongTableProps(
 	setIsColumnEditModalOpen: (open: boolean) => void,
 ): SongTableProps | undefined {
 	const songTableKeyType = SongTableKeyType.INDEX_PATH;
-
-	const notify = useNotification();
 
 	useAtomValue(syncPlaylistLoadingEffectAtom);
 	const isLoading = useAtomValue(isPlaylistLoadingAtom);
@@ -85,17 +82,14 @@ export function usePlaylistSongTableProps(
 							getSongTableContextMenuRemove(
 								songTableKeyType,
 								selectedPlaylist.name,
-								notify,
 								removePlaylistSongs,
 							),
 							getSongTableContextMenuClear(
 								selectedPlaylist.name,
-								notify,
 								clearPlaylist,
 							),
 							getSongTableContextMenuDropDuplicates(
 								selectedPlaylist.name,
-								notify,
 								dropDuplicatePlaylistSongs,
 							),
 						],

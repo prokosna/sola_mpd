@@ -9,10 +9,8 @@ import {
 	DEVICE_SETTING_KEY_SIMILARITY_SEARCH_TYPE,
 } from "../../../common";
 import { currentMpdProfileAtom } from "../../../profile/states/atoms/mpdProfileAtom";
-import {
-	type SimilaritySearchResult,
-	searchSimilarSongs,
-} from "../../functions/similaritySearch";
+import { searchSimilarSongs } from "../../application/searchSimilarSongs";
+import type { SimilaritySearchResult } from "../../functions/similaritySearch";
 import {
 	advancedSearchEndpointAtom,
 	advancedSearchQueryLimitAtom,

@@ -52,6 +52,26 @@ const DESKTOP_ENTRY_POINTS = [
 const DESKTOP_FORBIDDEN = ["socket.io", "express", "better-sqlite3"];
 const DESKTOP_FORBIDDEN_PREFIXES = ["@modelcontextprotocol/"];
 
+// Temporary: remove once the branch deleting this file has merged.
+const PURITY_EXCLUDED = [
+	"packages/frontend/src/features/radio_stations/functions/radioStationCommand.ts",
+];
+const FUNCTIONS_FORBIDDEN_FOLDERS = [
+	"services",
+	"repositories",
+	"states",
+	"application",
+	"transports",
+	"lib/messaging",
+	"lib/mantine",
+];
+const PROMISE_METHODS = new Set(["then", "catch", "finally"]);
+const FRONTEND_APPLICATION_FORBIDDEN_FOLDERS = [
+	"components",
+	"hooks",
+	"states",
+];
+
 const toPosix = (path) => path.split(sep).join("/");
 
 function isTestOnlyFile(file) {
@@ -144,7 +164,11 @@ function readImports(file) {
 			specifier: decl.moduleRequest.value,
 			line: lineOf(decl.start),
 			typeOnly: decl.entries.length > 0 && decl.entries.every((e) => e.isType),
-			names: decl.entries.map((e) => e.importName.name ?? "default"),
+			names: decl.entries.map((e) =>
+				e.importName.kind === "NamespaceObject"
+					? "*"
+					: (e.importName.name ?? "default"),
+			),
 		});
 	}
 	for (const decl of module.staticExports) {
@@ -161,6 +185,7 @@ function readImports(file) {
 				specifier,
 				line: lineOf(decl.start),
 				typeOnly: entries.every((e) => e.isType),
+				reexport: true,
 				names: entries.map((e) => e.importName.name ?? "*"),
 			});
 		}
@@ -182,9 +207,14 @@ function readImports(file) {
 	return imports;
 }
 
-/** True when a directory (not the file name) on the path has this name. */
+/** True when a directory (not the file name) on the path has this name or sub-path. */
 function hasSegment(path, segment) {
-	return toPosix(path).split("/").slice(0, -1).includes(segment);
+	// Relative to ROOT: folders above the checkout must not count.
+	const dirs = toPosix(relative(ROOT, resolve(ROOT, path)))
+		.split("/")
+		.slice(0, -1)
+		.join("/");
+	return `/${dirs}/`.includes(`/${segment}/`);
 }
 
 function importsFolder(fromFile, specifier, folders) {
@@ -195,6 +225,130 @@ function importsFolder(fromFile, specifier, folders) {
 	// A directory import resolves to its index file, whose parent is the folder.
 	const resolved = resolveSourceFile(target) ?? target;
 	return folders.some((f) => hasSegment(resolved, f));
+}
+
+/** True when the module itself exports the name. */
+function exportsName(file, name) {
+	const { module } = parseSync(file, readFileSync(file, "utf8"));
+	return module.staticExports
+		.flatMap((decl) => decl.entries)
+		.some(
+			(entry) =>
+				(entry.exportName.kind === "Default"
+					? "default"
+					: entry.exportName.name) === name,
+		);
+}
+
+/**
+ * The files an imported name can come from, following barrel re-exports so
+ * that a feature's `index.ts` cannot hide the folder a name lives in.
+ */
+function originFiles(file, name, seen = new Set()) {
+	const key = `${file}:${name}`;
+	if (seen.has(key)) {
+		return [];
+	}
+	seen.add(key);
+	const isBarrel = /(^|\/)index\.tsx?$/.test(toPosix(file));
+	if (!isBarrel) {
+		return name === "*" || exportsName(file, name) ? [file] : [];
+	}
+	const { module } = parseSync(file, readFileSync(file, "utf8"));
+	const origins = exportsName(file, name) || name === "*" ? [file] : [];
+	for (const entry of module.staticExports.flatMap((decl) => decl.entries)) {
+		if (!entry.moduleRequest) {
+			continue;
+		}
+		// `export * from` has no export name and may supply any name.
+		const exported = entry.exportName.name ?? undefined;
+		if (exported !== undefined && name !== "*" && exported !== name) {
+			continue;
+		}
+		// `export * from` never re-exports a default.
+		if (exported === undefined && name === "default") {
+			continue;
+		}
+		const target = rawTarget(file, entry.moduleRequest.value);
+		const next = target && resolveSourceFile(target);
+		if (next) {
+			const imported =
+				exported === undefined ? name : (entry.importName.name ?? "*");
+			origins.push(...originFiles(next, imported, seen));
+		}
+	}
+	return origins;
+}
+
+/** The files an import's names can come from, barrels followed. */
+function importOrigins(fromFile, imp) {
+	const target = rawTarget(fromFile, imp.specifier);
+	const resolved = target && resolveSourceFile(target);
+	if (!resolved) {
+		return [];
+	}
+	const names = imp.names.length > 0 ? imp.names : ["*"];
+	return names.flatMap((name) => originFiles(resolved, name));
+}
+
+/** True when any imported name is defined under one of the folders. */
+function importsFromFolder(fromFile, imp, folders) {
+	return (
+		importsFolder(fromFile, imp.specifier, folders) ||
+		importOrigins(fromFile, imp).some((origin) =>
+			folders.some((folder) => hasSegment(origin, folder)),
+		)
+	);
+}
+
+function importsFrontendApplication(fromFile, imp) {
+	return importOrigins(fromFile, imp).some(
+		(origin) =>
+			toPosix(relative(ROOT, origin)).startsWith("packages/frontend/") &&
+			hasSegment(origin, "application"),
+	);
+}
+
+function propertyName(member) {
+	return member.computed ? member.property.value : member.property.name;
+}
+
+/** Every piece of asynchronous syntax in a file, as `{ line, kind }`. */
+function findAsyncSyntax(file) {
+	const text = readFileSync(file, "utf8");
+	const { program } = parseSync(file, text);
+	const lineOf = createLineOf(text);
+	const found = [];
+	const visit = (node) => {
+		if (Array.isArray(node)) {
+			node.forEach(visit);
+			return;
+		}
+		if (typeof node?.type !== "string") {
+			return;
+		}
+		if (node.async === true) {
+			found.push({ line: lineOf(node.start), kind: "async function" });
+		} else if (
+			node.type === "AwaitExpression" ||
+			(node.type === "ForOfStatement" && node.await === true)
+		) {
+			found.push({ line: lineOf(node.start), kind: "await" });
+		} else if (node.type === "Identifier" && node.name === "Promise") {
+			found.push({ line: lineOf(node.start), kind: "reference to Promise" });
+		} else if (
+			node.type === "MemberExpression" &&
+			PROMISE_METHODS.has(propertyName(node))
+		) {
+			found.push({
+				line: lineOf(node.property.start),
+				kind: `.${propertyName(node)}()`,
+			});
+		}
+		Object.values(node).forEach(visit);
+	};
+	visit(program);
+	return found;
 }
 
 const findings = [];
@@ -213,6 +367,15 @@ for (const file of files) {
 	const abs = resolve(ROOT, file);
 	const inApplication = hasSegment(abs, "application");
 	const inTransports = hasSegment(abs, "transports");
+	const inFunctions = hasSegment(abs, "functions");
+	const inFrontendApplication =
+		inApplication && file.startsWith("packages/frontend/");
+
+	if (inFunctions && !PURITY_EXCLUDED.includes(file)) {
+		for (const { line, kind } of findAsyncSyntax(abs)) {
+			report(file, line, `functions/ must be pure: no ${kind}`);
+		}
+	}
 
 	for (const imp of readImports(abs)) {
 		const lib = packageName(imp.specifier);
@@ -226,6 +389,45 @@ for (const file of files) {
 				file,
 				imp.line,
 				`"${lib}" may only be imported by ${owners.join(", ")}`,
+			);
+		}
+
+		if (
+			inFunctions &&
+			!PURITY_EXCLUDED.includes(file) &&
+			importsFromFolder(abs, imp, FUNCTIONS_FORBIDDEN_FOLDERS)
+		) {
+			report(
+				file,
+				imp.line,
+				`functions/ must be pure: do not import from ${FUNCTIONS_FORBIDDEN_FOLDERS.join(", ")}: "${imp.specifier}"`,
+			);
+		}
+
+		if (
+			inFrontendApplication &&
+			importsFromFolder(abs, imp, FRONTEND_APPLICATION_FORBIDDEN_FOLDERS)
+		) {
+			report(
+				file,
+				imp.line,
+				`frontend use cases must not import from components, hooks or states: "${imp.specifier}"`,
+			);
+		}
+
+		// Barrels only pass a use case on; whoever imports it from them is checked.
+		const passesOn = imp.reexport && /(^|\/)index\.tsx?$/.test(file);
+		if (
+			!passesOn &&
+			!inApplication &&
+			!hasSegment(abs, "states") &&
+			!PURITY_EXCLUDED.includes(file) &&
+			importsFrontendApplication(abs, imp)
+		) {
+			report(
+				file,
+				imp.line,
+				`frontend use cases may only be imported by states/ and application/: "${imp.specifier}"`,
 			);
 		}
 

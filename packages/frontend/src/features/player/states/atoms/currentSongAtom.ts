@@ -4,8 +4,8 @@ import { atomWithRefresh, selectAtom } from "jotai/utils";
 import { atomWithSync } from "../../../../lib/jotai/atomWithSync";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../profile/states/atoms/mpdProfileAtom";
+import { fetchCurrentSong } from "../../application/fetchCurrentSong";
 import { isSameSong } from "../../functions/currentSong";
-import { fetchCurrentSong } from "../../functions/playerFetching";
 
 export const currentSongAsyncAtom = atomWithRefresh(async (get) => {
 	const mpdClient = get(mpdClientAtom);
