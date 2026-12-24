@@ -35,6 +35,7 @@ const fakeDeps = {
 	},
 	viewStateBlobRepository: {},
 	radioStationRepository: fakeRepository(),
+	radioStationsChangeNotifier: { changed: vi.fn() },
 	idGenerator: {},
 } as unknown as BackendDependencies;
 

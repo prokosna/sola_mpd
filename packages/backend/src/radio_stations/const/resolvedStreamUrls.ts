@@ -1,0 +1,2 @@
+export const MAX_RESOLVED_STREAM_URLS = 16;
+export const MAX_RESOLVED_STREAM_URL_LENGTH = 2048;

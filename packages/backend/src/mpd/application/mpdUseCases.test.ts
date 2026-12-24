@@ -47,7 +47,7 @@ const createMpdClient = (overrides?: Partial<MpdClient>): MpdClient => {
 		executeBulk: vi.fn(),
 		subscribe: vi.fn(),
 		unsubscribe: vi.fn(),
-		appendFirstPlaylistEntry: vi.fn(),
+		listPlaylistEntries: vi.fn(),
 		readEmbeddedPicture: vi.fn(),
 		readFolderPicture: vi.fn(),
 		...overrides,
@@ -170,7 +170,7 @@ describe("mpdUseCases", () => {
 		const handler: MpdSubscriptionHandler = () => {};
 		const mpdClient = createMpdClient({
 			unsubscribe: vi.fn().mockResolvedValue(true),
-			appendFirstPlaylistEntry: vi.fn(),
+			listPlaylistEntries: vi.fn(),
 			readEmbeddedPicture: vi.fn(),
 			readFolderPicture: vi.fn(),
 		});
@@ -199,7 +199,7 @@ describe("mpdUseCases", () => {
 		});
 		const mpdClient = createMpdClient({
 			unsubscribe: vi.fn().mockResolvedValue(true),
-			appendFirstPlaylistEntry: vi.fn(),
+			listPlaylistEntries: vi.fn(),
 			readEmbeddedPicture: vi.fn(),
 			readFolderPicture: vi.fn(),
 		});

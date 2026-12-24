@@ -1,8 +1,5 @@
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
-import {
-	SOCKETIO_RADIO_STATION_COMMAND,
-	SOCKETIO_RADIO_STATIONS_CHANGED,
-} from "@sola_mpd/shared/src/const/socketio.js";
+import { SOCKETIO_RADIO_STATION_COMMAND } from "@sola_mpd/shared/src/const/socketio.js";
 import {
 	type RadioStation,
 	type RadioStationRequest,
@@ -26,12 +23,14 @@ import { playRadioStationUseCase } from "../application/playRadioStationUseCase.
 import { removeRadioStationUseCase } from "../application/removeRadioStationUseCase.js";
 import { updateRadioStationUseCase } from "../application/updateRadioStationUseCase.js";
 import type { RadioStationsChange } from "../functions/radioStationsOperations.js";
+import type { RadioStationsChangeNotifier } from "../services/RadioStationsChangeNotifier.js";
 
 type RadioStationHandlerDependencies = {
 	radioStationRepository: ConfigRepository<RadioStations>;
 	idGenerator: IdGenerator;
 	configRepositories: Pick<ConfigRepositories, "mpdProfileState">;
 	mpdClient: MpdClient;
+	radioStationsChangeNotifier: RadioStationsChangeNotifier;
 };
 
 function executeMutation(
@@ -41,28 +40,36 @@ function executeMutation(
 	>,
 	deps: RadioStationHandlerDependencies,
 ): RadioStationsChange {
-	const { radioStationRepository, idGenerator } = deps;
+	const {
+		radioStationRepository,
+		radioStationsChangeNotifier: notifier,
+		idGenerator,
+	} = deps;
 	switch (command.case) {
 		case "add":
 			return addRadioStationUseCase(
 				radioStationRepository,
+				notifier,
 				idGenerator,
 				command.value,
 			);
 		case "update":
 			return updateRadioStationUseCase(
 				radioStationRepository,
+				notifier,
 				command.value.id,
 				command.value,
 			);
 		case "remove":
 			return removeRadioStationUseCase(
 				radioStationRepository,
+				notifier,
 				command.value.id,
 			);
 		case "move":
 			return moveRadioStationUseCase(
 				radioStationRepository,
+				notifier,
 				command.value.id,
 				command.value.toIndex,
 			);
@@ -89,7 +96,7 @@ export function registerRadioStationHandlers(
 	server: MessagingServer,
 	deps: RadioStationHandlerDependencies,
 ): void {
-	server.handle(SOCKETIO_RADIO_STATION_COMMAND, async (msg, peer) => {
+	server.handle(SOCKETIO_RADIO_STATION_COMMAND, async (msg) => {
 		try {
 			const { command } = fromBinary(RadioStationRequestSchema, msg);
 			if (command.case === undefined) {
@@ -100,7 +107,6 @@ export function registerRadioStationHandlers(
 					listRadioStationsUseCase(deps.radioStationRepository),
 				);
 			}
-			// Playback leaves the stored stations alone, so nothing is broadcast.
 			if (command.case === "play" || command.case === "enqueue") {
 				const playback =
 					command.case === "play"
@@ -110,6 +116,7 @@ export function registerRadioStationHandlers(
 					stationId: command.value.id,
 					profileName: command.value.profileName,
 					radioStationRepository: deps.radioStationRepository,
+					radioStationsChangeNotifier: deps.radioStationsChangeNotifier,
 					mpdProfileStateRepository: deps.configRepositories.mpdProfileState,
 					mpdClient: deps.mpdClient,
 				});
@@ -119,15 +126,6 @@ export function registerRadioStationHandlers(
 			const change = executeMutation(command, deps);
 			if (!change.ok) {
 				return createRadioStationErrorBuffer(change.message);
-			}
-
-			try {
-				server.broadcast(SOCKETIO_RADIO_STATIONS_CHANGED, new Uint8Array(0), {
-					except: peer.id,
-				});
-			} catch (err) {
-				// The change is already saved.
-				console.error(err);
 			}
 			return createStationsBuffer(change.value);
 		} catch (err) {

@@ -10,11 +10,16 @@ import type { ConfigRepository } from "../../configs/repositories/ConfigReposito
 import { findMpdProfile } from "../../mpd/functions/findMpdProfile.js";
 import type { MpdClient } from "../../mpd/services/MpdClient.js";
 import { findRadioStation } from "../functions/findRadioStation.js";
+import { recordResolvedStreamUrls } from "../functions/recordResolvedStreamUrls.js";
+import { selectQueuedStation } from "../functions/selectQueuedStation.js";
+import { selectStreamUrls } from "../functions/selectStreamUrls.js";
+import type { RadioStationsChangeNotifier } from "../services/RadioStationsChangeNotifier.js";
 
 export type RadioStationPlaybackInput = {
 	stationId: string;
 	profileName: string;
 	radioStationRepository: ConfigRepository<RadioStations>;
+	radioStationsChangeNotifier: RadioStationsChangeNotifier;
 	mpdProfileStateRepository: ConfigRepository<MpdProfileState>;
 	mpdClient: MpdClient;
 };
@@ -39,25 +44,43 @@ export async function enqueueRadioStationUseCase(
 		throw new Error(`Unknown MPD profile: ${profileName}`);
 	}
 
+	let uri = station.url;
 	if (isPlaylistUrl(station.url)) {
-		const songId = await mpdClient.appendFirstPlaylistEntry(
-			profile,
-			station.url,
+		const streamUrls = selectStreamUrls(
+			await mpdClient.listPlaylistEntries(profile, station.url),
 		);
-		if (songId === undefined) {
+		if (streamUrls.length === 0) {
 			throw new Error("The playlist has no playable entry");
 		}
-		return { station, songId };
+		const recorded = recordResolvedStreamUrls(
+			input.radioStationRepository.get(),
+			stationId,
+			station.url,
+			streamUrls,
+		);
+		if (recorded !== "unchanged") {
+			// Only names rows in the UI, so the station still plays if saving fails.
+			try {
+				input.radioStationRepository.update(recorded);
+				input.radioStationsChangeNotifier.changed();
+			} catch (err) {
+				console.error(err);
+			}
+		}
+		uri = streamUrls[0];
 	}
 
 	const response = await mpdClient.execute(
 		create(MpdRequestSchema, {
 			profile,
-			command: { case: "addid", value: { uri: station.url } },
+			command: { case: "addid", value: { uri } },
 		}),
 	);
 	if (response.command.case !== "addid") {
 		throw new Error(`Unexpected addid response: ${response.command.case}`);
 	}
-	return { station, songId: response.command.value.id };
+	return {
+		station: selectQueuedStation(input.radioStationRepository.get(), station),
+		songId: response.command.value.id,
+	};
 }

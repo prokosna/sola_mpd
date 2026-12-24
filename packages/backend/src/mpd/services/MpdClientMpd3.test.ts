@@ -307,62 +307,51 @@ describe("MpdClientMpd3 pictures", () => {
 	});
 });
 
-describe("MpdClientMpd3 appendFirstPlaylistEntry", () => {
+describe("MpdClientMpd3 listPlaylistEntries", () => {
 	beforeEach(() => {
 		connect.mockClear();
 	});
 
-	const prepare = async (response: string) => {
+	const prepare = async (records: Record<string, unknown>[]) => {
 		const profile = createProfile();
 		await mpdClientMpd3.subscribe(profile, () => {});
 		const client = await connectedClient(0);
 		client.streamCommand.mockResolvedValue(
 			new ReadableStream({
 				start(controller) {
-					controller.enqueue({ playlist: "4" });
+					for (const record of records) {
+						controller.enqueue(record);
+					}
 					controller.close();
 				},
 			}),
 		);
-		client.sendCommands.mockResolvedValue(response);
 		return { profile, client };
 	};
 
-	const response = (lengthAfter: number) =>
-		[
-			"playlistlength: 0",
-			"list_OK",
-			"list_OK",
-			`playlistlength: ${lengthAfter}`,
-			"list_OK",
-			"cpos: 0",
-			"Id: 11",
-			"list_OK",
-			"OK",
-		].join("\n");
-
-	it("loads one entry in a single command list and returns its id", async () => {
-		const { profile, client } = await prepare(response(1));
+	it("returns the file values without touching the queue", async () => {
+		const { profile, client } = await prepare([
+			{ file: "http://example.com/1" },
+			{ file: "http://example.com/2" },
+		]);
 
 		await expect(
-			mpdClientMpd3.appendFirstPlaylistEntry(
-				profile,
-				"http://example.com/a\\b.pls",
-			),
-		).resolves.toBe("11");
-		expect(client.sendCommands).toHaveBeenCalledExactlyOnceWith([
-			{ name: "status", args: [] },
-			{ name: "load", args: ["http://example.com/a\\b.pls", "0:1"] },
-			{ name: "status", args: [] },
-			{ name: "plchangesposid", args: ["4"] },
-		]);
+			mpdClientMpd3.listPlaylistEntries(profile, "http://example.com/a.pls"),
+		).resolves.toEqual(["http://example.com/1", "http://example.com/2"]);
+		expect(client.streamCommand).toHaveBeenCalledExactlyOnceWith({
+			name: "listplaylist",
+			args: ["http://example.com/a.pls"],
+		});
+		expect(client.sendCommands).not.toHaveBeenCalled();
 	});
 
-	it("resolves to undefined when nothing was appended", async () => {
-		const { profile } = await prepare(response(0));
+	it("stops collecting at 256 entries", async () => {
+		const { profile } = await prepare(
+			Array.from({ length: 300 }, (_, i) => ({ file: `${i}` })),
+		);
 
 		await expect(
-			mpdClientMpd3.appendFirstPlaylistEntry(profile, "http://e.com/a.pls"),
-		).resolves.toBeUndefined();
+			mpdClientMpd3.listPlaylistEntries(profile, "http://e.com/a.pls"),
+		).resolves.toHaveLength(256);
 	});
 });

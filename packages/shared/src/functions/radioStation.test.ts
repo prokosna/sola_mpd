@@ -1,9 +1,13 @@
-import { create } from "@bufbuild/protobuf";
+import { create, fromJson } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 
-import { RadioStationSchema } from "../models/radio_station_pb.js";
+import {
+	RadioStationSchema,
+	RadioStationsSchema,
+} from "../models/radio_station_pb.js";
 
 import {
+	findRadioStationByUrl,
 	findRadioStationForUri,
 	isPlaylistUrl,
 	normalizeStreamUrl,
@@ -60,6 +64,45 @@ describe("findRadioStationForUri", () => {
 		"music/track.flac",
 	])("does not match %s", (uri) => {
 		expect(findRadioStationForUri(uri, [station])).toBeUndefined();
+	});
+});
+
+describe("findRadioStationForUri with resolved URLs", () => {
+	const playlist = create(RadioStationSchema, {
+		id: "p",
+		url: "http://example.com/a.pls",
+		resolvedStreamUrls: ["HTTP://Mirror.example.com:80/live"],
+	});
+	const mirror = "http://mirror.example.com/live";
+
+	it("matches a resolved URL", () => {
+		expect(findRadioStationForUri(mirror, [station, playlist])).toBe(playlist);
+	});
+
+	it("prefers a station registered with that URL", () => {
+		const direct = create(RadioStationSchema, { id: "d", url: mirror });
+
+		expect(findRadioStationForUri(mirror, [playlist, direct])).toBe(direct);
+	});
+
+	it("is not matched by URL lookup, which sees registered URLs only", () => {
+		expect(findRadioStationByUrl(mirror, [playlist])).toBeUndefined();
+		expect(findRadioStationByUrl(playlist.url, [playlist])).toBe(playlist);
+		expect(findRadioStationByUrl("not a url", [playlist])).toBeUndefined();
+	});
+
+	it("does not block registering a mirror directly", () => {
+		expect(
+			validateRadioStationInput({ name: "M", url: mirror }, [playlist]),
+		).toEqual([]);
+	});
+
+	it("loads a document saved without the field", () => {
+		const loaded = fromJson(RadioStationsSchema, {
+			stations: [{ id: "a", url: station.url }],
+		});
+
+		expect(loaded.stations[0].resolvedStreamUrls).toEqual([]);
 	});
 });
 

@@ -4,6 +4,9 @@ message RadioStation {
   string id = 1;
   string name = 2;
   string url = 3;
+  // The stream URLs this station's playlist URL resolved to, newest first,
+  // bounded; always empty for a plain stream URL.
+  repeated string resolved_stream_urls = 4;
 }
 
 // Persisted. The order of `stations` is the display order.

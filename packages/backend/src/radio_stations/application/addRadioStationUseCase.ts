@@ -5,9 +5,11 @@ import {
 	addRadioStation,
 	type RadioStationsChange,
 } from "../functions/radioStationsOperations.js";
+import type { RadioStationsChangeNotifier } from "../services/RadioStationsChangeNotifier.js";
 
 export const addRadioStationUseCase = (
 	repository: ConfigRepository<RadioStations>,
+	notifier: RadioStationsChangeNotifier,
 	idGenerator: IdGenerator,
 	input: { name: string; url: string },
 ): RadioStationsChange => {
@@ -18,6 +20,7 @@ export const addRadioStationUseCase = (
 	);
 	if (change.ok) {
 		repository.update(change.value);
+		notifier.changed();
 	}
 	return change;
 };
