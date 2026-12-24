@@ -9,4 +9,4 @@ allowBuilds:
   esbuild: false
 
 minimumReleaseAgeExclude:
-  - "@prokosna/mpd3@2.2.0"
+  - "@prokosna/mpd3@3.0.0"

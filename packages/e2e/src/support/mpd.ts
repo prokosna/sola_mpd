@@ -75,7 +75,8 @@ async function waitForMpdReady(
 			if (
 				listOutput.includes("sample1.flac") &&
 				listOutput.includes("sample2.flac") &&
-				listOutput.includes("sample3.flac")
+				listOutput.includes("sample3.flac") &&
+				listOutput.includes("tags.flac")
 			) {
 				return;
 			}
