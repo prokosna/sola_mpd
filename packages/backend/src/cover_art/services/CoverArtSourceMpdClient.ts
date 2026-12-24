@@ -14,6 +14,8 @@ function toCoverArt(picture: MpdPicture | undefined): CoverArt | undefined {
 }
 
 export class CoverArtSourceMpdClient implements CoverArtSource {
+	readonly kind = "local";
+
 	constructor(private readonly mpdClient: MpdClient) {}
 
 	async find({ profile, path }: CoverArtQuery): Promise<CoverArt | undefined> {

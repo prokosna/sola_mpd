@@ -1,10 +1,15 @@
+import { coverArtPolicyTag } from "@sola_mpd/shared/src/functions/coverArtPolicy.js";
 import type { MpdProfileState } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import type { ConfigRepository } from "../../configs/repositories/ConfigRepository.js";
 import { findMpdProfile } from "../../mpd/functions/findMpdProfile.js";
-import { coverArtCacheKey } from "../functions/coverArtFunctions.js";
+import type { WorkspaceSettingsReader } from "../../workspace_settings/repositories/WorkspaceSettingsRepository.js";
+import {
+	coverArtCacheKey,
+	selectCoverArtSources,
+} from "../functions/coverArtFunctions.js";
 import type { CoverArtCache } from "../repositories/CoverArtCache.js";
 import type { CoverArtSource } from "../services/CoverArtSource.js";
-import type { CoverArt } from "../types/coverArt.js";
+import type { CoverArtLookup } from "../types/coverArt.js";
 
 export class UnknownCoverArtProfileError extends Error {}
 
@@ -12,10 +17,12 @@ export async function findCoverArt(input: {
 	profileName: string;
 	path: string;
 	version: string;
+	expectedPolicyTag?: string;
 	mpdProfileStateRepository: ConfigRepository<MpdProfileState>;
 	coverArtCache: CoverArtCache;
 	coverArtSources: CoverArtSource[];
-}): Promise<CoverArt | undefined> {
+	workspaceSettings: WorkspaceSettingsReader;
+}): Promise<CoverArtLookup> {
 	const { path, coverArtCache } = input;
 	const profile = findMpdProfile(
 		input.mpdProfileStateRepository.get(),
@@ -27,19 +34,22 @@ export async function findCoverArt(input: {
 		);
 	}
 
-	const key = coverArtCacheKey(profile, path, input.version);
+	const { coverArt: policy } = input.workspaceSettings.get();
+	const policyTag = coverArtPolicyTag(policy);
+	const isPolicyCurrent = input.expectedPolicyTag === policyTag;
+	const key = coverArtCacheKey(profile, path, input.version, policyTag);
 	const cached = coverArtCache.get(key);
 	if (cached !== undefined) {
-		return cached.coverArt;
+		return { coverArt: cached.coverArt, isPolicyCurrent };
 	}
 
 	const errors: unknown[] = [];
-	for (const source of input.coverArtSources) {
+	for (const source of selectCoverArtSources(input.coverArtSources, policy)) {
 		try {
 			const coverArt = await source.find({ profile, path });
 			if (coverArt !== undefined) {
 				coverArtCache.set(key, { coverArt });
-				return coverArt;
+				return { coverArt, isPolicyCurrent };
 			}
 		} catch (err) {
 			console.warn(`Failed to look up cover art for ${path}:`, err);
@@ -50,5 +60,5 @@ export async function findCoverArt(input: {
 		throw new AggregateError(errors, `Cover art lookup failed for ${path}`);
 	}
 	coverArtCache.set(key, {});
-	return undefined;
+	return { isPolicyCurrent };
 }

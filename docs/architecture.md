@@ -115,6 +115,29 @@ folders may be used at the package level.
   coordination. Use ports/adapters as the test boundary and cover the success path plus key
   failure or idempotency paths.
 
+## Workspace settings
+
+Settings that apply to every device live in one server-side document,
+`WorkspaceSettings` (`workspace_settings.proto`), owned by the `workspace_settings` feature.
+
+- It holds flags, choices and thresholds. Collections get their own document; secrets are
+  server environment variables.
+- The backend reads it through `WorkspaceSettingsReader`, which other features receive from
+  the composition root. It is always resolved: every section present, defaults applied.
+- It is written only by the `updateWorkspaceSettings` use case. It is not exposed on the
+  `SOCKETIO_CONFIG_*` channels or the Raw Data editor.
+- On the frontend, other features use only the read atoms exported by the feature's
+  `index.ts` (`coverArtSettingsAtom`). Adding a setting that other features read means
+  exporting its read atom from that index and adding the atom's file to
+  `WORKSPACE_SETTINGS_PUBLIC_FILES` in `scripts/lint-architecture.mjs`.
+
+To add a setting:
+
+1. Add the proto field; use `optional` when its default is not the zero value.
+2. Give it that default, or its new section, in `resolveWorkspaceSettings`.
+3. Handle it in `applyWorkspaceSettingsUpdate` (a new section also gets an update command).
+4. Add the UI.
+
 ## Enforced invariants
 
 `pnpm lint_architecture` (part of `pnpm lint`, an error gate) enforces these import rules
@@ -140,6 +163,13 @@ on non-test source:
   `XMLHttpRequest`, `WebSocket`, `document` or `window`.
 - Frontend use cases (`application/`) do not import from `components/`, `hooks/` or `states/`,
   and are imported only by `states/` and `application/`.
+- Outside `workspace_settings/` and the composition roots (`createBackendDependencies.ts`,
+  `useJotaiStore.tsx`), imports from a `workspace_settings/` folder are type-only. The
+  exceptions are the frontend's public read atoms and the handler registration in
+  `registerMessagingHandlers.ts`.
+- The workspace settings channel names, document key and file name are imported only inside
+  `workspace_settings/` and the composition roots; `migrateConfigDocument.ts` also imports the
+  document key.
 
 ## Testing
 

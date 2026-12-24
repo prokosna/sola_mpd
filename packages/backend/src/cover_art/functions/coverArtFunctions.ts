@@ -1,3 +1,5 @@
+import type { CoverArtSourceKind } from "../types/coverArt.js";
+
 type Signature = {
 	mimeType: string;
 	parts: { offset: number; bytes: number[] }[];
@@ -56,6 +58,33 @@ export function coverArtCacheKey(
 	server: { host: string; port: number },
 	path: string,
 	version: string,
+	policyTag: string,
 ): string {
-	return JSON.stringify([server.host, server.port, path, version]);
+	return JSON.stringify([server.host, server.port, path, version, policyTag]);
+}
+
+export function selectCoverArtSources<T extends { kind: CoverArtSourceKind }>(
+	sources: T[],
+	policy: { webSourcesEnabled: boolean } | undefined,
+): T[] {
+	return sources.filter(
+		(source) => source.kind !== "web" || policy?.webSourcesEnabled === true,
+	);
+}
+
+// A response made under another policy than its URL names must not be cached.
+export function coverArtCacheControl({
+	found,
+	isPolicyCurrent,
+}: {
+	found: boolean;
+	isPolicyCurrent: boolean;
+}): string {
+	if (!isPolicyCurrent) {
+		return "no-store";
+	}
+	// A found cover is immutable because the URL is versioned.
+	return found
+		? "private, max-age=31536000, immutable"
+		: "private, max-age=3600";
 }

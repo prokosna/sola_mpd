@@ -3,6 +3,7 @@ import {
 	type MpdProfileState,
 	MpdProfileStateSchema,
 } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
+import { WorkspaceSettingsSchema } from "@sola_mpd/shared/src/models/workspace_settings_pb.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConfigRepository } from "../../configs/repositories/ConfigRepository.js";
 import type {
@@ -19,9 +20,16 @@ const state = create(MpdProfileStateSchema, {
 	profiles: [{ name: "default", host: "localhost", port: 6600 }],
 });
 
-const hit = (): CoverArtSource => ({ find: vi.fn(async () => cover) });
-const miss = (): CoverArtSource => ({ find: vi.fn(async () => undefined) });
+const hit = (kind: CoverArtSource["kind"] = "local"): CoverArtSource => ({
+	kind,
+	find: vi.fn(async () => cover),
+});
+const miss = (): CoverArtSource => ({
+	kind: "local",
+	find: vi.fn(async () => undefined),
+});
 const failure = (): CoverArtSource => ({
+	kind: "local",
 	find: vi.fn(async () => {
 		throw new Error("boom");
 	}),
@@ -29,9 +37,17 @@ const failure = (): CoverArtSource => ({
 
 let stored: Map<string, CoverArtCacheEntry>;
 let coverArtCache: CoverArtCache;
+let webSourcesEnabled: boolean;
 
-const find = (coverArtSources: CoverArtSource[], profileName = "default") =>
+const lookUp = (
+	coverArtSources: CoverArtSource[],
+	{
+		profileName = "default",
+		expectedPolicyTag,
+	}: { profileName?: string; expectedPolicyTag?: string } = {},
+) =>
 	findCoverArt({
+		expectedPolicyTag,
 		profileName,
 		path: "a/b.flac",
 		version: "1",
@@ -40,11 +56,21 @@ const find = (coverArtSources: CoverArtSource[], profileName = "default") =>
 		} as unknown as ConfigRepository<MpdProfileState>,
 		coverArtCache,
 		coverArtSources,
+		workspaceSettings: {
+			get: () =>
+				create(WorkspaceSettingsSchema, {
+					coverArt: { webSourcesEnabled },
+				}),
+		},
 	});
+
+const find = async (coverArtSources: CoverArtSource[], profileName?: string) =>
+	(await lookUp(coverArtSources, { profileName })).coverArt;
 
 describe("findCoverArt", () => {
 	beforeEach(() => {
 		stored = new Map();
+		webSourcesEnabled = false;
 		coverArtCache = {
 			get: (key) => stored.get(key),
 			set: (key, entry) => {
@@ -71,6 +97,42 @@ describe("findCoverArt", () => {
 		await expect(find([source])).resolves.toBeUndefined();
 		expect(source.find).toHaveBeenCalledTimes(1);
 	});
+
+	it("asks web sources only when they are enabled", async () => {
+		const web = hit("web");
+
+		await expect(find([web])).resolves.toBeUndefined();
+		expect(web.find).not.toHaveBeenCalled();
+
+		webSourcesEnabled = true;
+		await expect(find([web])).resolves.toBe(cover);
+	});
+
+	it("does not serve a result cached under the other policy", async () => {
+		webSourcesEnabled = true;
+		await expect(find([hit("web")])).resolves.toBe(cover);
+
+		webSourcesEnabled = false;
+		await expect(find([miss()])).resolves.toBeUndefined();
+	});
+
+	it.each([
+		["w0", true],
+		["w1", false],
+		[undefined, false],
+	])(
+		"reports whether the expected policy %s is current, cached or not",
+		async (expectedPolicyTag, isPolicyCurrent) => {
+			const sources = [hit()];
+
+			for (const _ of ["fresh", "cached"]) {
+				await expect(lookUp(sources, { expectedPolicyTag })).resolves.toEqual({
+					coverArt: cover,
+					isPolicyCurrent,
+				});
+			}
+		},
+	);
 
 	it("tries the next source after an error", async () => {
 		await expect(find([failure(), hit()])).resolves.toBe(cover);
