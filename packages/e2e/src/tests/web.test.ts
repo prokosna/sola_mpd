@@ -7,6 +7,7 @@ import {
 	reflectsDatabaseUpdates,
 	reflectsDatabaseUpdatesOnLibraryPages,
 } from "../scenarios/databaseUpdates.js";
+import { findsAndQueuesSongsNeedingEscaping } from "../scenarios/escaping.js";
 import { excludesSongsAndClearsFromPill } from "../scenarios/globalFilter.js";
 import { connectAndBrowse, opensIntoHome } from "../scenarios/mpdProfile.js";
 import { createsAndDeletesPlaylist } from "../scenarios/playlist.js";
@@ -95,6 +96,10 @@ test.describe
 			[
 				"adds, renames, queues and deletes a radio station",
 				managesAndQueuesRadioStation,
+			],
+			[
+				"finds and queues songs whose tags and file names need escaping",
+				findsAndQueuesSongsNeedingEscaping,
 			],
 		] as const) {
 			test(title, async () => {
