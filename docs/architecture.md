@@ -8,9 +8,6 @@ file to an existing feature or creating a new feature folder. The short version 
 
 Hexagonal architecture with a functional core. Pure functions carry the business logic;
 every external dependency is reached through a Port (interface) implemented by an Adapter.
-The inbound side and the composition root follow
-[ADR 0001](adr/0001-inbound-messaging-and-composition-root.md); code written before it is being
-migrated and may not match yet.
 
 - **Ports** use pure business names — `MpdClient`, `NotificationService`. No `Port`/`Adapter`
   suffix, no technology in the name.
@@ -29,7 +26,10 @@ migrated and may not match yet.
   `MessagingServer` (`packages/backend/src/lib/messaging/`) mirrors the frontend's
   `MessagingClient`; its adapters are `MessagingServerSocketIo` and, in `packages/desktop`,
   `MessagingServerElectronIpc`. A channel port used by one feature lives in that feature's
-  `transports` (`McpMessageHandler`).
+  `transports` (`McpMessageHandler`, which keeps `node:http` types because MCP is served only
+  over HTTP).
+- Wire channel names (`SOCKETIO_*`) are part of the protocol and keep their names on every
+  transport, including Electron IPC.
 - **Registration functions**, `register<Feature>Handlers(server, deps)` in the feature's
   `transports`, bind channels to use cases: decode the request, call the use case, encode the
   response, map failures to the feature's error response. MCP tools follow the same shape
@@ -39,7 +39,7 @@ migrated and may not match yet.
 - **Errors.** A handler that throws or rejects makes the caller's promise reject on every
   channel. Responses that have an error case keep it; channels that succeed with an empty
   response reject; streamed results report failures on their callback channel. Nothing is
-  swallowed into an empty or default response. Details in ADR 0001.
+  swallowed into an empty or default response.
 
 ### Composition root
 
