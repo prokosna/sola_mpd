@@ -182,9 +182,9 @@ export function convertStringToSongMetadataValue(
 }
 
 export function convertSongMetadataValueToString(
-	value: Song_MetadataValue,
+	value: Song_MetadataValue | undefined,
 ): string {
-	switch (value.value.case) {
+	switch (value?.value.case) {
 		case "floatValue":
 			return String(value.value.value.value);
 		case "intValue":

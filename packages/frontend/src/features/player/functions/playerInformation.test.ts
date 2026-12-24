@@ -7,7 +7,10 @@ import {
 } from "@sola_mpd/shared/src/models/song_pb.js";
 import { describe, expect, it } from "vitest";
 
-import { formatSongInformationLines } from "./playerInformation";
+import {
+	formatCompactSongInformationLines,
+	formatSongInformationLines,
+} from "./playerInformation";
 
 const ALL_TAGS = [
 	Song_MetadataTag.TITLE,
@@ -16,6 +19,7 @@ const ALL_TAGS = [
 	Song_MetadataTag.ALBUM_ARTIST,
 	Song_MetadataTag.COMPOSER,
 	Song_MetadataTag.DATE,
+	Song_MetadataTag.NAME,
 ];
 
 function createStringValue(value: string) {
@@ -68,6 +72,107 @@ describe("playerInformation", () => {
 			});
 			const result = formatSongInformationLines(song);
 			expect(result.thirdLine).toBe("Album Artist");
+		});
+
+		it.each([
+			[
+				"Name and Title",
+				{ name: "Station", title: "Now Playing" },
+				["Now Playing", "Station"],
+			],
+			["Name only", { name: "Station", title: "" }, ["Station", ""]],
+			["neither", { name: "", title: "" }, ["https://example.com/live", ""]],
+			[
+				"Title equal to Name",
+				{ name: "Station", title: "Station" },
+				["Station", ""],
+			],
+		])("should format a stream with %s", (_, { name, title }, expected) => {
+			const song = createSong({
+				[Song_MetadataTag.NAME]: name,
+				[Song_MetadataTag.TITLE]: title,
+			});
+			song.path = "https://example.com/live";
+
+			const result = formatSongInformationLines(song);
+
+			expect([result.firstLine, result.secondLine]).toEqual(expected);
+			expect(result.thirdLine).toBe("");
+		});
+
+		it("should keep the album and artist lines of a file:// song", () => {
+			const song = createSong({
+				[Song_MetadataTag.TITLE]: "Title",
+				[Song_MetadataTag.ALBUM]: "Album",
+				[Song_MetadataTag.ARTIST]: "Artist",
+			});
+			song.path = "file:///music/track.flac";
+
+			expect(formatSongInformationLines(song)).toEqual({
+				firstLine: "Title",
+				secondLine: "Album",
+				thirdLine: "Artist",
+			});
+		});
+
+		it("should ignore NAME for a database song", () => {
+			const song = createSong({
+				[Song_MetadataTag.NAME]: "Station",
+				[Song_MetadataTag.ALBUM]: "Album",
+			});
+			song.path = "music/track.flac";
+
+			const result = formatSongInformationLines(song);
+
+			expect([result.firstLine, result.secondLine]).toEqual(["", "Album"]);
+		});
+	});
+
+	describe("formatCompactSongInformationLines", () => {
+		it.each([
+			[
+				"a normal song",
+				"music/track.flac",
+				{
+					[Song_MetadataTag.TITLE]: "Title",
+					[Song_MetadataTag.ALBUM]: "Album",
+					[Song_MetadataTag.ARTIST]: "Artist",
+				},
+				{ top: "Title / Album", bottom: "Artist" },
+			],
+			[
+				"a song without an artist",
+				"music/track.flac",
+				{ [Song_MetadataTag.TITLE]: "Title" },
+				{ top: "Title", bottom: "-" },
+			],
+			[
+				"a stream with Title and Name",
+				"https://example.com/live",
+				{
+					[Song_MetadataTag.TITLE]: "Now Playing",
+					[Song_MetadataTag.NAME]: "Station",
+				},
+				{ top: "Now Playing", bottom: "Station" },
+			],
+			[
+				"a stream with Name only",
+				"https://example.com/live",
+				{ [Song_MetadataTag.NAME]: "Station" },
+				{ top: "Station", bottom: "" },
+			],
+		])("should format %s", (_, path, values, expected) => {
+			const song = createSong(values);
+			song.path = path;
+
+			expect(formatCompactSongInformationLines(song)).toEqual(expected);
+		});
+
+		it("should format the not playing state", () => {
+			expect(formatCompactSongInformationLines(undefined)).toEqual({
+				top: "Not playing",
+				bottom: "-",
+			});
 		});
 	});
 });

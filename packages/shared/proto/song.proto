@@ -43,6 +43,7 @@ message Song {
     LABEL = 16;
     ADDED_AT = 17;
     TIME = 18;
+    NAME = 19;
   }
 
   message MetadataValue {

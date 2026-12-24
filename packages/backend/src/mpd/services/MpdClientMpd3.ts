@@ -17,6 +17,7 @@ import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 import { DeepMap } from "@sola_mpd/shared/src/utils/DeepMap.js";
 import { buildMpdCommand } from "../functions/mpdCommandBuilder.js";
 import {
+	parseAddedSongId,
 	parseFolder,
 	parseMpdEventType,
 	parseMpdOutputDevice,
@@ -328,6 +329,17 @@ export class MpdClientMpd3 implements MpdClient {
 				return create(MpdResponseSchema, {
 					command: { case: req.command.case, value: {} },
 				});
+
+			case "addid": {
+				const ret = await this.streamCommandToObject(client, cmd);
+				const id = parseAddedSongId(ret);
+				if (id === undefined) {
+					throw new Error(`Invalid addid response: ${JSON.stringify(ret)}`);
+				}
+				return create(MpdResponseSchema, {
+					command: { case: "addid", value: { id } },
+				});
+			}
 
 			case "getvol": {
 				const ret = await this.streamCommandToObject(client, cmd);

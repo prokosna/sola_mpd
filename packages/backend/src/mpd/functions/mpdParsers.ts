@@ -158,20 +158,17 @@ export function parseSong(v?: Record<string, unknown>): Song | undefined {
 	});
 
 	const duration =
-		raw.duration && !Number.isNaN(+raw.duration) ? +raw.duration : undefined;
-	song.metadata[Song_MetadataTag.DURATION] = create(Song_MetadataValueSchema, {
-		value: {
-			case: "floatValue",
-			value: create(FloatValueSchema, { value: duration }),
-		},
-	});
-
-	song.metadata[Song_MetadataTag.TIME] = create(Song_MetadataValueSchema, {
-		value: {
-			case: "floatValue",
-			value: create(FloatValueSchema, { value: duration }),
-		},
-	});
+		raw.duration && Number.isFinite(+raw.duration) ? +raw.duration : undefined;
+	if (duration !== undefined) {
+		for (const tag of [Song_MetadataTag.DURATION, Song_MetadataTag.TIME]) {
+			song.metadata[tag] = create(Song_MetadataValueSchema, {
+				value: {
+					case: "floatValue",
+					value: create(FloatValueSchema, { value: duration }),
+				},
+			});
+		}
+	}
 
 	const format = raw.format ? parseAudioFormat(raw.format) : undefined;
 	song.metadata[Song_MetadataTag.FORMAT] = create(Song_MetadataValueSchema, {
@@ -246,7 +243,22 @@ export function parseSong(v?: Record<string, unknown>): Song | undefined {
 		},
 	});
 
+	const name = raw.name ? raw.name : "";
+	song.metadata[Song_MetadataTag.NAME] = create(Song_MetadataValueSchema, {
+		value: {
+			case: "stringValue",
+			value: create(StringValueSchema, { value: name }),
+		},
+	});
+
 	return song;
+}
+
+export function parseAddedSongId(
+	v?: Record<string, unknown>,
+): string | undefined {
+	const id = normalizeRecord(v)?.id;
+	return id === "" ? undefined : id;
 }
 
 function parseAudioFormat(v: string): AudioFormat | undefined {

@@ -93,6 +93,12 @@ message MpdCommand {
       string uri = 1;
     }
     message AddResponse {}
+    message AddIdRequest {
+      string uri = 1;
+    }
+    message AddIdResponse {
+      string id = 1;
+    }
     message ClearRequest {}
     message ClearResponse {}
     message DeleteRequest {
@@ -277,6 +283,8 @@ message MpdRequest {
     MpdCommand.Utility.ListAllSongsRequest list_all_songs = 37;
     MpdCommand.Utility.ListAllFoldersRequest list_all_folders = 38;
     MpdCommand.Utility.ListSongsInFolderRequest list_songs_in_folder = 39;
+
+    MpdCommand.Queue.AddIdRequest addid = 42;
   }
 }
 
@@ -339,5 +347,7 @@ message MpdResponse {
     MpdCommand.Utility.ListSongsInFolderResponse list_songs_in_folder = 39;
 
     MpdCommandError error = 40;
+
+    MpdCommand.Queue.AddIdResponse addid = 42;
   }
 }

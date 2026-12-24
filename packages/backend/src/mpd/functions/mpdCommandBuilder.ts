@@ -101,6 +101,8 @@ export function buildMpdCommand(req: MpdRequest): MpdCommandSpec {
 
 		case "add":
 			return cmd("add", escapeMpdTokenArg(req.command.value.uri));
+		case "addid":
+			return cmd("addid", escapeMpdTokenArg(req.command.value.uri));
 		case "clear":
 			return cmd("clear");
 		case "delete":

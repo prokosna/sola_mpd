@@ -57,6 +57,7 @@ function formatMetadata() {
 function makeSong(): Song {
 	const song = create(SongSchema, { path: "music/foo.flac" });
 	song.metadata[Song_MetadataTag.TITLE] = stringMetadata("Title");
+	song.metadata[Song_MetadataTag.NAME] = stringMetadata("Station");
 	song.metadata[Song_MetadataTag.ARTIST] = stringMetadata("Artist");
 	song.metadata[Song_MetadataTag.ALBUM_ARTIST] = stringMetadata("Album Artist");
 	song.metadata[Song_MetadataTag.ALBUM] = stringMetadata("Album");
@@ -83,6 +84,7 @@ describe("songToOutput", () => {
 		const out = songToOutput(makeSong());
 		expect(out.path).toBe("music/foo.flac");
 		expect(out.title).toBe("Title");
+		expect(out.name).toBe("Station");
 		expect(out.artist).toBe("Artist");
 		expect(out.album_artist).toBe("Album Artist");
 		expect(out.album).toBe("Album");
@@ -110,6 +112,12 @@ describe("songToOutput", () => {
 		expect(out.duration_seconds).toBeNull();
 	});
 
+	it("returns a null duration when the tag is missing", () => {
+		const song = makeSong();
+		delete song.metadata[Song_MetadataTag.DURATION];
+		expect(songToOutput(song).duration_seconds).toBeNull();
+	});
+
 	it("returns null for timestamp tags that are missing", () => {
 		const song = makeSong();
 		delete song.metadata[Song_MetadataTag.ADDED_AT];
@@ -123,6 +131,7 @@ describe("songToOutput", () => {
 		const song = create(SongSchema, { path: "music/bar.mp3" });
 		const out = songToOutput(song);
 		expect(out.title).toBe("");
+		expect(out.name).toBe("");
 		expect(out.artist).toBe("");
 		expect(out.album_artist).toBe("");
 		expect(out.album).toBe("");

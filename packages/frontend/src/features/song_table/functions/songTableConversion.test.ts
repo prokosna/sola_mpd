@@ -9,8 +9,10 @@ import { describe, expect, it } from "vitest";
 
 import {
 	convertSongForGridRowValueCompact,
+	convertSongMetadataForGridRowValue,
 	convertSongMetadataTagFromDisplayName,
 	convertSongMetadataTagToDisplayName,
+	SONG_METADATA_FORMATTERS,
 } from "./songTableConversion";
 
 describe("songTableConversion", () => {
@@ -75,6 +77,53 @@ describe("songTableConversion", () => {
 			expect(convertSongForGridRowValueCompact(withNeither).secondLine).toBe(
 				"-",
 			);
+		});
+	});
+
+	describe("convertSongForGridRowValueCompact with streams", () => {
+		const path = "https://example.com/live";
+
+		function createStream(name: string, title: string) {
+			const stringValue = (value: string) =>
+				create(Song_MetadataValueSchema, {
+					value: {
+						case: "stringValue",
+						value: create(StringValueSchema, { value }),
+					},
+				});
+			return create(SongSchema, {
+				path,
+				metadata: {
+					[Song_MetadataTag.NAME]: stringValue(name),
+					[Song_MetadataTag.TITLE]: stringValue(title),
+				},
+			});
+		}
+
+		it.each([
+			["Name and Title", "Station", "Now Playing", "Now Playing", "Station"],
+			["Name only", "Station", "", "Station", ""],
+			["neither", "", "", path, ""],
+			["Title equal to Name", "Station", "Station", "Station", ""],
+		])("formats a stream with %s", (_, name, title, firstLine, secondLine) => {
+			expect(
+				convertSongForGridRowValueCompact(createStream(name, title)),
+			).toEqual({ firstLine, secondLine });
+		});
+	});
+
+	describe("SONG_METADATA_FORMATTERS", () => {
+		it("renders an empty Time cell for an unknown duration", () => {
+			const format = SONG_METADATA_FORMATTERS[Song_MetadataTag.TIME];
+			expect(format?.({ value: undefined } as never)).toBe("");
+		});
+	});
+
+	describe("convertSongMetadataForGridRowValue", () => {
+		it("returns no value for a song without the tag", () => {
+			expect(
+				convertSongMetadataForGridRowValue(Song_MetadataTag.NAME, undefined),
+			).toEqual(["Name", undefined]);
 		});
 	});
 });

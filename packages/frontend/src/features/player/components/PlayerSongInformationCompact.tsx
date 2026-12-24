@@ -1,10 +1,10 @@
 import { Group, Stack, Text } from "@mantine/core";
+import { useCurrentSongCompactInformationLines } from "../hooks/useCurrentSongCompactInformationLines";
 import { useCurrentSongFormat } from "../hooks/useCurrentSongFormat";
-import { useCurrentSongInformationLines } from "../hooks/useCurrentSongInformationLines";
 import { PlayerSongInformationTag } from "./PlayerSongInformationTag";
 
 export function PlayerSongInformationCompact() {
-	const { firstLine, secondLine, thirdLine } = useCurrentSongInformationLines();
+	const { top, bottom } = useCurrentSongCompactInformationLines();
 	const { formatString } = useCurrentSongFormat();
 
 	return (
@@ -18,7 +18,7 @@ export function PlayerSongInformationCompact() {
 						textOverflow: "ellipsis",
 					}}
 				>
-					{`${[firstLine, secondLine].filter((line) => line !== "").join(" / ")}`}
+					{top}
 				</Text>
 				{formatString === "" ? null : (
 					<Group miw={50} align="center">
@@ -34,7 +34,7 @@ export function PlayerSongInformationCompact() {
 					textOverflow: "ellipsis",
 				}}
 			>
-				{thirdLine || "-"}
+				{bottom}
 			</Text>
 		</Stack>
 	);

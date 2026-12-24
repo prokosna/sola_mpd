@@ -393,6 +393,23 @@ describe("buildMpdCommand", () => {
 		);
 	});
 
+	it("builds addid with the same escaping as add", () => {
+		expect(
+			buildMpdCommand(
+				create(MpdRequestSchema, {
+					command: { case: "addid", value: { uri: "AC\\DC/track.flac" } },
+				}),
+			),
+		).toEqual({ name: "addid", args: ["AC\\\\DC/track.flac"] });
+		expect(() =>
+			buildMpdCommand(
+				create(MpdRequestSchema, {
+					command: { case: "addid", value: { uri: "a.flac\nclear" } },
+				}),
+			),
+		).toThrow("control characters");
+	});
+
 	it("escapes backslashes in path/playlist args and filter expressions", () => {
 		expect(
 			buildMpdCommand(
