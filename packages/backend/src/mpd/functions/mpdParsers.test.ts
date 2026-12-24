@@ -7,6 +7,7 @@ import {
 import { describe, expect, it } from "vitest";
 import {
 	parseAddedSongId,
+	parseAppendedEntryId,
 	parseFolder,
 	parseMpdEventType,
 	parseMpdOutputDevice,
@@ -14,6 +15,7 @@ import {
 	parseMpdPlayerVolume,
 	parseMpdStats,
 	parsePlaylist,
+	parseQueueVersion,
 	parseSong,
 } from "./mpdParsers.js";
 
@@ -473,5 +475,58 @@ describe("parseMpdEventType", () => {
 		[undefined, MpdEvent_EventType.UNKNOWN],
 	])("maps %s to %s", (subsystem, expected) => {
 		expect(parseMpdEventType(subsystem)).toBe(expected);
+	});
+});
+
+describe("parseQueueVersion", () => {
+	it("reads the queue version from status", () => {
+		expect(parseQueueVersion({ playlist: "12", playlistlength: "3" })).toBe(
+			"12",
+		);
+	});
+
+	it("throws without a version", () => {
+		expect(() => parseQueueVersion(undefined)).toThrow("Invalid status");
+	});
+});
+
+describe("parseAppendedEntryId", () => {
+	const response = (after: number | string, changes: string[]) =>
+		[
+			"playlist: 2",
+			"playlistlength: 1",
+			"list_OK",
+			"list_OK",
+			"playlist: 3",
+			`playlistlength: ${after}`,
+			"lastloadedplaylist: http://example.com/list_OK.pls",
+			"list_OK",
+			...changes,
+			"list_OK",
+			"OK",
+		].join("\n");
+
+	it("returns the id at the old queue length", () => {
+		const changes = ["cpos: 0", "Id: 5", "cpos: 1", "Id: 8"];
+
+		expect(parseAppendedEntryId(response(2, changes))).toBe("8");
+	});
+
+	it("returns undefined when the length is unchanged", () => {
+		expect(parseAppendedEntryId(response(1, []))).toBeUndefined();
+	});
+
+	it.each([0, 3, "x", ""])("throws when the length becomes %j", (after) => {
+		expect(() => parseAppendedEntryId(response(after, []))).toThrow(
+			"Unexpected playlist load response",
+		);
+	});
+
+	it("throws when the appended position is not reported", () => {
+		expect(() => parseAppendedEntryId(response(2, []))).toThrow("Unexpected");
+	});
+
+	it("throws on a response without the queue lengths", () => {
+		expect(() => parseAppendedEntryId("OK")).toThrow("Unexpected");
 	});
 });

@@ -46,6 +46,7 @@ export function makeMpdClient(
 		executeBulk: vi.fn(async () => undefined),
 		subscribe: vi.fn(async () => () => undefined),
 		unsubscribe: vi.fn(async () => true),
+		appendFirstPlaylistEntry: vi.fn(),
 		readEmbeddedPicture: vi.fn(),
 		readFolderPicture: vi.fn(),
 	};

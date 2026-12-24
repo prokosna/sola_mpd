@@ -34,6 +34,7 @@ function makeMpdClient(songs: Song[]): MpdClient {
 		executeBulk: vi.fn(async () => undefined),
 		subscribe: vi.fn(async () => () => undefined),
 		unsubscribe: vi.fn(async () => true),
+		appendFirstPlaylistEntry: vi.fn(),
 		readEmbeddedPicture: vi.fn(),
 		readFolderPicture: vi.fn(),
 	};
@@ -153,6 +154,7 @@ describe("ensureLibraryIndexUseCase", () => {
 			executeBulk: vi.fn(async () => undefined),
 			subscribe: vi.fn(async () => () => undefined),
 			unsubscribe: vi.fn(async () => true),
+			appendFirstPlaylistEntry: vi.fn(),
 			readEmbeddedPicture: vi.fn(),
 			readFolderPicture: vi.fn(),
 		};
