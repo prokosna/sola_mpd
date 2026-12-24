@@ -1,6 +1,7 @@
 import { test } from "@playwright/test";
 import { bootsToLanding } from "../scenarios/boot.js";
 import { filtersAndRestoresSelection } from "../scenarios/browserFilter.js";
+import { showsCoverArtOfPlayingSong } from "../scenarios/coverArt.js";
 import {
 	reflectsDatabaseUpdates,
 	reflectsDatabaseUpdatesOnLibraryPages,
@@ -56,6 +57,10 @@ test.describe
 			[
 				"adds a song to the play queue and plays and pauses it",
 				queuesAndPlaysSong,
+			],
+			[
+				"shows the playing song's cover art and a placeholder without one",
+				showsCoverArtOfPlayingSong,
 			],
 			[
 				"filters in Browser and restores the selection from the URL",

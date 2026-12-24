@@ -14,9 +14,11 @@ import {
 } from "electron";
 import { createBackendDependencies } from "#backend/createBackendDependencies.js";
 import { registerMessagingHandlers } from "#backend/registerMessagingHandlers.js";
+import { registerResourceHandlers } from "#backend/registerResourceHandlers.js";
 import { sweepViewStateBlobsUseCase } from "#backend/view_state_blobs/application/viewStateBlobUseCases.js";
 import { MessagingServerElectronIpc } from "../lib/messaging/MessagingServerElectronIpc.js";
-import { resolveRendererFilePath } from "./protocol.js";
+import { ResourceServerElectronProtocol } from "../lib/resources/ResourceServerElectronProtocol.js";
+import { resolveRendererFilePath, resolveResourceName } from "./protocol.js";
 import {
 	DEFAULT_WINDOW_STATE,
 	parseWindowState,
@@ -55,7 +57,12 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 app.whenReady().then(async () => {
+	const resourceServer = new ResourceServerElectronProtocol();
 	protocol.handle("sola", async (request) => {
+		const resourceName = resolveResourceName(request.url);
+		if (resourceName !== undefined) {
+			return resourceServer.respond(resourceName, request);
+		}
 		const filePath = await resolveRendererFilePath(
 			getRendererPath(),
 			request.url,
@@ -68,6 +75,7 @@ app.whenReady().then(async () => {
 	try {
 		const deps = createBackendDependencies({ dbDirectory: dbDir });
 		registerMessagingHandlers(new MessagingServerElectronIpc(ipcMain), deps);
+		registerResourceHandlers(resourceServer, deps);
 		try {
 			sweepViewStateBlobsUseCase(deps.viewStateBlobRepository);
 		} catch (err) {

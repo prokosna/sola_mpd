@@ -1,8 +1,18 @@
 import path from "node:path";
+import { RESOURCES_PATH } from "@sola_mpd/shared/src/const/resources.js";
 
 export type StatResult = {
 	isDirectory: () => boolean;
 };
+
+/** The resource name for a resource URL, undefined for a renderer file. */
+export function resolveResourceName(requestUrl: string): string | undefined {
+	const { pathname } = new URL(requestUrl);
+	const prefix = `${RESOURCES_PATH}/`;
+	return pathname.startsWith(prefix)
+		? pathname.slice(prefix.length)
+		: undefined;
+}
 
 export async function resolveRendererFilePath(
 	rendererRoot: string,

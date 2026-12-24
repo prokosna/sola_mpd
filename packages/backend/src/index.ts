@@ -3,14 +3,17 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { DB_DIRECTORY } from "@sola_mpd/shared/src/const/database.js";
+import { RESOURCES_PATH } from "@sola_mpd/shared/src/const/resources.js";
 import express, { type ErrorRequestHandler } from "express";
 import { Server as SocketIOServer } from "socket.io";
 import { createBackendDependencies } from "./createBackendDependencies.js";
 import { MessagingServerSocketIo } from "./lib/messaging/MessagingServerSocketIo.js";
+import { ResourceServerExpress } from "./lib/resources/ResourceServerExpress.js";
 import { createMcpRouter } from "./mcp/mcpRouter.js";
 import { LibraryIndexRegistrySqlite } from "./mcp/services/LibraryIndexRegistrySqlite.js";
 import { McpMessageHandlerStreamableHttp } from "./mcp/transports/McpMessageHandlerStreamableHttp.js";
 import { registerMessagingHandlers } from "./registerMessagingHandlers.js";
+import { registerResourceHandlers } from "./registerResourceHandlers.js";
 import {
 	CROSS_ORIGIN_REJECTED_MESSAGE,
 	createOriginRejectionLogger,
@@ -36,6 +39,10 @@ const mcpHandler = new McpMessageHandlerStreamableHttp({
 });
 
 app.use("/mcp", createMcpRouter(mcpHandler, allowedOrigins));
+
+const resourceRouter = express.Router();
+registerResourceHandlers(new ResourceServerExpress(resourceRouter), deps);
+app.use(RESOURCES_PATH, resourceRouter);
 
 // One-time startup sweep of view state blobs unused for longer than the
 // retention window. Never fatal: a failure here shouldn't block startup.

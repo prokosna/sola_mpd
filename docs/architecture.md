@@ -30,6 +30,10 @@ every external dependency is reached through a Port (interface) implemented by a
   over HTTP).
 - Wire channel names (`SOCKETIO_*`) are part of the protocol and keep their names on every
   transport, including Electron IPC.
+- `ResourceServer` (`packages/backend/src/lib/resources/`) is the second channel port: binary
+  resources loaded by URL from `/resources/<name>`. Its adapters are `ResourceServerExpress`
+  and, in `packages/desktop`, `ResourceServerElectronProtocol`; features bind to it with
+  `register<Feature>Resources(server, deps)`.
 - **Registration functions**, `register<Feature>Handlers(server, deps)` in the feature's
   `transports`, bind channels to use cases: decode the request, call the use case, encode the
   response, map failures to the feature's error response. MCP tools follow the same shape
@@ -45,10 +49,10 @@ every external dependency is reached through a Port (interface) implemented by a
 
 Concrete adapters are constructed only in a composition root, with their configuration passed
 in; nothing else imports an adapter instance. The backend builds the dependencies shared by web
-and desktop in one place and registers every feature's handlers on a `MessagingServer`. The web
-entry point adds Socket.IO, Express and MCP; the desktop main process adds the Electron adapter.
-The shared part never imports Express, Socket.IO, SQLite or MCP. On the frontend the root is
-`injectDependencies()` in `useJotaiStore.tsx`.
+and desktop in one place and registers every feature's handlers on a `MessagingServer` and a
+`ResourceServer`. The web entry point adds Socket.IO, Express and MCP; the desktop main process
+adds the Electron adapter. The shared part never imports Express, Socket.IO, SQLite or MCP. On
+the frontend the root is `injectDependencies()` in `useJotaiStore.tsx`.
 
 ## Package by Feature
 
@@ -114,14 +118,16 @@ on non-test source:
 
 - `socket.io` is imported only by `MessagingServerSocketIo.ts` and the backend `index.ts`;
   `socket.io-client` only by `MessagingClientSocketIo.ts`; `electron` only under
-  `packages/desktop/src/`.
+  `packages/desktop/src/`; `express` only by the backend `index.ts`, `mcpRouter.ts`,
+  `ResourceServerExpress.ts` and the plugins, which run their own servers.
 - Use cases (`application/`) do not import `fromBinary`, `toBinary`, `fromJson` or `toJson`
   from `@bufbuild/protobuf`, and do not import from `transports/`.
 - Use cases and inbound code (`transports/`) import `services/` and `repositories/` as types
   only.
-- The import closure of `createBackendDependencies.ts` and `registerMessagingHandlers.ts`,
-  which desktop bundles, never reaches `socket.io`, `express`, `better-sqlite3` or
-  `@modelcontextprotocol/*`.
+- The import closure of the desktop main entry (`packages/desktop/src/main/index.ts`) and of
+  `createBackendDependencies.ts`, `registerMessagingHandlers.ts` and
+  `registerResourceHandlers.ts`, which desktop bundles, never reaches `socket.io`, `express`,
+  `better-sqlite3` or `@modelcontextprotocol/*`.
 
 ## Testing
 

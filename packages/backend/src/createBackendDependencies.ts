@@ -18,6 +18,10 @@ import {
 	ConfigRepositoryFile,
 	createConfigRepositoriesFile,
 } from "./configs/repositories/ConfigRepositoryFile.js";
+import type { CoverArtCache } from "./cover_art/repositories/CoverArtCache.js";
+import { CoverArtCacheMemory } from "./cover_art/repositories/CoverArtCacheMemory.js";
+import type { CoverArtSource } from "./cover_art/services/CoverArtSource.js";
+import { CoverArtSourceMpdClient } from "./cover_art/services/CoverArtSourceMpdClient.js";
 import type { IdGenerator } from "./lib/id_generator/IdGenerator.js";
 import { IdGeneratorCrypto } from "./lib/id_generator/IdGeneratorCrypto.js";
 import type { MpdClient } from "./mpd/services/MpdClient.js";
@@ -35,13 +39,17 @@ export type BackendDependencies = {
 	viewStateBlobRepository: ViewStateBlobRepository;
 	radioStationRepository: ConfigRepository<RadioStations>;
 	idGenerator: IdGenerator;
+	coverArtCache: CoverArtCache;
+	/** Asked in order; the first hit wins. */
+	coverArtSources: CoverArtSource[];
 };
 
 export function createBackendDependencies(options: {
 	dbDirectory: string;
 }): BackendDependencies {
+	const mpdClient = new MpdClientMpd3();
 	return {
-		mpdClient: new MpdClientMpd3(),
+		mpdClient,
 		pluginClient: new PluginClientConnect(),
 		advancedSearchApi: new AdvancedSearchApiHttp(),
 		configRepositories: createConfigRepositoriesFile(options.dbDirectory),
@@ -61,5 +69,7 @@ export function createBackendDependencies(options: {
 			}),
 		),
 		idGenerator: new IdGeneratorCrypto(),
+		coverArtCache: new CoverArtCacheMemory(),
+		coverArtSources: [new CoverArtSourceMpdClient(mpdClient)],
 	};
 }
