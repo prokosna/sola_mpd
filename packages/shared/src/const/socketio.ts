@@ -19,6 +19,13 @@ export const SOCKETIO_CONFIG_SAVE = "socketio_config_save";
 // successful save so they can refetch the config key that changed.
 export const SOCKETIO_CONFIG_CHANGED = "socketio_config_changed";
 
+// Socket IO - Radio Stations
+export const SOCKETIO_RADIO_STATION_COMMAND = "socketio_radio_station_command";
+// Server-initiated: broadcast to every other connected client after a
+// successful change so they can list the stations again.
+export const SOCKETIO_RADIO_STATIONS_CHANGED =
+	"socketio_radio_stations_changed";
+
 // Socket IO - View State Blob
 export const SOCKETIO_VIEW_STATE_BLOB_SAVE = "socketio_view_state_blob_save";
 export const SOCKETIO_VIEW_STATE_BLOB_FETCH = "socketio_view_state_blob_fetch";

@@ -7,6 +7,7 @@ import {
 	CONFIG_KEY_SAVED_SEARCHES,
 	SOCKETIO_CONFIG_CHANGED,
 	SOCKETIO_MPD_EVENT,
+	SOCKETIO_RADIO_STATIONS_CHANGED,
 } from "@sola_mpd/shared/src/const/socketio.js";
 import type { IpcMain } from "electron";
 import { describe, expect, it, vi } from "vitest";
@@ -33,6 +34,8 @@ const fakeDeps = {
 		savedSearches: fakeRepository(),
 	},
 	viewStateBlobRepository: {},
+	radioStationRepository: fakeRepository(),
+	idGenerator: {},
 } as unknown as BackendDependencies;
 
 describe("desktop channel parity", () => {
@@ -68,5 +71,8 @@ describe("desktop channel parity", () => {
 	it("allows receiving the broadcast channels", () => {
 		expect(ALLOWED_RECEIVE_CHANNELS.has(SOCKETIO_MPD_EVENT)).toBe(true);
 		expect(ALLOWED_RECEIVE_CHANNELS.has(SOCKETIO_CONFIG_CHANGED)).toBe(true);
+		expect(ALLOWED_RECEIVE_CHANNELS.has(SOCKETIO_RADIO_STATIONS_CHANGED)).toBe(
+			true,
+		);
 	});
 });

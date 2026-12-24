@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { StringValueSchema } from "@bufbuild/protobuf/wkt";
+import { RadioStationSchema } from "@sola_mpd/shared/src/models/radio_station_pb.js";
 import {
 	Song_MetadataTag,
 	Song_MetadataValueSchema,
@@ -174,5 +175,18 @@ describe("playerInformation", () => {
 				bottom: "-",
 			});
 		});
+	});
+});
+
+describe("registered station names", () => {
+	const path = "http://example.com/live";
+	const stations = [
+		create(RadioStationSchema, { id: "a", name: "Saved", url: path }),
+	];
+	const song = create(SongSchema, { path });
+
+	it("shows the name in both player layouts", () => {
+		expect(formatSongInformationLines(song, stations).firstLine).toBe("Saved");
+		expect(formatCompactSongInformationLines(song, stations).top).toBe("Saved");
 	});
 });

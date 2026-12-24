@@ -8,6 +8,7 @@ import {
 	ROUTE_HOME_PLAY_QUEUE,
 	ROUTE_HOME_PLAYLIST,
 	ROUTE_HOME_PLUGIN,
+	ROUTE_HOME_RADIO,
 	ROUTE_HOME_RECENTLY_ADDED,
 	ROUTE_HOME_SEARCH,
 	ROUTE_HOME_SETTINGS,
@@ -23,6 +24,7 @@ import { HomeLayout } from "./pages/home/HomeLayout";
 import { PlaylistPage } from "./pages/home/PlaylistPage";
 import { PlayQueuePage } from "./pages/home/PlayQueuePage";
 import { PluginsPage } from "./pages/home/PluginsPage";
+import { RadioPage } from "./pages/home/RadioPage";
 import { RecentlyAddedPage } from "./pages/home/RecentlyAddedPage";
 import { SearchPage } from "./pages/home/SearchPage";
 import { SettingsPage } from "./pages/home/SettingsPage";
@@ -57,6 +59,10 @@ const router = createBrowserRouter([
 					{
 						path: ROUTE_HOME_PLAYLIST.split("/").filter(Boolean).pop(),
 						element: <PlaylistPage />,
+					},
+					{
+						path: ROUTE_HOME_RADIO.split("/").filter(Boolean).pop(),
+						element: <RadioPage />,
 					},
 					{
 						path: ROUTE_HOME_RECENTLY_ADDED.split("/").filter(Boolean).pop(),

@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { StringValueSchema } from "@bufbuild/protobuf/wkt";
+import { RadioStationSchema } from "@sola_mpd/shared/src/models/radio_station_pb.js";
 import {
 	Song_MetadataTag,
 	Song_MetadataValueSchema,
@@ -125,5 +126,17 @@ describe("songTableConversion", () => {
 				convertSongMetadataForGridRowValue(Song_MetadataTag.NAME, undefined),
 			).toEqual(["Name", undefined]);
 		});
+	});
+});
+
+describe("convertSongForGridRowValueCompact with stations", () => {
+	it("shows the registered station name", () => {
+		const path = "http://example.com/live";
+		const stations = [
+			create(RadioStationSchema, { id: "a", name: "Saved", url: path }),
+		];
+		expect(
+			convertSongForGridRowValueCompact(create(SongSchema, { path }), stations),
+		).toEqual({ firstLine: "Saved", secondLine: "" });
 	});
 });

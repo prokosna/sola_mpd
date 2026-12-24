@@ -1,15 +1,12 @@
-import { create, toJsonString } from "@bufbuild/protobuf";
+import { create } from "@bufbuild/protobuf";
 import { getSongMetadataAsString } from "@sola_mpd/shared/src/functions/songMetadata.js";
 import type { MpdRequest } from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
-import {
-	MpdRequestSchema,
-	MpdResponseSchema,
-} from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
+import { MpdRequestSchema } from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
 import type { MpdProfile } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 import { Song_MetadataTag } from "@sola_mpd/shared/src/models/song_pb.js";
 
-import type { MpdClient } from "../../mpd";
+import { addUriAndPlay, type MpdClient } from "../../mpd";
 import type { SongTableKeyType } from "../types/songTableTypes";
 import { convertOrderingToOperations } from "./songTableOrdering";
 
@@ -138,29 +135,5 @@ export async function addSongAndPlay(
 	mpdClient: MpdClient,
 	profile: MpdProfile,
 ): Promise<void> {
-	const res = await mpdClient.command(
-		create(MpdRequestSchema, {
-			profile,
-			command: {
-				case: "addid",
-				value: { uri: song.path },
-			},
-		}),
-	);
-	if (res.command.case !== "addid") {
-		throw Error(
-			`Invalid MPD response: ${toJsonString(MpdResponseSchema, res)}`,
-		);
-	}
-	await mpdClient.command(
-		create(MpdRequestSchema, {
-			profile,
-			command: {
-				case: "play",
-				value: {
-					target: { case: "id", value: res.command.value.id },
-				},
-			},
-		}),
-	);
+	await addUriAndPlay(song.path, mpdClient, profile);
 }

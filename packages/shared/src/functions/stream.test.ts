@@ -2,6 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { StringValueSchema } from "@bufbuild/protobuf/wkt";
 import { describe, expect, it } from "vitest";
 
+import { RadioStationSchema } from "../models/radio_station_pb.js";
 import {
 	Song_MetadataTag,
 	Song_MetadataValueSchema,
@@ -57,7 +58,15 @@ describe("isStreamUri", () => {
 	});
 });
 
+const stations = [create(RadioStationSchema, { url: path, name: "Saved" })];
+
 describe("getStreamDisplayName", () => {
+	it("prefers the registered station name", () => {
+		expect(getStreamDisplayName(createStream("Station", ""), stations)).toBe(
+			"Saved",
+		);
+	});
+
 	it("returns the name", () => {
 		expect(getStreamDisplayName(createStream("Station", ""))).toBe("Station");
 	});
@@ -69,6 +78,12 @@ describe("getStreamDisplayName", () => {
 });
 
 describe("formatStreamLines", () => {
+	it("uses the registered station name", () => {
+		expect(
+			formatStreamLines(createStream("Station", "Now Playing"), stations),
+		).toEqual({ primary: "Now Playing", secondary: "Saved" });
+	});
+
 	it.each([
 		["Name and Title", "Station", "Now Playing", "Now Playing", "Station"],
 		["Name only", "Station", "", "Station", ""],

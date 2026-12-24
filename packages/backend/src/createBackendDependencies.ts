@@ -1,11 +1,29 @@
+import { create } from "@bufbuild/protobuf";
+import {
+	DB_FILE_NAME_RADIO_STATIONS,
+	DOCUMENT_KEY_RADIO_STATIONS,
+} from "@sola_mpd/shared/src/const/database.js";
+import {
+	type RadioStations,
+	RadioStationsSchema,
+} from "@sola_mpd/shared/src/models/radio_station_pb.js";
 import type { AdvancedSearchApi } from "./advanced_search/services/AdvancedSearchApi.js";
 import { AdvancedSearchApiHttp } from "./advanced_search/services/AdvancedSearchApiHttp.js";
-import type { ConfigRepositories } from "./configs/repositories/ConfigRepository.js";
-import { createConfigRepositoriesFile } from "./configs/repositories/ConfigRepositoryFile.js";
+import { getConfigDocumentCurrentVersion } from "./configs/functions/migrateConfigDocument.js";
+import type {
+	ConfigRepositories,
+	ConfigRepository,
+} from "./configs/repositories/ConfigRepository.js";
+import {
+	ConfigRepositoryFile,
+	createConfigRepositoriesFile,
+} from "./configs/repositories/ConfigRepositoryFile.js";
 import type { CoverArtCache } from "./cover_art/repositories/CoverArtCache.js";
 import { CoverArtCacheMemory } from "./cover_art/repositories/CoverArtCacheMemory.js";
 import type { CoverArtSource } from "./cover_art/services/CoverArtSource.js";
 import { CoverArtSourceMpdClient } from "./cover_art/services/CoverArtSourceMpdClient.js";
+import type { IdGenerator } from "./lib/id_generator/IdGenerator.js";
+import { IdGeneratorCrypto } from "./lib/id_generator/IdGeneratorCrypto.js";
 import type { MpdClient } from "./mpd/services/MpdClient.js";
 import { MpdClientMpd3 } from "./mpd/services/MpdClientMpd3.js";
 import type { PluginClient } from "./plugins/services/PluginClient.js";
@@ -19,6 +37,8 @@ export type BackendDependencies = {
 	advancedSearchApi: AdvancedSearchApi;
 	configRepositories: ConfigRepositories;
 	viewStateBlobRepository: ViewStateBlobRepository;
+	radioStationRepository: ConfigRepository<RadioStations>;
+	idGenerator: IdGenerator;
 	coverArtCache: CoverArtCache;
 	/** Asked in order; the first hit wins. */
 	coverArtSources: CoverArtSource[];
@@ -36,6 +56,19 @@ export function createBackendDependencies(options: {
 		viewStateBlobRepository: new ViewStateBlobRepositoryFile(
 			options.dbDirectory,
 		),
+		radioStationRepository: new ConfigRepositoryFile<RadioStations>(
+			options.dbDirectory,
+			DB_FILE_NAME_RADIO_STATIONS,
+			RadioStationsSchema,
+			DOCUMENT_KEY_RADIO_STATIONS,
+			create(RadioStationsSchema, {
+				schemaVersion: getConfigDocumentCurrentVersion(
+					DOCUMENT_KEY_RADIO_STATIONS,
+				),
+				stations: [],
+			}),
+		),
+		idGenerator: new IdGeneratorCrypto(),
 		coverArtCache: new CoverArtCacheMemory(),
 		coverArtSources: [new CoverArtSourceMpdClient(mpdClient)],
 	};
