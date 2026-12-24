@@ -25,3 +25,12 @@
 	background: var(--mantine-color-brand-filled);
 	z-index: 1;
 }
+
+/*
+ * ag-grid's header sits inside its scroll viewport and turns selectable with
+ * cell text selection, so dragging there makes the browser auto-scroll the rows.
+ */
+.ag-header {
+	-webkit-user-select: none;
+	user-select: none;
+}
