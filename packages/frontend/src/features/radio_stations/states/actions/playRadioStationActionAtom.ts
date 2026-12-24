@@ -2,20 +2,18 @@ import type { RadioStation } from "@sola_mpd/shared/src/models/radio_station_pb.
 import { atom } from "jotai";
 
 import { showNotification } from "../../../../lib/mantine/showNotification";
-import { mpdClientAtom } from "../../../mpd";
 import { currentMpdProfileAtom } from "../../../profile";
-import { playRadioStation } from "../../functions/radioStationCommand";
+import { radioStationServiceAtom } from "../atoms/radioStationServiceAtom";
 
 export const playRadioStationActionAtom = atom(
 	null,
 	async (get, _set, station: RadioStation) => {
-		const mpdClient = get(mpdClientAtom);
-		const profile = get(currentMpdProfileAtom);
-		if (mpdClient === undefined || profile === undefined) {
-			return;
-		}
 		try {
-			await playRadioStation(mpdClient, profile, station);
+			const profile = get(currentMpdProfileAtom);
+			if (profile === undefined) {
+				throw new Error("No MPD profile is selected.");
+			}
+			await get(radioStationServiceAtom).play(station.id, profile.name);
 		} catch (error) {
 			console.error(error);
 			showNotification({

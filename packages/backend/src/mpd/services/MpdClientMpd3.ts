@@ -28,6 +28,7 @@ import {
 } from "../functions/mpdCommandBuilder.js";
 import {
 	parseAddedSongId,
+	parseAppendedEntryId,
 	parseFolder,
 	parseMpdEventType,
 	parseMpdOutputDevice,
@@ -35,6 +36,7 @@ import {
 	parseMpdPlayerVolume,
 	parseMpdStats,
 	parsePlaylist,
+	parseQueueVersion,
 	parseSong,
 } from "../functions/mpdParsers.js";
 import type { MpdPicture } from "../types/mpdPicture.js";
@@ -203,6 +205,26 @@ export class MpdClientMpd3 implements MpdClient {
 		subscription.client.off("system", handle);
 		subscription.client.off("close", subscription.handleClose);
 		this.subscriptions.delete(handle);
+	}
+
+	async appendFirstPlaylistEntry(
+		profile: MpdProfile,
+		uri: string,
+	): Promise<string | undefined> {
+		const load = Command.cmd("load", [escapeMpdTokenArg(uri), "0:1"]);
+		const status = Command.cmd("status", []);
+		const client = await this.connect(profile);
+		const version = parseQueueVersion(
+			await this.streamCommandToObject(client, status),
+		);
+		// One command list, so no other client can edit the queue in between.
+		const response = await client.sendCommands([
+			status,
+			load,
+			status,
+			Command.cmd("plchangesposid", [version]),
+		]);
+		return parseAppendedEntryId(response);
 	}
 
 	readEmbeddedPicture(

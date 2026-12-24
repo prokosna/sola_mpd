@@ -9,6 +9,11 @@ import {
 	SOCKETIO_RADIO_STATIONS_CHANGED,
 } from "@sola_mpd/shared/src/const/socketio.js";
 import {
+	type MpdRequest,
+	MpdResponseSchema,
+} from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
+import { MpdProfileStateSchema } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
+import {
 	RadioStationRequestSchema,
 	RadioStationResponseSchema,
 	type RadioStations,
@@ -16,6 +21,7 @@ import {
 } from "@sola_mpd/shared/src/models/radio_station_pb.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeMessagingServer } from "../../lib/messaging/fakeMessagingServer.js";
+import type { MpdClient } from "../../mpd/services/MpdClient.js";
 import { registerRadioStationHandlers } from "./registerRadioStationHandlers.js";
 
 type Command = MessageInitShape<typeof RadioStationRequestSchema>["command"];
@@ -25,6 +31,11 @@ describe("registerRadioStationHandlers", () => {
 	const update = vi.fn((next: RadioStations) => {
 		value = next;
 	});
+	const execute = vi.fn(async (_req: MpdRequest) =>
+		create(MpdResponseSchema, {
+			command: { case: "addid", value: { id: "7" } },
+		}),
+	);
 	let fake: ReturnType<typeof createFakeMessagingServer>;
 
 	const send = async (command: Command) => {
@@ -50,10 +61,22 @@ describe("registerRadioStationHandlers", () => {
 			stations: [{ id: "a", name: "A", url: "http://example.com/a" }],
 		});
 		update.mockClear();
+		execute.mockClear();
 		fake = createFakeMessagingServer();
 		registerRadioStationHandlers(fake.server, {
 			radioStationRepository: { get: () => value, update },
 			idGenerator: { generate: () => "b" },
+			configRepositories: {
+				mpdProfileState: {
+					get: () =>
+						create(MpdProfileStateSchema, { profiles: [{ name: "p" }] }),
+					update: vi.fn(),
+				},
+			},
+			mpdClient: {
+				execute,
+				appendFirstPlaylistEntry: vi.fn(),
+			} as unknown as MpdClient,
 		});
 		vi.spyOn(console, "error").mockImplementation(() => {});
 	});
@@ -112,6 +135,31 @@ describe("registerRadioStationHandlers", () => {
 
 		expect(result.case).toBe("error");
 		expect(update).not.toHaveBeenCalled();
+		expect(fake.broadcast).not.toHaveBeenCalled();
+	});
+
+	it.each(["play", "enqueue"] as const)(
+		"returns the station without notifying peers after %s",
+		async (name) => {
+			const result = await send({
+				case: name,
+				value: { id: "a", profileName: "p" },
+			});
+
+			expect(result).toMatchObject({ case: "station", value: { name: "A" } });
+			expect(execute).toHaveBeenCalled();
+			expect(fake.broadcast).not.toHaveBeenCalled();
+		},
+	);
+
+	it.each<[string, Command]>([
+		["station", { case: "play", value: { id: "x", profileName: "p" } }],
+		["profile", { case: "enqueue", value: { id: "a", profileName: "x" } }],
+	])("responds with an error on an unknown %s", async (_, command) => {
+		const result = await send(command);
+
+		expect(result.case).toBe("error");
+		expect(execute).not.toHaveBeenCalled();
 		expect(fake.broadcast).not.toHaveBeenCalled();
 	});
 

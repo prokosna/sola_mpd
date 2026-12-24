@@ -12,6 +12,14 @@ export type MpdSubscriptionHandler = (name?: string) => void;
 export interface MpdClient {
 	execute: (request: MpdRequest) => Promise<MpdResponse>;
 	executeBulk: (requests: MpdRequest[]) => Promise<void>;
+	/**
+	 * Appends only the first entry of the playlist at `uri` to the queue.
+	 * Resolves to its song id, or undefined when nothing was appended.
+	 */
+	appendFirstPlaylistEntry: (
+		profile: MpdProfile,
+		uri: string,
+	) => Promise<string | undefined>;
 	/** The picture tagged in the song file (MPD 0.22+). */
 	readEmbeddedPicture: (
 		profile: MpdProfile,

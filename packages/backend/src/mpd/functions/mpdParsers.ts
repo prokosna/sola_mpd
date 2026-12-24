@@ -550,3 +550,42 @@ export function parseMpdEventType(subsystem?: string): MpdEvent_EventType {
 	}
 	return MPD_SUBSYSTEM_EVENT_TYPES.get(subsystem) ?? MpdEvent_EventType.UNKNOWN;
 }
+
+export function parseQueueVersion(v?: Record<string, unknown>): string {
+	const version = normalizeRecord(v)?.playlist;
+	if (version === undefined) {
+		throw new Error(`Invalid status response: ${JSON.stringify(v)}`);
+	}
+	return version;
+}
+
+function readResponseValues(section: string, key: string): string[] {
+	const prefix = `${key}: `;
+	return section
+		.split("\n")
+		.filter((line) => line.startsWith(prefix))
+		.map((line) => line.slice(prefix.length));
+}
+
+/**
+ * Reads the response to the command list `status`, `load <uri> 0:1`, `status`,
+ * `plchangesposid <version>`. Undefined when the queue did not grow by one.
+ */
+export function parseAppendedEntryId(response: string): string | undefined {
+	const [before, , after, changes] = response.split(/^list_OK$/m);
+	const [oldLength] = readResponseValues(before, "playlistlength");
+	const [newLength] = readResponseValues(after ?? "", "playlistlength");
+	if (oldLength === undefined || newLength === undefined) {
+		throw new Error(`Invalid playlist load response: ${response}`);
+	}
+	if (Number(newLength) !== Number(oldLength) + 1) {
+		return undefined;
+	}
+	// The appended entry sits at the old length; `cpos` and `Id` lines pair up.
+	const index = readResponseValues(changes ?? "", "cpos").indexOf(oldLength);
+	const id = readResponseValues(changes ?? "", "Id")[index];
+	if (id === undefined) {
+		throw new Error(`Invalid playlist load response: ${response}`);
+	}
+	return id;
+}

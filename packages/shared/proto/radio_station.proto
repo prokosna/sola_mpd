@@ -30,6 +30,14 @@ message RadioStationRequest {
     string id = 1;
     uint32 to_index = 2;
   }
+  message Play {
+    string id = 1;
+    string profile_name = 2;
+  }
+  message Enqueue {
+    string id = 1;
+    string profile_name = 2;
+  }
 
   oneof command {
     List list = 1;
@@ -37,6 +45,8 @@ message RadioStationRequest {
     Update update = 3;
     Remove remove = 4;
     Move move = 5;
+    Play play = 6;
+    Enqueue enqueue = 7;
   }
 }
 
@@ -48,5 +58,7 @@ message RadioStationResponse {
   oneof result {
     RadioStations stations = 1;
     RadioStationError error = 2;
+    // The station that was played or enqueued.
+    RadioStation station = 3;
   }
 }
