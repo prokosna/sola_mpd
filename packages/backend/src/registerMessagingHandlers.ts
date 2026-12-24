@@ -6,6 +6,7 @@ import { registerMpdHandlers } from "./mpd/transports/registerMpdHandlers.js";
 import { registerPluginHandlers } from "./plugins/transports/registerPluginHandlers.js";
 import { registerRadioStationHandlers } from "./radio_stations/transports/registerRadioStationHandlers.js";
 import { registerViewStateBlobHandlers } from "./view_state_blobs/transports/registerViewStateBlobHandlers.js";
+import { registerWorkspaceSettingsHandlers } from "./workspace_settings/transports/registerWorkspaceSettingsHandlers.js";
 
 export function registerMessagingHandlers(
 	server: MessagingServer,
@@ -17,4 +18,5 @@ export function registerMessagingHandlers(
 	registerConfigHandlers(server, deps);
 	registerViewStateBlobHandlers(server, deps);
 	registerRadioStationHandlers(server, deps);
+	registerWorkspaceSettingsHandlers(server, deps);
 }

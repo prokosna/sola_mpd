@@ -1,10 +1,12 @@
 import { RESOURCE_COVER_ART } from "@sola_mpd/shared/src/const/resources.js";
 import type { ConfigRepositories } from "../../configs/repositories/ConfigRepository.js";
 import type { ResourceServer } from "../../lib/resources/ResourceServer.js";
+import type { WorkspaceSettingsReader } from "../../workspace_settings/repositories/WorkspaceSettingsRepository.js";
 import {
 	findCoverArt,
 	UnknownCoverArtProfileError,
 } from "../application/findCoverArt.js";
+import { coverArtCacheControl } from "../functions/coverArtFunctions.js";
 import type { CoverArtCache } from "../repositories/CoverArtCache.js";
 import type { CoverArtSource } from "../services/CoverArtSource.js";
 
@@ -14,6 +16,7 @@ export function registerCoverArtResources(
 		configRepositories: Pick<ConfigRepositories, "mpdProfileState">;
 		coverArtCache: CoverArtCache;
 		coverArtSources: CoverArtSource[];
+		workspaceSettingsRepository: WorkspaceSettingsReader;
 	},
 ): void {
 	server.handle(RESOURCE_COVER_ART, async ({ params }) => {
@@ -25,24 +28,29 @@ export function registerCoverArtResources(
 		}
 
 		try {
-			const coverArt = await findCoverArt({
+			const { coverArt, isPolicyCurrent } = await findCoverArt({
 				profileName,
 				path,
 				version,
+				expectedPolicyTag: params.get("policy") ?? undefined,
 				mpdProfileStateRepository: deps.configRepositories.mpdProfileState,
 				coverArtCache: deps.coverArtCache,
 				coverArtSources: deps.coverArtSources,
+				workspaceSettings: deps.workspaceSettingsRepository,
+			});
+			const cacheControl = coverArtCacheControl({
+				found: coverArt !== undefined,
+				isPolicyCurrent,
 			});
 			if (coverArt === undefined) {
 				// Not a 404: browsers log one as a console error for every such song.
-				return { status: 204, cacheControl: "private, max-age=3600" };
+				return { status: 204, cacheControl };
 			}
 			return {
 				status: 200,
 				body: coverArt.data,
 				contentType: coverArt.mimeType,
-				// The URL is versioned by `v`.
-				cacheControl: "private, max-age=31536000, immutable",
+				cacheControl,
 			};
 		} catch (err) {
 			if (err instanceof UnknownCoverArtProfileError) {

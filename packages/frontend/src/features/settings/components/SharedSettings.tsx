@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import {
 	ROUTE_HOME_BROWSER,
 	ROUTE_HOME_PLUGIN,
+	ROUTE_HOME_RADIO,
 	ROUTE_HOME_RECENTLY_ADDED,
 	ROUTE_HOME_SEARCH,
 } from "../../../const/routes";
@@ -21,6 +22,12 @@ const SHARED_SECTIONS: {
 		description: "Create, rename, and delete saved searches.",
 		route: ROUTE_HOME_SEARCH,
 		linkLabel: "Open Search",
+	},
+	{
+		title: "Radio stations",
+		description: "Add, edit, reorder, and remove internet radio stations.",
+		route: ROUTE_HOME_RADIO,
+		linkLabel: "Open Radio",
 	},
 	{
 		title: "Browser filters",

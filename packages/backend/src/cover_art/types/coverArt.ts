@@ -9,3 +9,11 @@ export type CoverArtQuery = {
 	profile: MpdProfile;
 	path: string;
 };
+
+export type CoverArtSourceKind = "local" | "web";
+
+export type CoverArtLookup = {
+	coverArt?: CoverArt;
+	/** False when the caller expected a different policy, or named none. */
+	isPolicyCurrent: boolean;
+};

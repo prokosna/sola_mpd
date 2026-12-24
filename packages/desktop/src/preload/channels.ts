@@ -23,6 +23,7 @@ export const ALLOWED_INVOKE_CHANNELS = new Set<string>([
 	"socketio_view_state_blob_save",
 	"socketio_view_state_blob_fetch",
 	"socketio_radio_station_command",
+	"socketio_workspace_settings_command",
 	...CONFIG_KEYS.flatMap((key) => [
 		`socketio_config_fetch_${key}`,
 		`socketio_config_save_${key}`,
@@ -36,6 +37,7 @@ export const ALLOWED_RECEIVE_CHANNELS = new Set<string>([
 	"socketio_mpd_event",
 	"socketio_config_changed",
 	"socketio_radio_stations_changed",
+	"socketio_workspace_settings_changed",
 ]);
 
 export function isPluginCallbackChannel(channel: string): boolean {
