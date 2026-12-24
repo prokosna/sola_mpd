@@ -12,6 +12,7 @@ import { excludesSongsAndClearsFromPill } from "../scenarios/globalFilter.js";
 import { connectAndBrowse, opensIntoHome } from "../scenarios/mpdProfile.js";
 import { createsAndDeletesPlaylist } from "../scenarios/playlist.js";
 import { queuesAndPlaysSong } from "../scenarios/playQueue.js";
+import { managesAndQueuesRadioStation } from "../scenarios/radioStations.js";
 import { facetsPanelsAndKeepsSongOrder } from "../scenarios/recentlyAdded.js";
 import { searchesAndSavesQuery } from "../scenarios/search.js";
 import { startTestMpdServer, type TestMpdServer } from "../support/mpd.js";
@@ -126,6 +127,10 @@ test.describe
 			[
 				"creates a playlist from a song and deletes it",
 				createsAndDeletesPlaylist,
+			],
+			[
+				"adds, renames, queues and deletes a radio station",
+				managesAndQueuesRadioStation,
 			],
 		] as const) {
 			test(title, async () => {

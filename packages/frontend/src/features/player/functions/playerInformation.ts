@@ -3,6 +3,7 @@ import {
 	formatStreamLines,
 	isStreamUri,
 } from "@sola_mpd/shared/src/functions/stream.js";
+import type { RadioStation } from "@sola_mpd/shared/src/models/radio_station_pb.js";
 import {
 	type Song,
 	Song_MetadataTag,
@@ -16,6 +17,7 @@ export type SongInformationLines = {
 
 export function formatSongInformationLines(
 	song: Song | undefined,
+	stations?: RadioStation[],
 ): SongInformationLines {
 	if (song === undefined) {
 		return { firstLine: "Not playing", secondLine: "", thirdLine: "" };
@@ -24,7 +26,10 @@ export function formatSongInformationLines(
 	let firstLine = getSongMetadataAsString(song, Song_MetadataTag.TITLE);
 	let secondLine = getSongMetadataAsString(song, Song_MetadataTag.ALBUM);
 	if (isStreamUri(song.path)) {
-		({ primary: firstLine, secondary: secondLine } = formatStreamLines(song));
+		({ primary: firstLine, secondary: secondLine } = formatStreamLines(
+			song,
+			stations,
+		));
 	}
 
 	const artist = getSongMetadataAsString(song, Song_MetadataTag.ARTIST);
@@ -42,16 +47,22 @@ export function formatSongInformationLines(
 	return { firstLine, secondLine, thirdLine };
 }
 
-export function formatCompactSongInformationLines(song: Song | undefined): {
+export function formatCompactSongInformationLines(
+	song: Song | undefined,
+	stations?: RadioStation[],
+): {
 	top: string;
 	bottom: string;
 } {
 	if (song !== undefined && isStreamUri(song.path)) {
-		const { primary, secondary } = formatStreamLines(song);
+		const { primary, secondary } = formatStreamLines(song, stations);
 		return { top: primary, bottom: secondary };
 	}
 
-	const { firstLine, secondLine, thirdLine } = formatSongInformationLines(song);
+	const { firstLine, secondLine, thirdLine } = formatSongInformationLines(
+		song,
+		stations,
+	);
 	return {
 		top: [firstLine, secondLine].filter((line) => line !== "").join(" / "),
 		bottom: thirdLine || "-",

@@ -1,0 +1,69 @@
+import { expect } from "@playwright/test";
+import { runMpdCommand, type TestMpdServer } from "../support/mpd.js";
+import { uniqueName } from "../support/unique.js";
+import type { TargetSession } from "../targets/session.js";
+import { openSection } from "./navigation.js";
+
+const TIMEOUT = { timeout: 15_000 };
+// Nothing listens here: the station is only queued, never played.
+const URL = "http://127.0.0.1:9/stream";
+// Only the compact queue table renders stream names.
+const COMPACT_SIZE = { width: 400, height: 800 };
+
+export async function managesAndQueuesRadioStation(
+	session: TargetSession,
+	mpd: TestMpdServer,
+): Promise<void> {
+	const { page, errors } = session;
+	const name = uniqueName("e2e-station");
+	const renamed = `${name}-renamed`;
+	const originalSize = await page.evaluate(() => ({
+		width: window.innerWidth,
+		height: window.innerHeight,
+	}));
+
+	await runMpdCommand(mpd, "stop");
+	await runMpdCommand(mpd, "clear");
+
+	try {
+		await openSection(page, "Radio");
+		await page.getByRole("button", { name: "Add station" }).click();
+		await page.getByLabel("Name").fill(name);
+		await page.getByLabel("URL").fill(URL);
+		await page.getByRole("button", { name: "Save" }).click();
+		await expect(page.getByText(name, { exact: true })).toBeVisible(TIMEOUT);
+
+		await page
+			.getByRole("button", { name: `More actions for ${name}` })
+			.click();
+		await page.getByRole("menuitem", { name: "Edit" }).click();
+		await page.getByLabel("Name").fill(renamed);
+		await page.getByRole("button", { name: "Save" }).click();
+		await expect(page.getByText(renamed, { exact: true })).toBeVisible(TIMEOUT);
+
+		await page.getByRole("button", { name: `Add ${renamed} to queue` }).click();
+		await expect(page.getByText("Added station to queue")).toBeVisible(TIMEOUT);
+
+		await openSection(page, "Play Queue");
+		await page.setViewportSize(COMPACT_SIZE);
+		await expect(
+			page.getByRole("gridcell").getByText(renamed, { exact: true }),
+		).toBeVisible(TIMEOUT);
+		await page.setViewportSize(originalSize);
+
+		await openSection(page, "Radio");
+		await page
+			.getByRole("button", { name: `More actions for ${renamed}` })
+			.click();
+		await page.getByRole("menuitem", { name: "Delete" }).click();
+		await page
+			.getByRole("dialog")
+			.getByRole("button", { name: "Delete" })
+			.click();
+		await expect(page.getByText(renamed, { exact: true })).toHaveCount(0);
+		expect(errors).toEqual([]);
+	} finally {
+		await page.setViewportSize(originalSize);
+		await runMpdCommand(mpd, "clear");
+	}
+}

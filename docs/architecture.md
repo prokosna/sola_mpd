@@ -68,9 +68,9 @@ concern is co-located. Within a feature, the folders below have fixed meanings.
 | `models`       | Domain models. They exist only in `shared` and are defined via protobuf.                                                                                                                                                                                    |
 | `utils`        | Helpers with no relation to business logic. Always check whether the code belongs in `functions` instead. Unit tests recommended.                                                                                                                           |
 
-Outside features, `lib` (code that exists solely to wrap an external library, including
-channel ports shared by every feature such as `lib/messaging`), `utils`, and `const` folders
-may be used at the package level.
+Outside features, `lib` (code that exists solely to wrap an external library, plus ports
+shared by every feature such as `lib/messaging` and `lib/id_generator`), `utils`, and `const`
+folders may be used at the package level.
 
 ### Frontend
 

@@ -7,6 +7,7 @@ import {
 	formatStreamLines,
 	isStreamUri,
 } from "@sola_mpd/shared/src/functions/stream.js";
+import type { RadioStation } from "@sola_mpd/shared/src/models/radio_station_pb.js";
 import {
 	type Song,
 	Song_MetadataTag,
@@ -63,9 +64,10 @@ export function convertSongMetadataForGridRowValue(
 
 export function convertSongForGridRowValueCompact(
 	song: Song,
+	stations?: RadioStation[],
 ): SongTableRowCompact {
 	if (isStreamUri(song.path)) {
-		const { primary, secondary } = formatStreamLines(song);
+		const { primary, secondary } = formatStreamLines(song, stations);
 		return { firstLine: primary, secondLine: secondary };
 	}
 

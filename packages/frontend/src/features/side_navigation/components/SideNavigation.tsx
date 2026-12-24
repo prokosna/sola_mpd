@@ -8,6 +8,7 @@ import {
 	IconFileMusic,
 	IconMusic,
 	IconPlaylist,
+	IconRadio,
 	IconSearch,
 } from "@tabler/icons-react";
 import { useAtomValue } from "jotai";
@@ -18,6 +19,7 @@ import {
 	ROUTE_HOME_PLAY_QUEUE,
 	ROUTE_HOME_PLAYLIST,
 	ROUTE_HOME_PLUGIN,
+	ROUTE_HOME_RADIO,
 	ROUTE_HOME_RECENTLY_ADDED,
 	ROUTE_HOME_SEARCH,
 	ROUTE_HOME_TEXT_TO_MUSIC_SEARCH,
@@ -52,6 +54,12 @@ export function SideNavigation({ isCompact }: { isCompact: boolean }) {
 			name: "Playlist",
 			icon: <IconPlaylist />,
 			link: ROUTE_HOME_PLAYLIST,
+			isCompact,
+		},
+		{
+			name: "Radio",
+			icon: <IconRadio />,
+			link: ROUTE_HOME_RADIO,
 			isCompact,
 		},
 		{

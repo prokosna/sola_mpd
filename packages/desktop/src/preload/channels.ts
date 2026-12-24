@@ -22,18 +22,20 @@ export const ALLOWED_INVOKE_CHANNELS = new Set<string>([
 	"socketio_advanced_search",
 	"socketio_view_state_blob_save",
 	"socketio_view_state_blob_fetch",
+	"socketio_radio_station_command",
 	...CONFIG_KEYS.flatMap((key) => [
 		`socketio_config_fetch_${key}`,
 		`socketio_config_save_${key}`,
 	]),
 ]);
 
-// socketio_config_changed has no desktop sender — one client cannot race with
+// The *_changed channels have no desktop sender — one client cannot race with
 // itself — but the renderer subscribes on every transport, and `on` throws for
 // a channel that is not listed.
 export const ALLOWED_RECEIVE_CHANNELS = new Set<string>([
 	"socketio_mpd_event",
 	"socketio_config_changed",
+	"socketio_radio_stations_changed",
 ]);
 
 export function isPluginCallbackChannel(channel: string): boolean {

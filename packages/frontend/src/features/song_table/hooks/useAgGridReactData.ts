@@ -5,6 +5,7 @@ import type {
 } from "ag-grid-community";
 import { useAtomValue } from "jotai";
 import { useMemo } from "react";
+import { radioStationsAtom } from "../../radio_stations";
 import { localeCollatorAtom } from "../../settings";
 import { CustomCellCompact } from "../components/CustomCellCompact";
 import {
@@ -40,6 +41,7 @@ export function useAgGridReactData(
 	selectionColumnDef: SelectionColumnDef;
 } {
 	const localeCollator = useAtomValue(localeCollatorAtom);
+	const radioStations = useAtomValue(radioStationsAtom);
 
 	const columnTagsKey = columns.map((c) => c.tag).join(",");
 	// biome-ignore lint/correctness/useExhaustiveDependencies: Keyed by tag list so width/sort changes don't rebuild all rows.
@@ -56,10 +58,21 @@ export function useAgGridReactData(
 		).map((song) => {
 			const row: SongTableRowData = {};
 			row.key = getSongTableKey(song, keyType);
-			row[SONGS_TAG_COMPACT] = convertSongForGridRowValueCompact(song);
+			row[SONGS_TAG_COMPACT] = convertSongForGridRowValueCompact(
+				song,
+				radioStations,
+			);
 			return row;
 		});
-	}, [isCompact, isSortingEnabled, songs, columns, keyType, localeCollator]);
+	}, [
+		isCompact,
+		isSortingEnabled,
+		songs,
+		columns,
+		keyType,
+		localeCollator,
+		radioStations,
+	]);
 
 	const fullRowData = useMemo(() => {
 		if (isCompact) {

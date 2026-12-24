@@ -1,4 +1,7 @@
-import { SOCKETIO_CONFIG_CHANGED } from "@sola_mpd/shared/src/const/socketio.js";
+import {
+	SOCKETIO_CONFIG_CHANGED,
+	SOCKETIO_RADIO_STATIONS_CHANGED,
+} from "@sola_mpd/shared/src/const/socketio.js";
 import { createStore } from "jotai";
 import { AdvancedSearchClientMessaging } from "./features/advanced_search/services/AdvancedSearchClientMessaging";
 import { advancedSearchClientAtom } from "./features/advanced_search/states/atoms/advancedSearchClientAtom";
@@ -21,6 +24,9 @@ import { pluginServiceAtom } from "./features/plugin/states/atoms/pluginServiceA
 import { pluginStateRepositoryAtom } from "./features/plugin/states/atoms/pluginStateRepositoryAtom";
 import { MpdProfileStateRepositoryMessaging } from "./features/profile/repositories/MpdProfileStateRepositoryMessaging";
 import { mpdProfileStateRepositoryAtom } from "./features/profile/states/atoms/mpdProfileStateRepositoryAtom";
+import { RadioStationServiceMessaging } from "./features/radio_stations/services/RadioStationServiceMessaging";
+import { refreshRadioStationsActionAtom } from "./features/radio_stations/states/actions/refreshRadioStationsActionAtom";
+import { radioStationServiceAtom } from "./features/radio_stations/states/atoms/radioStationServiceAtom";
 import { SavedSearchesRepositoryMessaging } from "./features/search/repositories/SavedSearchesRepositoryMessaging";
 import { savedSearchesRepositoryAtom } from "./features/search/states/atoms/savedSearchesRepositoryAtom";
 import { SongTableStateRepositoryMessaging } from "./features/song_table/repositories/SongTableStateRepositoryMessaging";
@@ -51,6 +57,16 @@ async function injectDependencies(): Promise<ReturnType<typeof createStore>> {
 		store.set(handleConfigChangedActionAtom, new TextDecoder().decode(payload));
 	});
 
+	await messagingClient.on(SOCKETIO_RADIO_STATIONS_CHANGED, () => {
+		store.set(refreshRadioStationsActionAtom).catch((error: unknown) => {
+			console.error("Failed to refresh radio stations:", error);
+		});
+	});
+
+	store.set(
+		radioStationServiceAtom,
+		new RadioStationServiceMessaging(messagingClient),
+	);
 	store.set(setMpdClientActionAtom, new MpdClientMessaging(messagingClient));
 	store.set(
 		setMpdListenerActionAtom,

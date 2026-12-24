@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+message RadioStation {
+  string id = 1;
+  string name = 2;
+  string url = 3;
+}
+
+// Persisted. The order of `stations` is the display order.
+message RadioStations {
+  repeated RadioStation stations = 1;
+  uint32 schema_version = 2;
+}
+
+message RadioStationRequest {
+  message List {}
+  message Add {
+    string name = 1;
+    string url = 2;
+  }
+  message Update {
+    string id = 1;
+    string name = 2;
+    string url = 3;
+  }
+  message Remove {
+    string id = 1;
+  }
+  message Move {
+    string id = 1;
+    uint32 to_index = 2;
+  }
+
+  oneof command {
+    List list = 1;
+    Add add = 2;
+    Update update = 3;
+    Remove remove = 4;
+    Move move = 5;
+  }
+}
+
+message RadioStationError {
+  string message = 1;
+}
+
+message RadioStationResponse {
+  oneof result {
+    RadioStations stations = 1;
+    RadioStationError error = 2;
+  }
+}
