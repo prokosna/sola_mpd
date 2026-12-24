@@ -3,6 +3,7 @@ import { useIsCompactMode } from "../../user_device";
 
 import { PlayerCompact } from "./PlayerCompact";
 import { PlayerControls } from "./PlayerControls";
+import { PlayerCoverArt } from "./PlayerCoverArt";
 import { PlayerDuration } from "./PlayerDuration";
 import { PlayerObserver } from "./PlayerObserver";
 import { PlayerSeekBar } from "./PlayerSeekBar";
@@ -28,9 +29,12 @@ export function Player() {
 						justify="space-between"
 						wrap="nowrap"
 					>
-						<Box flex={1} miw="0">
-							<PlayerSongInformation />
-						</Box>
+						<Group flex={1} miw="0" gap="sm" wrap="nowrap">
+							<PlayerCoverArt size={72} />
+							<Box flex={1} miw="0">
+								<PlayerSongInformation />
+							</Box>
+						</Group>
 						<Group justify="flex-end" gap={0} align="center">
 							<PlayerControls />
 						</Group>

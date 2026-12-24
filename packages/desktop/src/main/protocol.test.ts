@@ -1,6 +1,6 @@
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { resolveRendererFilePath } from "./protocol.js";
+import { resolveRendererFilePath, resolveResourceName } from "./protocol.js";
 
 describe("resolveRendererFilePath", () => {
 	const root = path.resolve("/app/renderer");
@@ -67,5 +67,22 @@ describe("resolveRendererFilePath", () => {
 		);
 
 		expect(resolved).toBe(target);
+	});
+});
+
+describe("resolveResourceName", () => {
+	it("returns the resource name", () => {
+		expect(
+			resolveResourceName("sola://app/resources/cover-art?path=a%2Fb"),
+		).toBe("cover-art");
+	});
+
+	it.each([
+		"sola://app/",
+		"sola://app/resources",
+		"sola://app/assets/resources/main.js",
+		"sola://app/resources/../index.html",
+	])("leaves %s to the renderer files", (url) => {
+		expect(resolveResourceName(url)).toBeUndefined();
 	});
 });

@@ -47,6 +47,8 @@ const createMpdClient = (overrides?: Partial<MpdClient>): MpdClient => {
 		executeBulk: vi.fn(),
 		subscribe: vi.fn(),
 		unsubscribe: vi.fn(),
+		readEmbeddedPicture: vi.fn(),
+		readFolderPicture: vi.fn(),
 		...overrides,
 	};
 };
@@ -167,6 +169,8 @@ describe("mpdUseCases", () => {
 		const handler: MpdSubscriptionHandler = () => {};
 		const mpdClient = createMpdClient({
 			unsubscribe: vi.fn().mockResolvedValue(true),
+			readEmbeddedPicture: vi.fn(),
+			readFolderPicture: vi.fn(),
 		});
 
 		const result = await unsubscribeMpdEventsUseCase({
@@ -193,6 +197,8 @@ describe("mpdUseCases", () => {
 		});
 		const mpdClient = createMpdClient({
 			unsubscribe: vi.fn().mockResolvedValue(true),
+			readEmbeddedPicture: vi.fn(),
+			readFolderPicture: vi.fn(),
 		});
 
 		await disconnectMpdEventsUseCase({

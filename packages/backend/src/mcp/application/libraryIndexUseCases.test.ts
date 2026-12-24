@@ -34,6 +34,8 @@ function makeMpdClient(songs: Song[]): MpdClient {
 		executeBulk: vi.fn(async () => undefined),
 		subscribe: vi.fn(async () => () => undefined),
 		unsubscribe: vi.fn(async () => true),
+		readEmbeddedPicture: vi.fn(),
+		readFolderPicture: vi.fn(),
 	};
 }
 
@@ -151,6 +153,8 @@ describe("ensureLibraryIndexUseCase", () => {
 			executeBulk: vi.fn(async () => undefined),
 			subscribe: vi.fn(async () => () => undefined),
 			unsubscribe: vi.fn(async () => true),
+			readEmbeddedPicture: vi.fn(),
+			readFolderPicture: vi.fn(),
 		};
 		const homeProfile = makeProfile("home", 6600);
 		const studioProfile = makeProfile("studio", 6601);

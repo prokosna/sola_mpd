@@ -14,7 +14,8 @@ Electron desktop app. TypeScript monorepo managed with pnpm workspaces.
 
 The frontend never talks to MPD directly. It reaches the backend through a transport port,
 which is Socket.IO on web and Electron IPC on desktop — keep that seam intact when adding
-features.
+features. Binary resources such as cover art are the exception: they are loaded by URL from
+`/resources/` (Express on web, the `sola://` protocol on desktop).
 
 ## Verifying a change
 

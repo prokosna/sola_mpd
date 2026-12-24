@@ -25,7 +25,7 @@ function assertSafeArg(value: string | number): void {
 
 // @prokosna/mpd3 escapes `"` in command tokens but leaves `\` untouched; double
 // backslashes on single-layer string arguments so MPD's tokenizer preserves `\`.
-function escapeMpdTokenArg(value: string): string {
+export function escapeMpdTokenArg(value: string): string {
 	assertSafeArg(value);
 	return value.replaceAll("\\", "\\\\");
 }
