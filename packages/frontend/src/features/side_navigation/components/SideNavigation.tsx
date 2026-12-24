@@ -57,12 +57,6 @@ export function SideNavigation({ isCompact }: { isCompact: boolean }) {
 			isCompact,
 		},
 		{
-			name: "Radio",
-			icon: <IconRadio />,
-			link: ROUTE_HOME_RADIO,
-			isCompact,
-		},
-		{
 			name: "Recently Added",
 			icon: <IconComet />,
 			link: ROUTE_HOME_RECENTLY_ADDED,
@@ -87,6 +81,12 @@ export function SideNavigation({ isCompact }: { isCompact: boolean }) {
 			link: ROUTE_HOME_ALL_SONGS,
 			isCompact,
 			rightSection: <AllSongsLoadWarningIndicator />,
+		},
+		{
+			name: "Radio",
+			icon: <IconRadio />,
+			link: ROUTE_HOME_RADIO,
+			isCompact,
 		},
 		{
 			name: "Plugins",
