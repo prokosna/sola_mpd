@@ -1,8 +1,5 @@
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
-import {
-	SOCKETIO_WORKSPACE_SETTINGS_CHANGED,
-	SOCKETIO_WORKSPACE_SETTINGS_COMMAND,
-} from "@sola_mpd/shared/src/const/socketio.js";
+import { SOCKETIO_WORKSPACE_SETTINGS_COMMAND } from "@sola_mpd/shared/src/const/socketio.js";
 import {
 	type WorkspaceSettings,
 	WorkspaceSettingsRequestSchema,
@@ -14,6 +11,7 @@ import { toErrorMessage } from "../../utils/errorUtils.js";
 import { getWorkspaceSettings } from "../application/getWorkspaceSettings.js";
 import { updateWorkspaceSettings } from "../application/updateWorkspaceSettings.js";
 import type { WorkspaceSettingsRepository } from "../repositories/WorkspaceSettingsRepository.js";
+import type { WorkspaceSettingsChangeNotifier } from "../services/WorkspaceSettingsChangeNotifier.js";
 
 const createSettingsBuffer = (settings: WorkspaceSettings): Uint8Array =>
 	toBinary(
@@ -33,9 +31,12 @@ const createErrorBuffer = (err: unknown): Uint8Array =>
 
 export function registerWorkspaceSettingsHandlers(
 	server: MessagingServer,
-	deps: { workspaceSettingsRepository: WorkspaceSettingsRepository },
+	deps: {
+		workspaceSettingsRepository: WorkspaceSettingsRepository;
+		workspaceSettingsChangeNotifier: WorkspaceSettingsChangeNotifier;
+	},
 ): void {
-	server.handle(SOCKETIO_WORKSPACE_SETTINGS_COMMAND, async (msg, peer) => {
+	server.handle(SOCKETIO_WORKSPACE_SETTINGS_COMMAND, async (msg) => {
 		try {
 			const { command } = fromBinary(WorkspaceSettingsRequestSchema, msg);
 			if (command.case === undefined) {
@@ -49,18 +50,9 @@ export function registerWorkspaceSettingsHandlers(
 
 			const settings = updateWorkspaceSettings(
 				deps.workspaceSettingsRepository,
+				deps.workspaceSettingsChangeNotifier,
 				command,
 			);
-			try {
-				server.broadcast(
-					SOCKETIO_WORKSPACE_SETTINGS_CHANGED,
-					new Uint8Array(0),
-					{ except: peer.id },
-				);
-			} catch (err) {
-				// The change is already saved.
-				console.error(err);
-			}
 			return createSettingsBuffer(settings);
 		} catch (err) {
 			console.error(err);

@@ -4,10 +4,7 @@ import {
 	type MessageInitShape,
 	toBinary,
 } from "@bufbuild/protobuf";
-import {
-	SOCKETIO_WORKSPACE_SETTINGS_CHANGED,
-	SOCKETIO_WORKSPACE_SETTINGS_COMMAND,
-} from "@sola_mpd/shared/src/const/socketio.js";
+import { SOCKETIO_WORKSPACE_SETTINGS_COMMAND } from "@sola_mpd/shared/src/const/socketio.js";
 import {
 	type WorkspaceSettings,
 	WorkspaceSettingsRequestSchema,
@@ -33,6 +30,7 @@ describe("registerWorkspaceSettingsHandlers", () => {
 	const save = vi.fn((next: WorkspaceSettings) => {
 		value = next;
 	});
+	const changed = vi.fn();
 	let fake: ReturnType<typeof createFakeMessagingServer>;
 
 	const send = async (command: Command) => {
@@ -53,9 +51,11 @@ describe("registerWorkspaceSettingsHandlers", () => {
 			coverArt: { webSourcesEnabled: false },
 		});
 		save.mockClear();
+		changed.mockClear();
 		fake = createFakeMessagingServer();
 		registerWorkspaceSettingsHandlers(fake.server, {
 			workspaceSettingsRepository: { get: () => value, save },
+			workspaceSettingsChangeNotifier: { changed },
 		});
 		vi.spyOn(console, "error").mockImplementation(() => {});
 	});
@@ -64,33 +64,21 @@ describe("registerWorkspaceSettingsHandlers", () => {
 		vi.restoreAllMocks();
 	});
 
-	it("gets the settings without broadcasting", async () => {
+	it("gets the settings without notifying", async () => {
 		await expect(send({ case: "get", value: {} })).resolves.toMatchObject({
 			case: "settings",
 			value: { coverArt: { webSourcesEnabled: false } },
 		});
-		expect(fake.broadcast).not.toHaveBeenCalled();
+		expect(changed).not.toHaveBeenCalled();
 	});
 
-	it("saves an update and notifies the other peers", async () => {
+	it("saves an update and notifies", async () => {
 		await expect(send(enable)).resolves.toMatchObject({
 			case: "settings",
 			value: { coverArt: { webSourcesEnabled: true } },
 		});
 		expect(value.coverArt?.webSourcesEnabled).toBe(true);
-		expect(fake.broadcast).toHaveBeenCalledExactlyOnceWith(
-			SOCKETIO_WORKSPACE_SETTINGS_CHANGED,
-			new Uint8Array(0),
-			{ except: "sender" },
-		);
-	});
-
-	it("still answers with the settings when the broadcast fails", async () => {
-		fake.broadcast.mockImplementation(() => {
-			throw new Error("broadcast failed");
-		});
-
-		await expect(send(enable)).resolves.toMatchObject({ case: "settings" });
+		expect(changed).toHaveBeenCalledOnce();
 	});
 
 	it("responds with an error when saving fails", async () => {
@@ -102,7 +90,7 @@ describe("registerWorkspaceSettingsHandlers", () => {
 			case: "error",
 			value: { message: expect.stringContaining("disk full") },
 		});
-		expect(fake.broadcast).not.toHaveBeenCalled();
+		expect(changed).not.toHaveBeenCalled();
 	});
 
 	it("responds with an error on a missing command", async () => {
