@@ -138,38 +138,27 @@ export async function addSongAndPlay(
 	mpdClient: MpdClient,
 	profile: MpdProfile,
 ): Promise<void> {
-	const addCommand = create(MpdRequestSchema, {
-		profile,
-		command: {
-			case: "add",
-			value: { uri: song.path },
-		},
-	});
-	await mpdClient.command(addCommand);
-	const getCommand = create(MpdRequestSchema, {
-		profile,
-		command: {
-			case: "playlistinfo",
-			value: {},
-		},
-	});
-	const res = await mpdClient.command(getCommand);
-	if (res.command.case !== "playlistinfo") {
+	const res = await mpdClient.command(
+		create(MpdRequestSchema, {
+			profile,
+			command: {
+				case: "addid",
+				value: { uri: song.path },
+			},
+		}),
+	);
+	if (res.command.case !== "addid") {
 		throw Error(
 			`Invalid MPD response: ${toJsonString(MpdResponseSchema, res)}`,
 		);
 	}
-	const playQueueSongs = res.command.value.songs;
 	await mpdClient.command(
 		create(MpdRequestSchema, {
 			profile,
 			command: {
 				case: "play",
 				value: {
-					target: {
-						case: "pos",
-						value: String(playQueueSongs.length - 1),
-					},
+					target: { case: "id", value: res.command.value.id },
 				},
 			},
 		}),

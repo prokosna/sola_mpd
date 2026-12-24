@@ -6,6 +6,7 @@ import {
 } from "@sola_mpd/shared/src/models/song_pb.js";
 import { describe, expect, it } from "vitest";
 import {
+	parseAddedSongId,
 	parseFolder,
 	parseMpdEventType,
 	parseMpdOutputDevice,
@@ -164,6 +165,58 @@ describe("parseSong", () => {
 
 		const songJunk = parseSong({ file: "path/to/song.mp3", Added: "garbage" });
 		expect(songJunk?.metadata[Song_MetadataTag.ADDED_AT]).toBeUndefined();
+	});
+});
+
+describe("parseSong stream name", () => {
+	it("maps Name to the NAME tag", () => {
+		const song = parseSong({
+			file: "https://example.com/live",
+			Name: "Station",
+		});
+		expect(song?.metadata[Song_MetadataTag.NAME]?.value).toMatchObject({
+			case: "stringValue",
+			value: { value: "Station" },
+		});
+	});
+
+	it("sets an empty NAME when MPD reports none", () => {
+		const song = parseSong({ file: "path/to/song.mp3" });
+		expect(song?.metadata[Song_MetadataTag.NAME]?.value).toMatchObject({
+			case: "stringValue",
+			value: { value: "" },
+		});
+	});
+});
+
+describe("parseSong duration", () => {
+	it.each([
+		["a stream entry without one", undefined],
+		["an unparsable one", "abc"],
+	])("omits DURATION and TIME for %s", (_, duration) => {
+		const song = parseSong({ file: "https://example.com/live", duration });
+		expect(song?.metadata[Song_MetadataTag.DURATION]).toBeUndefined();
+		expect(song?.metadata[Song_MetadataTag.TIME]).toBeUndefined();
+	});
+
+	it("sets DURATION and TIME when MPD reports one", () => {
+		const song = parseSong({ file: "a.flac", duration: "12.5" });
+		for (const tag of [Song_MetadataTag.DURATION, Song_MetadataTag.TIME]) {
+			expect(song?.metadata[tag]?.value).toMatchObject({
+				case: "floatValue",
+				value: { value: 12.5 },
+			});
+		}
+	});
+});
+
+describe("parseAddedSongId", () => {
+	it("returns the id", () => {
+		expect(parseAddedSongId({ Id: "123" })).toBe("123");
+	});
+
+	it.each([undefined, {}, { Id: "" }])("returns undefined for %j", (raw) => {
+		expect(parseAddedSongId(raw)).toBeUndefined();
 	});
 });
 

@@ -1,5 +1,9 @@
 import { getSongMetadataAsString } from "@sola_mpd/shared/src/functions/songMetadata.js";
 import {
+	formatStreamLines,
+	isStreamUri,
+} from "@sola_mpd/shared/src/functions/stream.js";
+import {
 	type Song,
 	Song_MetadataTag,
 } from "@sola_mpd/shared/src/models/song_pb.js";
@@ -17,8 +21,11 @@ export function formatSongInformationLines(
 		return { firstLine: "Not playing", secondLine: "", thirdLine: "" };
 	}
 
-	const firstLine = getSongMetadataAsString(song, Song_MetadataTag.TITLE);
-	const secondLine = getSongMetadataAsString(song, Song_MetadataTag.ALBUM);
+	let firstLine = getSongMetadataAsString(song, Song_MetadataTag.TITLE);
+	let secondLine = getSongMetadataAsString(song, Song_MetadataTag.ALBUM);
+	if (isStreamUri(song.path)) {
+		({ primary: firstLine, secondary: secondLine } = formatStreamLines(song));
+	}
 
 	const artist = getSongMetadataAsString(song, Song_MetadataTag.ARTIST);
 	const albumArtist = getSongMetadataAsString(
@@ -33,4 +40,20 @@ export function formatSongInformationLines(
 	thirdLine += date !== "" ? ` (${date})` : "";
 
 	return { firstLine, secondLine, thirdLine };
+}
+
+export function formatCompactSongInformationLines(song: Song | undefined): {
+	top: string;
+	bottom: string;
+} {
+	if (song !== undefined && isStreamUri(song.path)) {
+		const { primary, secondary } = formatStreamLines(song);
+		return { top: primary, bottom: secondary };
+	}
+
+	const { firstLine, secondLine, thirdLine } = formatSongInformationLines(song);
+	return {
+		top: [firstLine, secondLine].filter((line) => line !== "").join(" / "),
+		bottom: thirdLine || "-",
+	};
 }

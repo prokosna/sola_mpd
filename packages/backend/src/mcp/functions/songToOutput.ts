@@ -13,6 +13,7 @@ import {
 export type SongOutput = {
 	path: string;
 	title: string;
+	name: string;
 	artist: string;
 	album_artist: string;
 	album: string;
@@ -57,6 +58,7 @@ export function songToOutput(song: Song): SongOutput {
 	return {
 		path: song.path,
 		title: s(Song_MetadataTag.TITLE),
+		name: s(Song_MetadataTag.NAME),
 		artist: s(Song_MetadataTag.ARTIST),
 		album_artist: s(Song_MetadataTag.ALBUM_ARTIST),
 		album: s(Song_MetadataTag.ALBUM),

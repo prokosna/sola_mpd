@@ -16,13 +16,23 @@ import { normalize } from "@sola_mpd/shared/src/utils/stringUtils.js";
 type ComparableSongMetadataValue = string | number;
 type ComparableConditionValue = string | number | RegExp;
 
+const ORDERING_OPERATORS = [
+	FilterCondition_Operator.LESS_THAN,
+	FilterCondition_Operator.LESS_THAN_OR_EQUAL,
+	FilterCondition_Operator.GREATER_THAN,
+	FilterCondition_Operator.GREATER_THAN_OR_EQUAL,
+];
+
 function matchesFilteringCondition(
 	songMetadataValue: ComparableSongMetadataValue | undefined,
 	conditionValue: ComparableConditionValue | undefined,
 	operator: FilterCondition_Operator,
 ): boolean {
-	if (songMetadataValue === undefined || conditionValue === undefined) {
+	if (conditionValue === undefined) {
 		return true;
+	}
+	if (songMetadataValue === undefined) {
+		return !ORDERING_OPERATORS.includes(operator);
 	}
 
 	switch (operator) {

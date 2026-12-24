@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
 	formatPlayerDuration,
+	formatPlayerDurationLabels,
 	getElapsedFromPercentage,
 	getElapsedTimePercentage,
 	isSeekable,
@@ -16,6 +17,29 @@ describe("playerDisplay", () => {
 		it("should format defined seconds including zero", () => {
 			expect(formatPlayerDuration(0)).toBe("0:00");
 			expect(formatPlayerDuration(200)).toBe("3:20");
+		});
+	});
+
+	describe("formatPlayerDurationLabels", () => {
+		it("should show elapsed and total for a song", () => {
+			expect(formatPlayerDurationLabels(5, 200)).toEqual({
+				elapsed: "0:05",
+				total: "3:20",
+			});
+		});
+
+		it.each([undefined, 0])("should omit the total when it is %s", (total) => {
+			expect(formatPlayerDurationLabels(5, total)).toEqual({
+				elapsed: "0:05",
+				total: undefined,
+			});
+		});
+
+		it("should keep both placeholders when nothing is playing", () => {
+			expect(formatPlayerDurationLabels(undefined, undefined)).toEqual({
+				elapsed: "--:--",
+				total: "--:--",
+			});
 		});
 	});
 

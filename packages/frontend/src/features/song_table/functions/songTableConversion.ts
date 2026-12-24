@@ -4,6 +4,10 @@ import {
 	getSongMetadataAsString,
 } from "@sola_mpd/shared/src/functions/songMetadata.js";
 import {
+	formatStreamLines,
+	isStreamUri,
+} from "@sola_mpd/shared/src/functions/stream.js";
+import {
 	type Song,
 	Song_MetadataTag,
 	type Song_MetadataValue,
@@ -38,10 +42,10 @@ export function convertSongMetadataTagFromDisplayName(
 
 export function convertSongMetadataForGridRowValue(
 	tag: Song_MetadataTag,
-	value: Song_MetadataValue,
+	value: Song_MetadataValue | undefined,
 ): [string, string | number | Date | undefined] {
 	const v = (() => {
-		switch (value.value.case) {
+		switch (value?.value.case) {
 			case "stringValue":
 				return value.value.value.value;
 			case "floatValue":
@@ -60,6 +64,11 @@ export function convertSongMetadataForGridRowValue(
 export function convertSongForGridRowValueCompact(
 	song: Song,
 ): SongTableRowCompact {
+	if (isStreamUri(song.path)) {
+		const { primary, secondary } = formatStreamLines(song);
+		return { firstLine: primary, secondLine: secondary };
+	}
+
 	const title = getSongMetadataAsString(song, Song_MetadataTag.TITLE);
 	const artist = getSongMetadataAsString(song, Song_MetadataTag.ARTIST);
 	const albumArtist = getSongMetadataAsString(

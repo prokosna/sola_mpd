@@ -267,6 +267,24 @@ describe("songFilter", () => {
 			expect(result).toHaveLength(1);
 		});
 
+		it.each([
+			FilterCondition_Operator.LESS_THAN,
+			FilterCondition_Operator.LESS_THAN_OR_EQUAL,
+			FilterCondition_Operator.GREATER_THAN,
+			FilterCondition_Operator.GREATER_THAN_OR_EQUAL,
+		])("should exclude a song without a value for operator %s", (operator) => {
+			const cond = createCondition(
+				Song_MetadataTag.DURATION,
+				operator,
+				createStringMetadataValue("60"),
+			);
+			const result = filterSongsByAndConditions(
+				[createSong("https://example.com/live", {})],
+				[cond],
+			);
+			expect(result).toHaveLength(0);
+		});
+
 		it("should not mutate the input songs array", () => {
 			const songs = [
 				createSong("/a.mp3", {

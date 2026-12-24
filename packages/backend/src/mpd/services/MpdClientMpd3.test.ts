@@ -32,6 +32,14 @@ vi.mock("@prokosna/mpd3", () => ({
 	Client: { connect: (...args: unknown[]) => connect(...(args as [unknown])) },
 	Command: { cmd: (name: string) => ({ name }) },
 	Parsers: {
+		transformToObject: () =>
+			new TransformStream<Record<string, unknown>, Record<string, unknown>>(),
+		takeFirstObject: async <T>(stream: ReadableStream<T>) => {
+			for await (const item of stream) {
+				return item;
+			}
+			return undefined;
+		},
 		transformToList: () =>
 			new TransformStream<Record<string, unknown>, Record<string, unknown>>(),
 		aggregateToList: async <T>(stream: ReadableStream<T>) => {
@@ -177,5 +185,47 @@ describe("MpdClientMpd3 subscriptions", () => {
 		client.emit("system", "database");
 		await mpdClientMpd3.execute(req);
 		expect(client.streamCommand).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe("MpdClientMpd3 addid", () => {
+	beforeEach(() => {
+		connect.mockClear();
+		vi.spyOn(console, "info").mockImplementation(() => {});
+	});
+
+	const addIdWithAnswer = async (answer: Record<string, unknown>) => {
+		const profile = createProfile();
+		await mpdClientMpd3.subscribe(profile, () => {});
+		(await connectedClient(0)).streamCommand.mockResolvedValue(
+			new ReadableStream<Record<string, unknown>>({
+				start(controller) {
+					controller.enqueue(answer);
+					controller.close();
+				},
+			}),
+		);
+		return mpdClientMpd3.execute(
+			create(MpdRequestSchema, {
+				profile,
+				command: {
+					case: "addid",
+					value: { uri: "https://example.com/live" },
+				},
+			}),
+		);
+	};
+
+	it("returns the id MPD assigned", async () => {
+		const res = await addIdWithAnswer({ Id: "123" });
+
+		expect(res.command).toMatchObject({
+			case: "addid",
+			value: { id: "123" },
+		});
+	});
+
+	it("fails when MPD answers without an id", async () => {
+		await expect(addIdWithAnswer({})).rejects.toThrow("Invalid addid response");
 	});
 });

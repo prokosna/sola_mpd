@@ -4,6 +4,18 @@ export function formatPlayerDuration(seconds?: number): string {
 	return seconds === undefined ? "--:--" : displayDuration(seconds);
 }
 
+export function formatPlayerDurationLabels(
+	elapsed?: number,
+	duration?: number,
+): { elapsed: string; total: string | undefined } {
+	// Playing without a duration means a stream; there is no total to show.
+	const isEndless = elapsed !== undefined && !isSeekable(duration);
+	return {
+		elapsed: formatPlayerDuration(elapsed),
+		total: isEndless ? undefined : formatPlayerDuration(duration),
+	};
+}
+
 export function getElapsedTimePercentage(
 	elapsed?: number,
 	duration?: number,
