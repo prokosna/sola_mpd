@@ -4,10 +4,11 @@ import { uniqueName } from "../support/unique.js";
 import type { TargetSession } from "../targets/session.js";
 import { openSection } from "./navigation.js";
 
+function ignoreMissingPlaylist(): void {}
+
 const TIMEOUT = { timeout: 15_000 };
 // Nothing listens here: the station is only queued, never played.
 const URL = "http://127.0.0.1:9/stream";
-// Only the compact queue table renders stream names.
 const COMPACT_SIZE = { width: 400, height: 800 };
 
 export async function managesAndQueuesRadioStation(
@@ -17,6 +18,7 @@ export async function managesAndQueuesRadioStation(
 	const { page, errors } = session;
 	const name = uniqueName("e2e-station");
 	const renamed = `${name}-renamed`;
+	const playlist = uniqueName("e2e-station-playlist");
 	const originalSize = await page.evaluate(() => ({
 		width: window.innerWidth,
 		height: window.innerHeight,
@@ -51,6 +53,19 @@ export async function managesAndQueuesRadioStation(
 		).toBeVisible(TIMEOUT);
 		await page.setViewportSize(originalSize);
 
+		// The only queued row; a stored playlist keeps just its URI.
+		await page.locator('.ag-row [col-id="Title"]').click({ button: "right" });
+		await page.getByText("Add to Playlist", { exact: true }).click();
+		await page.getByLabel("Create a new playlist").check();
+		await page.getByLabel("Playlist name").fill(playlist);
+		await page.getByRole("button", { name: "Add", exact: true }).click();
+
+		await openSection(page, "Playlist");
+		await page.getByText(playlist, { exact: true }).click();
+		await expect(
+			page.getByRole("gridcell").getByText(renamed, { exact: true }),
+		).toBeVisible(TIMEOUT);
+
 		await openSection(page, "Radio");
 		await page
 			.getByRole("button", { name: `More actions for ${renamed}` })
@@ -65,5 +80,6 @@ export async function managesAndQueuesRadioStation(
 	} finally {
 		await page.setViewportSize(originalSize);
 		await runMpdCommand(mpd, "clear");
+		await runMpdCommand(mpd, `rm "${playlist}"`).catch(ignoreMissingPlaylist);
 	}
 }

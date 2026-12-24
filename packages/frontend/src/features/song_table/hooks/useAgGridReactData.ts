@@ -9,8 +9,8 @@ import { radioStationsAtom } from "../../radio_stations";
 import { localeCollatorAtom } from "../../settings";
 import { CustomCellCompact } from "../components/CustomCellCompact";
 import {
+	convertSongForGridRowValue,
 	convertSongForGridRowValueCompact,
-	convertSongMetadataForGridRowValue,
 	convertSongMetadataTagToDisplayName,
 	SONG_METADATA_FORMATTERS,
 } from "../functions/songTableConversion";
@@ -79,18 +79,11 @@ export function useAgGridReactData(
 			return undefined;
 		}
 		return songs.map((song) => {
-			const row: SongTableRowData = {};
+			const row = convertSongForGridRowValue(song, columnTags, radioStations);
 			row.key = getSongTableKey(song, keyType);
-			for (const tag of columnTags) {
-				const [displayTag, value] = convertSongMetadataForGridRowValue(
-					tag,
-					song.metadata[tag],
-				);
-				row[displayTag] = value;
-			}
 			return row;
 		});
-	}, [isCompact, songs, columnTags, keyType]);
+	}, [isCompact, songs, columnTags, keyType, radioStations]);
 
 	const rowData = (isCompact ? compactRowData : fullRowData) ?? [];
 

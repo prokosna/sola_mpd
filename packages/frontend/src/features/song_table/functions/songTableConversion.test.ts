@@ -9,6 +9,7 @@ import {
 import { describe, expect, it } from "vitest";
 
 import {
+	convertSongForGridRowValue,
 	convertSongForGridRowValueCompact,
 	convertSongMetadataForGridRowValue,
 	convertSongMetadataTagFromDisplayName,
@@ -138,5 +139,54 @@ describe("convertSongForGridRowValueCompact with stations", () => {
 		expect(
 			convertSongForGridRowValueCompact(create(SongSchema, { path }), stations),
 		).toEqual({ firstLine: "Saved", secondLine: "" });
+	});
+});
+
+describe("convertSongForGridRowValue", () => {
+	const path = "http://example.com/live";
+	const tags = [Song_MetadataTag.TITLE, Song_MetadataTag.ARTIST];
+	const stations = [
+		create(RadioStationSchema, { id: "a", name: "Saved", url: path }),
+	];
+	const stringValue = (value: string) =>
+		create(Song_MetadataValueSchema, {
+			value: {
+				case: "stringValue",
+				value: create(StringValueSchema, { value }),
+			},
+		});
+
+	it.each([
+		["a registered station URL", {}, stations, "Saved"],
+		[
+			"a Name tag",
+			{ [Song_MetadataTag.NAME]: stringValue("Station") },
+			[],
+			"Station",
+		],
+		["no tags and no station", {}, [], path],
+		[
+			"a Title tag",
+			{ [Song_MetadataTag.TITLE]: stringValue("Now Playing") },
+			stations,
+			"Now Playing",
+		],
+	])("titles a stream with %s", (_, metadata, registered, title) => {
+		const song = create(SongSchema, { path, metadata });
+		expect(convertSongForGridRowValue(song, tags, registered)).toEqual({
+			Title: title,
+			Artist: undefined,
+		});
+	});
+
+	it("keeps the tag values of a normal song", () => {
+		const song = create(SongSchema, {
+			path: "a.flac",
+			metadata: { [Song_MetadataTag.ARTIST]: stringValue("Artist") },
+		});
+		expect(convertSongForGridRowValue(song, tags, stations)).toEqual({
+			Title: undefined,
+			Artist: "Artist",
+		});
 	});
 });
