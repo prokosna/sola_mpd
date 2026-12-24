@@ -26,6 +26,14 @@ export const SOCKETIO_RADIO_STATION_COMMAND = "socketio_radio_station_command";
 export const SOCKETIO_RADIO_STATIONS_CHANGED =
 	"socketio_radio_stations_changed";
 
+// Socket IO - Workspace Settings
+export const SOCKETIO_WORKSPACE_SETTINGS_COMMAND =
+	"socketio_workspace_settings_command";
+// Server-initiated: broadcast to every other connected client after a
+// successful update so they can get the settings again.
+export const SOCKETIO_WORKSPACE_SETTINGS_CHANGED =
+	"socketio_workspace_settings_changed";
+
 // Socket IO - View State Blob
 export const SOCKETIO_VIEW_STATE_BLOB_SAVE = "socketio_view_state_blob_save";
 export const SOCKETIO_VIEW_STATE_BLOB_FETCH = "socketio_view_state_blob_fetch";

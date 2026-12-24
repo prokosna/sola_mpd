@@ -1,5 +1,8 @@
 import type { JsonObject } from "@bufbuild/protobuf";
-import { DOCUMENT_KEY_RADIO_STATIONS } from "@sola_mpd/shared/src/const/database.js";
+import {
+	DOCUMENT_KEY_RADIO_STATIONS,
+	DOCUMENT_KEY_WORKSPACE_SETTINGS,
+} from "@sola_mpd/shared/src/const/database.js";
 import {
 	CONFIG_KEY_BROWSER_STATE,
 	CONFIG_KEY_COMMON_SONG_TABLE_STATE,
@@ -16,7 +19,8 @@ export type ConfigKey =
 	| typeof CONFIG_KEY_PLUGIN_STATE
 	| typeof CONFIG_KEY_RECENTLY_ADDED_STATE
 	| typeof CONFIG_KEY_SAVED_SEARCHES
-	| typeof DOCUMENT_KEY_RADIO_STATIONS;
+	| typeof DOCUMENT_KEY_RADIO_STATIONS
+	| typeof DOCUMENT_KEY_WORKSPACE_SETTINGS;
 
 export type ConfigDocumentMigration = (doc: JsonObject) => JsonObject;
 
@@ -105,6 +109,7 @@ export const CONFIG_MIGRATION_CHAINS: ConfigMigrationChainTable = {
 	[CONFIG_KEY_RECENTLY_ADDED_STATE]: [migrateRecentlyAddedStateV1ToV2],
 	[CONFIG_KEY_SAVED_SEARCHES]: [migrateSavedSearchesV1ToV2],
 	[DOCUMENT_KEY_RADIO_STATIONS]: [],
+	[DOCUMENT_KEY_WORKSPACE_SETTINGS]: [],
 };
 
 export function getConfigDocumentCurrentVersion(

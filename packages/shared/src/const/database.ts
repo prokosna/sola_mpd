@@ -11,3 +11,5 @@ export const DB_FILE_NAME_RADIO_STATIONS = "radio_stations.json";
 
 // Not a CONFIG_KEY_*: those are exposed on the whole-document config channels.
 export const DOCUMENT_KEY_RADIO_STATIONS = "radio_stations";
+export const DOCUMENT_KEY_WORKSPACE_SETTINGS = "workspace_settings";
+export const DB_FILE_NAME_WORKSPACE_SETTINGS = "workspace_settings.json";

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+	coverArtCacheControl,
 	coverArtCacheKey,
 	detectImageMimeType,
 	resolveCoverArtMimeType,
+	selectCoverArtSources,
 } from "./coverArtFunctions.js";
 
 const bytes = (...parts: (string | number)[]) =>
@@ -74,8 +76,8 @@ describe("coverArtCacheKey", () => {
 	const server = { host: "a b", port: 6600 };
 
 	it("does not collide when a separator moves between parts", () => {
-		expect(coverArtCacheKey(server, "c", "1")).not.toBe(
-			coverArtCacheKey({ host: "a", port: 6600 }, "b c", "1"),
+		expect(coverArtCacheKey(server, "c", "1", "w0")).not.toBe(
+			coverArtCacheKey({ host: "a", port: 6600 }, "b c", "1", "w0"),
 		);
 	});
 
@@ -83,8 +85,41 @@ describe("coverArtCacheKey", () => {
 		["host", { ...server, host: "other" }],
 		["port", { ...server, port: 6601 }],
 	])("differs by server %s", (_label, other) => {
-		expect(coverArtCacheKey(other, "c", "1")).not.toBe(
-			coverArtCacheKey(server, "c", "1"),
+		expect(coverArtCacheKey(other, "c", "1", "w0")).not.toBe(
+			coverArtCacheKey(server, "c", "1", "w0"),
 		);
 	});
+
+	it("differs by policy tag", () => {
+		expect(coverArtCacheKey(server, "c", "1", "w1")).not.toBe(
+			coverArtCacheKey(server, "c", "1", "w0"),
+		);
+	});
+});
+
+describe("selectCoverArtSources", () => {
+	const local = { kind: "local" as const };
+	const web = { kind: "web" as const };
+
+	it.each([
+		["disabled", { webSourcesEnabled: false }, [local]],
+		["unset", undefined, [local]],
+		["enabled", { webSourcesEnabled: true }, [web, local]],
+	])("keeps the order when web sources are %s", (_label, policy, expected) => {
+		expect(selectCoverArtSources([web, local], policy)).toEqual(expected);
+	});
+});
+
+describe("coverArtCacheControl", () => {
+	it.each([
+		[true, true, "private, max-age=31536000, immutable"],
+		[false, true, "private, max-age=3600"],
+		[true, false, "no-store"],
+		[false, false, "no-store"],
+	])(
+		"with found %s and current policy %s is %s",
+		(found, isPolicyCurrent, expected) => {
+			expect(coverArtCacheControl({ found, isPolicyCurrent })).toBe(expected);
+		},
+	);
 });

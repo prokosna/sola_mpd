@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { MpdProfileStateSchema } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
+import { WorkspaceSettingsSchema } from "@sola_mpd/shared/src/models/workspace_settings_pb.js";
 import { describe, expect, it, vi } from "vitest";
 import type { ConfigRepositories } from "../../configs/repositories/ConfigRepository.js";
 import type { ResourceHandler } from "../../lib/resources/ResourceServer.js";
@@ -26,7 +27,10 @@ function setup(find: CoverArtSource["find"]) {
 				},
 			} as unknown as ConfigRepositories,
 			coverArtCache: { get: () => undefined, set: () => {} },
-			coverArtSources: [{ find }],
+			coverArtSources: [{ kind: "local", find }],
+			workspaceSettingsRepository: {
+				get: () => create(WorkspaceSettingsSchema),
+			},
 		},
 	);
 	return async (query: string) => {
@@ -38,7 +42,7 @@ function setup(find: CoverArtSource["find"]) {
 	};
 }
 
-const QUERY = "profile=default&path=a%2Fb%20%26.flac&v=1";
+const QUERY = "profile=default&path=a%2Fb%20%26.flac&v=1&policy=w0";
 
 describe("registerCoverArtResources", () => {
 	it("serves the cover as immutable", async () => {
@@ -53,6 +57,24 @@ describe("registerCoverArtResources", () => {
 		expect(find).toHaveBeenCalledWith(
 			expect.objectContaining({ path: "a/b &.flac" }),
 		);
+	});
+
+	it.each([
+		["another policy", "&policy=w1"],
+		["no policy", ""],
+	])("does not let %s be cached", async (_label, policy) => {
+		const query = `profile=default&path=a&v=1${policy}`;
+		const found = setup(async () => ({ data, mimeType: "image/png" }));
+		await expect(found(query)).resolves.toMatchObject({
+			status: 200,
+			cacheControl: "no-store",
+		});
+
+		const missing = setup(async () => undefined);
+		await expect(missing(query)).resolves.toEqual({
+			status: 204,
+			cacheControl: "no-store",
+		});
 	});
 
 	it.each([

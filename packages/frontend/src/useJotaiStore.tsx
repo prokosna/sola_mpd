@@ -1,6 +1,7 @@
 import {
 	SOCKETIO_CONFIG_CHANGED,
 	SOCKETIO_RADIO_STATIONS_CHANGED,
+	SOCKETIO_WORKSPACE_SETTINGS_CHANGED,
 } from "@sola_mpd/shared/src/const/socketio.js";
 import { createStore } from "jotai";
 import { AdvancedSearchClientMessaging } from "./features/advanced_search/services/AdvancedSearchClientMessaging";
@@ -33,6 +34,9 @@ import { SongTableStateRepositoryMessaging } from "./features/song_table/reposit
 import { ClipboardNavigator } from "./features/song_table/services/ClipboardNavigator";
 import { clipboardAtom } from "./features/song_table/states/atoms/clipboardAtom";
 import { songTableStateRepositoryAtom } from "./features/song_table/states/atoms/songTableStateRepositoryAtom";
+import { WorkspaceSettingsRepositoryMessaging } from "./features/workspace_settings/repositories/WorkspaceSettingsRepositoryMessaging";
+import { refreshWorkspaceSettingsActionAtom } from "./features/workspace_settings/states/actions/refreshWorkspaceSettingsActionAtom";
+import { workspaceSettingsRepositoryAtom } from "./features/workspace_settings/states/atoms/workspaceSettingsRepositoryAtom";
 import type { MessagingClient } from "./lib/messaging/MessagingClient";
 import { MessagingClientElectronIpc } from "./lib/messaging/MessagingClientElectronIpc";
 import { MessagingClientSocketIo } from "./lib/messaging/MessagingClientSocketIo";
@@ -63,6 +67,16 @@ async function injectDependencies(): Promise<ReturnType<typeof createStore>> {
 		});
 	});
 
+	await messagingClient.on(SOCKETIO_WORKSPACE_SETTINGS_CHANGED, () => {
+		store.set(refreshWorkspaceSettingsActionAtom).catch((error: unknown) => {
+			console.error("Failed to refresh workspace settings:", error);
+		});
+	});
+
+	store.set(
+		workspaceSettingsRepositoryAtom,
+		new WorkspaceSettingsRepositoryMessaging(messagingClient),
+	);
 	store.set(
 		radioStationServiceAtom,
 		new RadioStationServiceMessaging(messagingClient),

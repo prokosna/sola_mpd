@@ -87,6 +87,30 @@ const FRONTEND_APPLICATION_FORBIDDEN_FOLDERS = [
 	"states",
 ];
 
+// Workspace settings are read and written only through their feature.
+const WORKSPACE_SETTINGS_FOLDER = "workspace_settings";
+const WORKSPACE_SETTINGS_COMPOSITION_ROOTS = [
+	"packages/backend/src/createBackendDependencies.ts",
+	"packages/frontend/src/useJotaiStore.tsx",
+];
+const BACKEND_HANDLER_REGISTRATION =
+	"packages/backend/src/registerMessagingHandlers.ts";
+// The read atoms other frontend features may use.
+const WORKSPACE_SETTINGS_PUBLIC_FILES = [
+	"packages/frontend/src/features/workspace_settings/states/atoms/coverArtSettingsAtom.ts",
+];
+const WORKSPACE_SETTINGS_CONSTANTS = new Set([
+	"DOCUMENT_KEY_WORKSPACE_SETTINGS",
+	"DB_FILE_NAME_WORKSPACE_SETTINGS",
+	"SOCKETIO_WORKSPACE_SETTINGS_COMMAND",
+	"SOCKETIO_WORKSPACE_SETTINGS_CHANGED",
+]);
+const MIGRATION_REGISTRY =
+	"packages/backend/src/configs/functions/migrateConfigDocument.ts";
+// Importing one of these as a whole would carry the constants along.
+const WORKSPACE_SETTINGS_CONST_MODULE_RE =
+	/(^@sola_mpd\/shared\/src\/|\/shared\/src\/)const\/(database|socketio)(\.[jt]s)?$/;
+
 const toPosix = (path) => path.split(sep).join("/");
 
 function isTestOnlyFile(file) {
@@ -373,6 +397,59 @@ function importsFrontendApplication(fromFile, imp) {
 	);
 }
 
+/**
+ * True when something used at runtime comes from the workspace settings
+ * feature and is not one of its public read atoms.
+ */
+function importsWorkspaceSettingsInternals(fromFile, imp) {
+	if (imp.typeOnly) {
+		return false;
+	}
+	const isPublic = (origin) =>
+		WORKSPACE_SETTINGS_PUBLIC_FILES.includes(
+			toPosix(relative(ROOT, origin)),
+		);
+	const origins = importOrigins(
+		fromFile,
+		imp,
+		imp.valueNames.length > 0 ? imp.valueNames : ["*"],
+		true,
+	).filter((origin) => hasSegment(origin, WORKSPACE_SETTINGS_FOLDER));
+	if (origins.length === 0) {
+		return importsFolder(fromFile, imp.specifier, [WORKSPACE_SETTINGS_FOLDER]);
+	}
+	// Barrels pass names through; what matters is where those names live.
+	return !origins.every((o) => isPureBarrel(o) || isPublic(o));
+}
+
+/** True for an index file that only re-exports. */
+function isPureBarrel(file) {
+	return (
+		/[\\/]index\.tsx?$/.test(file) &&
+		readModule(file)
+			.staticExports.flatMap((decl) => decl.entries)
+			.every((entry) => entry.moduleRequest)
+	);
+}
+
+/** The restricted workspace settings constants an import brings in. */
+function workspaceSettingsConstants(file, imp) {
+	const found = imp.names.filter((name) =>
+		WORKSPACE_SETTINGS_CONSTANTS.has(name),
+	);
+	const target = rawTarget(file, imp.specifier);
+	// A dynamic import has no names, only the value "*".
+	const whole =
+		(imp.names.includes("*") || imp.valueNames.includes("*")) &&
+		WORKSPACE_SETTINGS_CONST_MODULE_RE.test(
+			target ? toPosix(target) : imp.specifier,
+		);
+	const names = whole ? [...found, "*"] : found;
+	return file === MIGRATION_REGISTRY
+		? names.filter((name) => name !== "DOCUMENT_KEY_WORKSPACE_SETTINGS")
+		: names;
+}
+
 function propertyName(member) {
 	return member.computed ? member.property.value : member.property.name;
 }
@@ -637,6 +714,32 @@ for (const file of files) {
 				imp.line,
 				`frontend use cases may only be imported by states/ and application/: "${imp.specifier}"`,
 			);
+		}
+
+		const mayUseWorkspaceSettings =
+			hasSegment(abs, WORKSPACE_SETTINGS_FOLDER) ||
+			WORKSPACE_SETTINGS_COMPOSITION_ROOTS.includes(file);
+		const registersHandlers =
+			file === BACKEND_HANDLER_REGISTRATION &&
+			imp.specifier.includes(`/${WORKSPACE_SETTINGS_FOLDER}/transports/`);
+		if (!mayUseWorkspaceSettings && !registersHandlers) {
+			if (importsWorkspaceSettingsInternals(abs, imp)) {
+				report(
+					file,
+					imp.line,
+					`outside ${WORKSPACE_SETTINGS_FOLDER}/, import it only as types (or a public read atom): "${imp.specifier}"`,
+				);
+			}
+		}
+		// The handler registration binds channels, so it needs no constants.
+		if (!mayUseWorkspaceSettings) {
+			for (const name of workspaceSettingsConstants(file, imp)) {
+				report(
+					file,
+					imp.line,
+					`only ${WORKSPACE_SETTINGS_FOLDER}/ and the composition roots may import ${name === "*" ? `all of "${imp.specifier}"` : name}`,
+				);
+			}
 		}
 
 		const isPortValue =

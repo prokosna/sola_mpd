@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+// Persisted. Lightweight settings shared by every device: flags, choices,
+// thresholds. Never collections (they get their own document) and never secrets
+// (server env vars).
+message WorkspaceSettings {
+  uint32 schema_version = 1;
+  CoverArtSettings cover_art = 2;
+}
+
+message CoverArtSettings {
+  bool web_sources_enabled = 1;
+}
+
+message WorkspaceSettingsRequest {
+  message Get {}
+  // Only the fields that are set are changed.
+  message UpdateCoverArt {
+    optional bool web_sources_enabled = 1;
+  }
+  oneof command {
+    Get get = 1;
+    UpdateCoverArt update_cover_art = 2;
+  }
+}
+
+message WorkspaceSettingsError {
+  string message = 1;
+}
+
+message WorkspaceSettingsResponse {
+  oneof result {
+    WorkspaceSettings settings = 1;
+    WorkspaceSettingsError error = 2;
+  }
+}
