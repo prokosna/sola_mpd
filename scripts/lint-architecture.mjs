@@ -52,10 +52,6 @@ const DESKTOP_ENTRY_POINTS = [
 const DESKTOP_FORBIDDEN = ["socket.io", "express", "better-sqlite3"];
 const DESKTOP_FORBIDDEN_PREFIXES = ["@modelcontextprotocol/"];
 
-// Temporary: remove once the branch deleting this file has merged.
-const PURITY_EXCLUDED = [
-	"packages/frontend/src/features/radio_stations/functions/radioStationCommand.ts",
-];
 const FUNCTIONS_FORBIDDEN_FOLDERS = [
 	"services",
 	"repositories",
@@ -371,7 +367,7 @@ for (const file of files) {
 	const inFrontendApplication =
 		inApplication && file.startsWith("packages/frontend/");
 
-	if (inFunctions && !PURITY_EXCLUDED.includes(file)) {
+	if (inFunctions) {
 		for (const { line, kind } of findAsyncSyntax(abs)) {
 			report(file, line, `functions/ must be pure: no ${kind}`);
 		}
@@ -394,7 +390,6 @@ for (const file of files) {
 
 		if (
 			inFunctions &&
-			!PURITY_EXCLUDED.includes(file) &&
 			importsFromFolder(abs, imp, FUNCTIONS_FORBIDDEN_FOLDERS)
 		) {
 			report(
@@ -421,7 +416,6 @@ for (const file of files) {
 			!passesOn &&
 			!inApplication &&
 			!hasSegment(abs, "states") &&
-			!PURITY_EXCLUDED.includes(file) &&
 			importsFrontendApplication(abs, imp)
 		) {
 			report(
