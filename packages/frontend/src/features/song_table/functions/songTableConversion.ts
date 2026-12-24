@@ -62,6 +62,25 @@ export function convertSongMetadataForGridRowValue(
 	return [convertSongMetadataTagToDisplayName(tag), v];
 }
 
+export function convertSongForGridRowValue(
+	song: Song,
+	tags: Song_MetadataTag[],
+	stations?: RadioStation[],
+): SongTableRowData {
+	const row: SongTableRowData = {};
+	for (const tag of tags) {
+		const [displayTag, value] = convertSongMetadataForGridRowValue(
+			tag,
+			song.metadata[tag],
+		);
+		row[displayTag] =
+			tag === Song_MetadataTag.TITLE && isStreamUri(song.path)
+				? formatStreamLines(song, stations).primary
+				: value;
+	}
+	return row;
+}
+
 export function convertSongForGridRowValueCompact(
 	song: Song,
 	stations?: RadioStation[],
