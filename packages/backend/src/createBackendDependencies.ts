@@ -41,6 +41,8 @@ import type { ViewStateBlobRepository } from "./view_state_blobs/repositories/Vi
 import { ViewStateBlobRepositoryFile } from "./view_state_blobs/repositories/ViewStateBlobRepositoryFile.js";
 import type { WorkspaceSettingsRepository } from "./workspace_settings/repositories/WorkspaceSettingsRepository.js";
 import { WorkspaceSettingsRepositoryConfig } from "./workspace_settings/repositories/WorkspaceSettingsRepositoryConfig.js";
+import type { WorkspaceSettingsChangeNotifier } from "./workspace_settings/services/WorkspaceSettingsChangeNotifier.js";
+import { WorkspaceSettingsChangeNotifierMessaging } from "./workspace_settings/services/WorkspaceSettingsChangeNotifierMessaging.js";
 
 export type BackendDependencies = {
 	mpdClient: MpdClient;
@@ -52,6 +54,7 @@ export type BackendDependencies = {
 	radioStationsChangeNotifier: RadioStationsChangeNotifier;
 	idGenerator: IdGenerator;
 	workspaceSettingsRepository: WorkspaceSettingsRepository;
+	workspaceSettingsChangeNotifier: WorkspaceSettingsChangeNotifier;
 	coverArtCache: CoverArtCache;
 	/** Asked in order; the first hit wins. */
 	coverArtSources: CoverArtSource[];
@@ -99,6 +102,8 @@ export function createBackendDependencies(options: {
 				}),
 			),
 		),
+		workspaceSettingsChangeNotifier:
+			new WorkspaceSettingsChangeNotifierMessaging(options.messagingServer),
 		coverArtCache: new CoverArtCacheMemory(),
 		coverArtSources: [new CoverArtSourceMpdClient(mpdClient)],
 	};

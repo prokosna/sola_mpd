@@ -53,6 +53,13 @@ const DESKTOP_ENTRY_POINTS = [
 const DESKTOP_FORBIDDEN = ["socket.io", "express", "better-sqlite3"];
 const DESKTOP_FORBIDDEN_PREFIXES = ["@modelcontextprotocol/"];
 
+// Besides services/*Messaging.ts adapters, what may call `.broadcast()`.
+const BROADCAST_OWNERS = [
+	"packages/backend/src/configs/transports/registerConfigHandlers.ts",
+	"packages/backend/src/lib/messaging/",
+];
+const MESSAGING_ADAPTER_RE = /\/services\/[^/]+Messaging\.ts$/;
+
 const FUNCTIONS_FORBIDDEN_FOLDERS = [
 	"services",
 	"repositories",
@@ -454,8 +461,8 @@ function propertyName(member) {
 	return member.computed ? member.property.value : member.property.name;
 }
 
-/** The method name when a call is `.then()` and friends, else undefined. */
-function promiseMethodOf(call) {
+/** The method name of a `x.name()` call, else undefined. */
+function methodNameOf(call) {
 	let callee = call.callee;
 	while (
 		callee.type === "ChainExpression" ||
@@ -464,11 +471,36 @@ function promiseMethodOf(call) {
 	) {
 		callee = callee.expression;
 	}
-	if (callee.type !== "MemberExpression") {
-		return undefined;
-	}
-	const name = propertyName(callee);
-	return PROMISE_METHODS.has(name) ? name : undefined;
+	return callee.type === "MemberExpression"
+		? propertyName(callee)
+		: undefined;
+}
+
+/** The lines of every `x.broadcast()` call in a file. */
+function findBroadcastCalls(file) {
+	const text = readFileSync(file, "utf8");
+	const { program } = parseSync(file, text);
+	const lineOf = createLineOf(text);
+	const lines = [];
+
+	const visit = (node) => {
+		if (Array.isArray(node)) {
+			node.forEach(visit);
+			return;
+		}
+		if (typeof node?.type !== "string") {
+			return;
+		}
+		if (
+			node.type === "CallExpression" &&
+			methodNameOf(node) === "broadcast"
+		) {
+			lines.push(lineOf(node.start));
+		}
+		Object.values(node).forEach(visit);
+	};
+	visit(program);
+	return lines;
 }
 
 /** Names bound by a declaration or parameter pattern. */
@@ -592,8 +624,8 @@ function findImpurities(file) {
 		) {
 			add(node, "await");
 		} else if (node.type === "CallExpression") {
-			const method = promiseMethodOf(node);
-			if (method) {
+			const method = methodNameOf(node);
+			if (PROMISE_METHODS.has(method)) {
 				add(node, `.${method}()`);
 			}
 		} else if (
@@ -645,6 +677,22 @@ for (const file of files) {
 	if (inFunctions) {
 		for (const { line, kind } of findImpurities(abs)) {
 			report(file, line, `functions/ must be pure: ${kind}`);
+		}
+	}
+
+	if (
+		file.startsWith("packages/backend/src/") &&
+		!MESSAGING_ADAPTER_RE.test(file) &&
+		!BROADCAST_OWNERS.some((o) =>
+			o.endsWith("/") ? file.startsWith(o) : file === o,
+		)
+	) {
+		for (const line of findBroadcastCalls(abs)) {
+			report(
+				file,
+				line,
+				"do not call .broadcast() here; announce a change from the use case through a <Feature>ChangeNotifier port",
+			);
 		}
 	}
 

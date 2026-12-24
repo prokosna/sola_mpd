@@ -39,6 +39,9 @@ every external dependency is reached through a Port (interface) implemented by a
   response, map failures to the feature's error response. MCP tools follow the same shape
   (`register*Tools` in `mcp/transports`).
 - Inbound code calls use cases, never ports directly.
+- **Change announcements.** Server-owned state is announced by the use case that saves it,
+  through the feature's `<Feature>ChangeNotifier` port. Client-owned config documents are
+  announced by the config save handler, to every peer except the sender.
 - Per-connection state (event subscriptions) lives in `transports`, keyed by peer id.
 - **Errors.** A handler that throws or rejects makes the caller's promise reject on every
   channel. Responses that have an error case keep it; channels that succeed with an empty
@@ -151,6 +154,8 @@ on non-test source:
   from `@bufbuild/protobuf`, and do not import from `transports/`.
 - Use cases and inbound code (`transports/`) import `services/` and `repositories/` as types
   only.
+- Backend code calls `.broadcast(...)` only in `services/*Messaging.ts` adapters,
+  `registerConfigHandlers.ts` and `lib/messaging/`.
 - The import closure of the desktop main entry (`packages/desktop/src/main/index.ts`) and of
   `createBackendDependencies.ts`, `registerMessagingHandlers.ts` and
   `registerResourceHandlers.ts`, which desktop bundles, never reaches `socket.io`, `express`,

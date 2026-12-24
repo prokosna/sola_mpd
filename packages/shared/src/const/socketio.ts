@@ -21,16 +21,16 @@ export const SOCKETIO_CONFIG_CHANGED = "socketio_config_changed";
 
 // Socket IO - Radio Stations
 export const SOCKETIO_RADIO_STATION_COMMAND = "socketio_radio_station_command";
-// Server-initiated: broadcast to every other connected client after a
-// successful change so they can list the stations again.
+// Server-initiated: broadcast to every connected client after a successful
+// change so they can list the stations again.
 export const SOCKETIO_RADIO_STATIONS_CHANGED =
 	"socketio_radio_stations_changed";
 
 // Socket IO - Workspace Settings
 export const SOCKETIO_WORKSPACE_SETTINGS_COMMAND =
 	"socketio_workspace_settings_command";
-// Server-initiated: broadcast to every other connected client after a
-// successful update so they can get the settings again.
+// Server-initiated: broadcast to every connected client after a successful
+// update so they can get the settings again.
 export const SOCKETIO_WORKSPACE_SETTINGS_CHANGED =
 	"socketio_workspace_settings_changed";
 

@@ -5,11 +5,14 @@ import {
 	type WorkspaceSettingsUpdate,
 } from "../functions/applyWorkspaceSettingsUpdate.js";
 import type { WorkspaceSettingsRepository } from "../repositories/WorkspaceSettingsRepository.js";
+import type { WorkspaceSettingsChangeNotifier } from "../services/WorkspaceSettingsChangeNotifier.js";
 
 export const updateWorkspaceSettings = (
 	repository: WorkspaceSettingsRepository,
+	notifier: WorkspaceSettingsChangeNotifier,
 	command: WorkspaceSettingsUpdate,
 ): WorkspaceSettings => {
 	repository.save(applyWorkspaceSettingsUpdate(repository.get(), command));
+	notifier.changed();
 	return repository.get();
 };
