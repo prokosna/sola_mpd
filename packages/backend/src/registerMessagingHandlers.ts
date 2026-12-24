@@ -4,7 +4,6 @@ import type { BackendDependencies } from "./createBackendDependencies.js";
 import type { MessagingServer } from "./lib/messaging/MessagingServer.js";
 import { registerMpdHandlers } from "./mpd/transports/registerMpdHandlers.js";
 import { registerPluginHandlers } from "./plugins/transports/registerPluginHandlers.js";
-import { RadioStationsChangeNotifierMessaging } from "./radio_stations/services/RadioStationsChangeNotifierMessaging.js";
 import { registerRadioStationHandlers } from "./radio_stations/transports/registerRadioStationHandlers.js";
 import { registerViewStateBlobHandlers } from "./view_state_blobs/transports/registerViewStateBlobHandlers.js";
 
@@ -17,10 +16,5 @@ export function registerMessagingHandlers(
 	registerAdvancedSearchHandlers(server, deps);
 	registerConfigHandlers(server, deps);
 	registerViewStateBlobHandlers(server, deps);
-	registerRadioStationHandlers(server, {
-		...deps,
-		radioStationsChangeNotifier: new RadioStationsChangeNotifierMessaging(
-			server,
-		),
-	});
+	registerRadioStationHandlers(server, deps);
 }

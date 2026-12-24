@@ -79,9 +79,12 @@ export async function managesAndQueuesRadioStation(
 		await expect(page.getByText(renamed, { exact: true })).toHaveCount(0);
 		expect(errors).toEqual([]);
 	} finally {
-		await page.setViewportSize(originalSize);
-		await runMpdCommand(mpd, "clear");
-		await runMpdCommand(mpd, `rm "${playlist}"`).catch(ignoreMissingPlaylist);
-		await playlistServer.stop();
+		try {
+			await page.setViewportSize(originalSize);
+			await runMpdCommand(mpd, "clear");
+			await runMpdCommand(mpd, `rm "${playlist}"`).catch(ignoreMissingPlaylist);
+		} finally {
+			await playlistServer.stop();
+		}
 	}
 }

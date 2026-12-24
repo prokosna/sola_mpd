@@ -11,6 +11,7 @@ import { findMpdProfile } from "../../mpd/functions/findMpdProfile.js";
 import type { MpdClient } from "../../mpd/services/MpdClient.js";
 import { findRadioStation } from "../functions/findRadioStation.js";
 import { recordResolvedStreamUrls } from "../functions/recordResolvedStreamUrls.js";
+import { selectQueuedStation } from "../functions/selectQueuedStation.js";
 import { selectStreamUrls } from "../functions/selectStreamUrls.js";
 import type { RadioStationsChangeNotifier } from "../services/RadioStationsChangeNotifier.js";
 
@@ -58,8 +59,13 @@ export async function enqueueRadioStationUseCase(
 			streamUrls,
 		);
 		if (recorded !== "unchanged") {
-			input.radioStationRepository.update(recorded);
-			input.radioStationsChangeNotifier.changed();
+			// Only names rows in the UI, so the station still plays if saving fails.
+			try {
+				input.radioStationRepository.update(recorded);
+				input.radioStationsChangeNotifier.changed();
+			} catch (err) {
+				console.error(err);
+			}
 		}
 		uri = streamUrls[0];
 	}
@@ -74,9 +80,7 @@ export async function enqueueRadioStationUseCase(
 		throw new Error(`Unexpected addid response: ${response.command.case}`);
 	}
 	return {
-		station:
-			findRadioStation(input.radioStationRepository.get(), stationId) ??
-			station,
+		station: selectQueuedStation(input.radioStationRepository.get(), station),
 		songId: response.command.value.id,
 	};
 }

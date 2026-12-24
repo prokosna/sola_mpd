@@ -45,7 +45,15 @@ const setup = () => {
 	const edit = (next: RadioStations) => {
 		value = next;
 	};
-	return { input, sent, edit, update, notifier, listPlaylistEntries };
+	return {
+		input,
+		sent,
+		edit,
+		execute,
+		update,
+		notifier,
+		listPlaylistEntries,
+	};
 };
 
 const addid = (uri: string) => ({ case: "addid", value: { uri } });
@@ -93,7 +101,7 @@ describe("enqueueRadioStationUseCase", () => {
 		expect(notifier.changed).not.toHaveBeenCalled();
 	});
 
-	it("does not write over a station edited while resolving", async () => {
+	it("returns what was queued when the URL changed while resolving", async () => {
 		const { input, sent, edit, update, notifier, listPlaylistEntries } =
 			setup();
 		const edited = create(RadioStationsSchema, {
@@ -108,7 +116,7 @@ describe("enqueueRadioStationUseCase", () => {
 
 		expect(update).not.toHaveBeenCalled();
 		expect(notifier.changed).not.toHaveBeenCalled();
-		expect(station).toBe(edited.stations[0]);
+		expect(station).toBe(stations.stations[1]);
 		expect(sent()).toMatchObject([addid(mirrors[0])]);
 	});
 
@@ -124,6 +132,57 @@ describe("enqueueRadioStationUseCase", () => {
 		expect(station).toBe(stations.stations[1]);
 		expect(update).not.toHaveBeenCalled();
 		expect(notifier.changed).not.toHaveBeenCalled();
+	});
+
+	it("keeps a rename made while resolving", async () => {
+		const { input, edit, update, notifier, listPlaylistEntries } = setup();
+		listPlaylistEntries.mockImplementation(async () => {
+			edit(
+				create(RadioStationsSchema, {
+					stations: [
+						{ id: "playlist", name: "New", url: "http://example.com/a.pls" },
+					],
+				}),
+			);
+			return mirrors;
+		});
+
+		const { station } = await enqueueRadioStationUseCase(input("playlist"));
+
+		expect(station).toMatchObject({
+			name: "New",
+			resolvedStreamUrls: mirrors,
+		});
+		expect(update).toHaveBeenCalledOnce();
+		expect(notifier.changed).toHaveBeenCalledOnce();
+	});
+
+	it("saves and notifies before appending", async () => {
+		const { input, execute, update, notifier } = setup();
+
+		await enqueueRadioStationUseCase(input("playlist"));
+
+		const [saved] = update.mock.invocationCallOrder;
+		const [notified] = notifier.changed.mock.invocationCallOrder;
+		const [appended] = execute.mock.invocationCallOrder;
+		expect(saved).toBeLessThan(notified);
+		expect(notified).toBeLessThan(appended);
+	});
+
+	it("still appends when saving the mirrors fails", async () => {
+		const { input, sent, update, notifier } = setup();
+		update.mockImplementation(() => {
+			throw new Error("disk full");
+		});
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+		await expect(
+			enqueueRadioStationUseCase(input("playlist")),
+		).resolves.toMatchObject({ songId: "7" });
+		expect(sent()).toMatchObject([addid(mirrors[0])]);
+		expect(notifier.changed).not.toHaveBeenCalled();
+		expect(log).toHaveBeenCalledOnce();
+		log.mockRestore();
 	});
 
 	it.each([

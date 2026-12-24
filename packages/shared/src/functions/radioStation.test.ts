@@ -7,6 +7,7 @@ import {
 } from "../models/radio_station_pb.js";
 
 import {
+	findRadioStationByUrl,
 	findRadioStationForUri,
 	isPlaylistUrl,
 	normalizeStreamUrl,
@@ -82,6 +83,12 @@ describe("findRadioStationForUri with resolved URLs", () => {
 		const direct = create(RadioStationSchema, { id: "d", url: mirror });
 
 		expect(findRadioStationForUri(mirror, [playlist, direct])).toBe(direct);
+	});
+
+	it("is not matched by URL lookup, which sees registered URLs only", () => {
+		expect(findRadioStationByUrl(mirror, [playlist])).toBeUndefined();
+		expect(findRadioStationByUrl(playlist.url, [playlist])).toBe(playlist);
+		expect(findRadioStationByUrl("not a url", [playlist])).toBeUndefined();
 	});
 
 	it("does not block registering a mirror directly", () => {

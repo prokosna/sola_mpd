@@ -76,6 +76,12 @@ describe("updateRadioStation", () => {
 
 	it.each([
 		["keeps", "a rename", "http://example.com/a.pls", ["http://m/"]],
+		[
+			"keeps",
+			"a URL differing only by normalization",
+			" HTTP://Example.com:80/a.pls ",
+			["http://m/"],
+		],
 		["clears", "a new URL", "http://example.com/b.pls", []],
 	])("%s the resolved URLs on %s", (_, __, url, expected) => {
 		const stored = create(RadioStationsSchema, {

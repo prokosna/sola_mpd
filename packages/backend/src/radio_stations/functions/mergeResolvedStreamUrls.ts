@@ -1,4 +1,4 @@
-import { MAX_RESOLVED_STREAM_URLS } from "@sola_mpd/shared/src/functions/radioStation.js";
+import { MAX_RESOLVED_STREAM_URLS } from "../const/resolvedStreamUrls.js";
 
 /** Newest first: the current resolution, then the previously stored rest. */
 export function mergeResolvedStreamUrls(

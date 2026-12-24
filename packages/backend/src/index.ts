@@ -29,8 +29,23 @@ const app = express();
 const server = http.createServer(app);
 const allowedOrigins = parseAllowedOrigins(process.env.SOLA_ALLOWED_ORIGINS);
 
+const logRejectedSocketOrigin = createOriginRejectionLogger();
+const io = new SocketIOServer(server, {
+	path: "/io/",
+	maxHttpBufferSize: 1.024e9,
+	allowRequest: (req, callback) => {
+		const allowed = isAllowedRequestOrigin(req.headers, allowedOrigins);
+		if (!allowed) {
+			logRejectedSocketOrigin(req.headers.origin);
+		}
+		callback(allowed ? null : CROSS_ORIGIN_REJECTED_MESSAGE, allowed);
+	},
+});
+const messagingServer = new MessagingServerSocketIo(io);
+
 const deps = createBackendDependencies({
 	dbDirectory: path.resolve(DB_DIRECTORY),
+	messagingServer,
 });
 const mcpHandler = new McpMessageHandlerStreamableHttp({
 	mpdClient: deps.mpdClient,
@@ -59,19 +74,7 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 };
 app.use(errorHandler);
 
-const logRejectedSocketOrigin = createOriginRejectionLogger();
-const io = new SocketIOServer(server, {
-	path: "/io/",
-	maxHttpBufferSize: 1.024e9,
-	allowRequest: (req, callback) => {
-		const allowed = isAllowedRequestOrigin(req.headers, allowedOrigins);
-		if (!allowed) {
-			logRejectedSocketOrigin(req.headers.origin);
-		}
-		callback(allowed ? null : CROSS_ORIGIN_REJECTED_MESSAGE, allowed);
-	},
-});
-registerMessagingHandlers(new MessagingServerSocketIo(io), deps);
+registerMessagingHandlers(messagingServer, deps);
 
 app.use(express.static(path.join(__dirname, "public")));
 app.get("*splat", (_req, res) => {

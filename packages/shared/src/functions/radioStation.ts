@@ -2,9 +2,6 @@ import type { RadioStation } from "../models/radio_station_pb.js";
 
 const MAX_NAME_LENGTH = 200;
 
-export const MAX_RESOLVED_STREAM_URLS = 16;
-export const MAX_RESOLVED_STREAM_URL_LENGTH = 2048;
-
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:"]);
 
 // MPD cannot `add` these, only `load` them. .m3u8 (HLS) is a stream, not a list.

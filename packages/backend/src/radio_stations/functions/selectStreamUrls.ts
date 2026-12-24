@@ -1,8 +1,9 @@
 import {
 	isPlaylistUrl,
-	MAX_RESOLVED_STREAM_URL_LENGTH,
 	normalizeStreamUrl,
 } from "@sola_mpd/shared/src/functions/radioStation.js";
+
+import { MAX_RESOLVED_STREAM_URL_LENGTH } from "../const/resolvedStreamUrls.js";
 
 /**
  * The playable streams among a remote playlist's entries. MPD has already

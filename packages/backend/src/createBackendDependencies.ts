@@ -24,10 +24,13 @@ import type { CoverArtSource } from "./cover_art/services/CoverArtSource.js";
 import { CoverArtSourceMpdClient } from "./cover_art/services/CoverArtSourceMpdClient.js";
 import type { IdGenerator } from "./lib/id_generator/IdGenerator.js";
 import { IdGeneratorCrypto } from "./lib/id_generator/IdGeneratorCrypto.js";
+import type { MessagingServer } from "./lib/messaging/MessagingServer.js";
 import type { MpdClient } from "./mpd/services/MpdClient.js";
 import { MpdClientMpd3 } from "./mpd/services/MpdClientMpd3.js";
 import type { PluginClient } from "./plugins/services/PluginClient.js";
 import { PluginClientConnect } from "./plugins/services/PluginClientConnect.js";
+import type { RadioStationsChangeNotifier } from "./radio_stations/services/RadioStationsChangeNotifier.js";
+import { RadioStationsChangeNotifierMessaging } from "./radio_stations/services/RadioStationsChangeNotifierMessaging.js";
 import type { ViewStateBlobRepository } from "./view_state_blobs/repositories/ViewStateBlobRepository.js";
 import { ViewStateBlobRepositoryFile } from "./view_state_blobs/repositories/ViewStateBlobRepositoryFile.js";
 
@@ -38,6 +41,7 @@ export type BackendDependencies = {
 	configRepositories: ConfigRepositories;
 	viewStateBlobRepository: ViewStateBlobRepository;
 	radioStationRepository: ConfigRepository<RadioStations>;
+	radioStationsChangeNotifier: RadioStationsChangeNotifier;
 	idGenerator: IdGenerator;
 	coverArtCache: CoverArtCache;
 	/** Asked in order; the first hit wins. */
@@ -46,6 +50,7 @@ export type BackendDependencies = {
 
 export function createBackendDependencies(options: {
 	dbDirectory: string;
+	messagingServer: MessagingServer;
 }): BackendDependencies {
 	const mpdClient = new MpdClientMpd3();
 	return {
@@ -67,6 +72,9 @@ export function createBackendDependencies(options: {
 				),
 				stations: [],
 			}),
+		),
+		radioStationsChangeNotifier: new RadioStationsChangeNotifierMessaging(
+			options.messagingServer,
 		),
 		idGenerator: new IdGeneratorCrypto(),
 		coverArtCache: new CoverArtCacheMemory(),

@@ -151,6 +151,26 @@ describe("registerRadioStationHandlers", () => {
 		},
 	);
 
+	it.each(["play", "enqueue"] as const)(
+		"announces the mirrors and returns them after %s of a playlist station",
+		async (name) => {
+			value = create(RadioStationsSchema, {
+				stations: [{ id: "a", name: "A", url: "http://example.com/a.pls" }],
+			});
+
+			const result = await send({
+				case: name,
+				value: { id: "a", profileName: "p" },
+			});
+
+			expect(result).toMatchObject({
+				case: "station",
+				value: { resolvedStreamUrls: ["http://m.example.com/"] },
+			});
+			expect(notifier.changed).toHaveBeenCalledOnce();
+		},
+	);
+
 	it.each<[string, Command]>([
 		["station", { case: "play", value: { id: "x", profileName: "p" } }],
 		["profile", { case: "enqueue", value: { id: "a", profileName: "x" } }],

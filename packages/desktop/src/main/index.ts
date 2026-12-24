@@ -73,8 +73,12 @@ app.whenReady().then(async () => {
 
 	const dbDir = path.join(app.getPath("userData"), "db");
 	try {
-		const deps = createBackendDependencies({ dbDirectory: dbDir });
-		registerMessagingHandlers(new MessagingServerElectronIpc(ipcMain), deps);
+		const messagingServer = new MessagingServerElectronIpc(ipcMain);
+		const deps = createBackendDependencies({
+			dbDirectory: dbDir,
+			messagingServer,
+		});
+		registerMessagingHandlers(messagingServer, deps);
 		registerResourceHandlers(resourceServer, deps);
 		try {
 			sweepViewStateBlobsUseCase(deps.viewStateBlobRepository);
