@@ -7,3 +7,6 @@ allowBuilds:
   better-sqlite3: false
   electron-winstaller: false
   esbuild: false
+
+minimumReleaseAgeExclude:
+  - "@prokosna/mpd3@2.2.0"
