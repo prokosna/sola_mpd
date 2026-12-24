@@ -1,7 +1,5 @@
 import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
-import type { MutableRefObject } from "react";
 
-import type { NotificationParams } from "../../../lib/mantine/showNotification";
 import type { ContextMenuItem, ContextMenuSection } from "../../context_menu";
 import type {
 	SongTableColumnView,
@@ -12,12 +10,11 @@ import { getTargetSongsForContextMenu } from "./songTableKey";
 
 export function getSongTableContextMenuAdd(
 	songTableKeyType: SongTableKeyType,
-	showNotification: (params: NotificationParams) => void,
-	addSongsToQueue: (songs: Song[]) => Promise<void>,
+	onAdd: (songs: Song[]) => void,
 ): ContextMenuItem<SongTableContextMenuItemParams> {
 	return {
 		name: "Add",
-		onClick: async (params?: SongTableContextMenuItemParams): Promise<void> => {
+		onClick: (params?: SongTableContextMenuItemParams) => {
 			if (params === undefined) {
 				return;
 			}
@@ -28,24 +25,18 @@ export function getSongTableContextMenuAdd(
 			if (targetSongs.length === 0) {
 				return;
 			}
-			await addSongsToQueue(targetSongs);
-			showNotification({
-				status: "success",
-				title: "Added songs to queue",
-				description: `${targetSongs.length} songs have been added to the play queue.`,
-			});
+			onAdd(targetSongs);
 		},
 	};
 }
 
 export function getSongTableContextMenuReplace(
 	songTableKeyType: SongTableKeyType,
-	showNotification: (params: NotificationParams) => void,
-	replaceQueueWithSongs: (songs: Song[]) => Promise<void>,
+	onReplace: (songs: Song[]) => void,
 ): ContextMenuItem<SongTableContextMenuItemParams> {
 	return {
 		name: "Replace",
-		onClick: async (params?: SongTableContextMenuItemParams): Promise<void> => {
+		onClick: (params?: SongTableContextMenuItemParams) => {
 			if (params === undefined) {
 				return;
 			}
@@ -56,24 +47,18 @@ export function getSongTableContextMenuReplace(
 			if (targetSongs.length === 0) {
 				return;
 			}
-			await replaceQueueWithSongs(targetSongs);
-			showNotification({
-				status: "success",
-				title: "Replaced queue with selected songs",
-				description: `The play queue has been replaced with ${targetSongs.length} songs.`,
-			});
+			onReplace(targetSongs);
 		},
 	};
 }
 
 export function getSongTableContextMenuAddToPlaylist(
 	songTableKeyType: SongTableKeyType,
-	songsToAddToPlaylistRef: MutableRefObject<Song[]>,
-	setIsPlaylistSelectModalOpen: (open: boolean) => void,
+	onAddToPlaylist: (songs: Song[]) => void,
 ): ContextMenuItem<SongTableContextMenuItemParams> {
 	return {
 		name: "Add to Playlist",
-		onClick: async (params?: SongTableContextMenuItemParams): Promise<void> => {
+		onClick: (params?: SongTableContextMenuItemParams) => {
 			if (params === undefined) {
 				return;
 			}
@@ -84,23 +69,18 @@ export function getSongTableContextMenuAddToPlaylist(
 			if (targetSongs.length === 0) {
 				return;
 			}
-			songsToAddToPlaylistRef.current = targetSongs;
-			setIsPlaylistSelectModalOpen(true);
+			onAddToPlaylist(targetSongs);
 		},
 	};
 }
 
 export function getSongTableContextMenuCopy(
 	songTableKeyType: SongTableKeyType,
-	showNotification: (params: NotificationParams) => void,
-	copySongsToClipboard: (params: {
-		songs: Song[];
-		columns: SongTableColumnView[];
-	}) => Promise<void>,
+	onCopy: (params: { songs: Song[]; columns: SongTableColumnView[] }) => void,
 ): ContextMenuItem<SongTableContextMenuItemParams> {
 	return {
 		name: "Copy Text",
-		onClick: async (params?: SongTableContextMenuItemParams): Promise<void> => {
+		onClick: (params?: SongTableContextMenuItemParams) => {
 			if (params === undefined) {
 				return;
 			}
@@ -111,65 +91,43 @@ export function getSongTableContextMenuCopy(
 			if (targetSongs.length === 0) {
 				return;
 			}
-			try {
-				await copySongsToClipboard({
-					songs: targetSongs,
-					columns: params.columns,
-				});
-			} catch (error) {
-				showNotification({
-					status: "error",
-					title: "Failed to copy songs",
-					description: String(error),
-				});
-				return;
-			}
-			showNotification({
-				status: "success",
-				title: "Copied songs",
-				description: `${targetSongs.length} songs have been copied to the clipboard.`,
-			});
+			onCopy({ songs: targetSongs, columns: params.columns });
 		},
 	};
 }
 
 export function getSongTableContextMenuEditColumns(
-	setIsColumnEditModalOpen: (open: boolean) => void,
+	onEditColumns: () => void,
 ): ContextMenuItem<SongTableContextMenuItemParams> {
 	return {
 		name: "Edit Columns",
-		onClick: async (): Promise<void> => {
-			setIsColumnEditModalOpen(true);
+		onClick: () => {
+			onEditColumns();
 		},
 	};
 }
 
 export function getSongTableContextMenuResetLayout(
-	resetSongTableLayout: () => void,
+	onResetLayout: () => void,
 ): ContextMenuItem<SongTableContextMenuItemParams> {
 	return {
 		name: "Reset Layout",
-		onClick: async (): Promise<void> => {
-			resetSongTableLayout();
+		onClick: () => {
+			onResetLayout();
 		},
 	};
 }
 
 export function getSongTableContextMenuSimilarSongs(
-	setSimilaritySearchTargetSong: (song: Song | undefined) => void,
-	refreshSimilaritySearchSongs: () => void,
-	setIsSimilaritySearchModalOpen: (open: boolean) => void,
+	onShowSimilarSongs: (song: Song) => void,
 ): ContextMenuItem<SongTableContextMenuItemParams> {
 	return {
 		name: "Similar Songs",
-		onClick: async (params?: SongTableContextMenuItemParams): Promise<void> => {
+		onClick: (params?: SongTableContextMenuItemParams) => {
 			if (params === undefined) {
 				return;
 			}
-			const { clickedSong } = params;
-			setIsSimilaritySearchModalOpen(true);
-			setSimilaritySearchTargetSong(clickedSong);
-			refreshSimilaritySearchSongs();
+			onShowSimilarSongs(params.clickedSong);
 		},
 	};
 }

@@ -12,7 +12,7 @@ import { mpdCapabilitiesAtom } from "../../../mpd/states/atoms/mpdCapabilitiesAt
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../profile/states/atoms/mpdProfileAtom";
 import { songTableColumnViewAtom } from "../../../song_table/states/atoms/songTableColumnViewAtom";
-import { fetchAllSongs } from "../../functions/allSongsFetching";
+import { fetchAllSongs } from "../../application/fetchAllSongs";
 import { allSongsFastStateAtom } from "./allSongsFastStateAtom";
 
 export const allSongsAsyncAtom = atomWithRefresh(async (get) => {

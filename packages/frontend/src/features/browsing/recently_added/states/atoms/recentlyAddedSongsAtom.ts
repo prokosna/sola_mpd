@@ -12,8 +12,8 @@ import { mpdCapabilitiesAtom } from "../../../../mpd/states/atoms/mpdCapabilitie
 import { mpdClientAtom } from "../../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../../profile/states/atoms/mpdProfileAtom";
 import { songTableColumnViewAtom } from "../../../../song_table/states/atoms/songTableColumnViewAtom";
+import { fetchBrowserSongs } from "../../../common/application/fetchBrowserSongs";
 import { hasBrowserFilterSelection } from "../../../common/functions/browserFilter";
-import { fetchBrowserSongs } from "../../../common/functions/browserSongs";
 import { createSelectionMatcher } from "../../functions/recentlyAddedFiltering";
 import { sortRecentlyAddedSongs } from "../../functions/recentlyAddedSongOrder";
 import { sortSongsByPath } from "../../functions/sortSongsByPath";

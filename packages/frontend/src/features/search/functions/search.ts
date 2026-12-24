@@ -1,4 +1,4 @@
-import { clone, create, toJsonString } from "@bufbuild/protobuf";
+import { clone, create } from "@bufbuild/protobuf";
 import {
 	convertSongMetadataValueToString,
 	convertStringToSongMetadataValue,
@@ -8,10 +8,8 @@ import {
 	FilterCondition_Operator,
 	FilterConditionSchema,
 } from "@sola_mpd/shared/src/models/filter_pb.js";
-import {
-	MpdRequestSchema,
-	MpdResponseSchema,
-} from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
+import type { MpdRequest } from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
+import { MpdRequestSchema } from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
 import type { MpdProfile } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import type {
 	Query,
@@ -29,11 +27,9 @@ import {
 	Song_MetadataValueSchema,
 } from "@sola_mpd/shared/src/models/song_pb.js";
 import { v4 as uuidv4 } from "uuid";
-import type { MpdClient } from "../../mpd";
 import {
 	convertDisplayNameToOperator,
 	convertOperatorToDisplayName,
-	filterSongsByAndConditions,
 } from "../../song_filter";
 import {
 	convertSongMetadataTagFromDisplayName,
@@ -300,63 +296,17 @@ export function upsertSearch(
 	return updated;
 }
 
-export async function fetchSearchSongs(
-	mpdClient: MpdClient,
+// MPD's `search` needs at least one condition, so a query with only client-side
+// conditions filters the whole library.
+export function buildSearchSongsRequest(
 	profile: MpdProfile,
-	search: Search,
-	isMpd024OrLater: boolean,
-): Promise<Song[]> {
-	const searchConditions = convertSearchToConditions(search, isMpd024OrLater);
-
-	if (searchConditions.length === 0) {
-		return [];
-	}
-
-	const songsList = await Promise.all(
-		searchConditions.map(async (searchCondition) => {
-			let songs: Song[];
-
-			const mpdConditions = searchCondition.mpdConditions;
-			if (mpdConditions.length > 0) {
-				const res = await mpdClient.command(
-					create(MpdRequestSchema, {
-						profile,
-						command: {
-							case: "search",
-							value: {
-								conditions: mpdConditions,
-							},
-						},
-					}),
-				);
-				if (res.command.case !== "search") {
-					throw Error(
-						`Invalid MPD response: ${toJsonString(MpdResponseSchema, res)}`,
-					);
-				}
-				songs = res.command.value.songs;
-			} else {
-				const res = await mpdClient.command(
-					create(MpdRequestSchema, {
-						profile,
-						command: {
-							case: "listAllSongs",
-							value: {},
-						},
-					}),
-				);
-				if (res.command.case !== "listAllSongs") {
-					throw Error(
-						`Invalid MPD response: ${toJsonString(MpdResponseSchema, res)}`,
-					);
-				}
-				songs = res.command.value.songs;
-			}
-
-			const nonMpdConditions = searchCondition.nonMpdConditions;
-			return filterSongsByAndConditions(songs, nonMpdConditions);
-		}),
-	);
-
-	return mergeSongsList(songsList);
+	mpdConditions: FilterCondition[],
+): MpdRequest {
+	return create(MpdRequestSchema, {
+		profile,
+		command:
+			mpdConditions.length > 0
+				? { case: "search", value: { conditions: mpdConditions } }
+				: { case: "listAllSongs", value: {} },
+	});
 }

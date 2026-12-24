@@ -3,14 +3,12 @@ import { atom } from "jotai";
 import { mpdClientAtom } from "../../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../../profile/states/atoms/mpdProfileAtom";
 import { statsAtom } from "../../../../stats/states/atoms/statsAtom";
+import { fetchRecentlyAddedFastDelta } from "../../application/fetchRecentlyAddedFastDelta";
 import {
 	RECENTLY_ADDED_MAX_DAYS,
 	RECENTLY_ADDED_STEP_DAYS,
 } from "../../const/recentlyAddedDefaults";
-import {
-	computeSinceTime,
-	fetchRecentlyAddedFastDelta,
-} from "../../functions/recentlyAddedFastFetch";
+import { computeSinceTime } from "../../functions/recentlyAddedFastFetch";
 import { recentlyAddedFastStateAtom } from "../atoms/recentlyAddedFastStateAtom";
 import { clearRecentlyAddedFastStateActionAtom } from "./clearRecentlyAddedFastStateActionAtom";
 import { setRecentlyAddedFastStateActionAtom } from "./setRecentlyAddedFastStateActionAtom";

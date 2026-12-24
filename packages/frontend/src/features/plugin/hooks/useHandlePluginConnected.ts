@@ -1,20 +1,19 @@
 import type { Plugin } from "@sola_mpd/shared/src/models/plugin/plugin_pb.js";
-import { useAtomValue } from "jotai";
+import { useSetAtom } from "jotai";
 import { type RefObject, useCallback, useState } from "react";
 
-import { connectPlugin } from "../functions/pluginConnectionValidation";
-import { pluginServiceAtom } from "../states/atoms/pluginServiceAtom";
+import { connectPluginActionAtom } from "../states/actions/connectPluginActionAtom";
 
 export function useHandlePluginConnected(
 	endpointRef: RefObject<HTMLInputElement | null>,
 	setPluginToAdd: (plugin: Plugin | undefined) => void,
 ) {
-	const pluginService = useAtomValue(pluginServiceAtom);
+	const connectPlugin = useSetAtom(connectPluginActionAtom);
 	const [errorMessage, setErrorMessage] = useState("");
 
 	const handlePluginConnected = useCallback(async () => {
 		const endpoint = endpointRef.current?.value;
-		const result = await connectPlugin(endpoint, pluginService);
+		const result = await connectPlugin(endpoint);
 
 		if (result.success) {
 			setErrorMessage("");
@@ -22,7 +21,7 @@ export function useHandlePluginConnected(
 		} else {
 			setErrorMessage(result.errorMessage);
 		}
-	}, [endpointRef, pluginService, setPluginToAdd]);
+	}, [endpointRef, connectPlugin, setPluginToAdd]);
 
 	return {
 		errorMessage,

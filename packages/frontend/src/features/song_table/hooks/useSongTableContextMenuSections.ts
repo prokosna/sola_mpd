@@ -2,7 +2,6 @@ import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 import { useSetAtom } from "jotai";
 import type { MutableRefObject } from "react";
 
-import { useNotification } from "../../../lib/mantine/hooks/useNotification";
 import type { ContextMenuItem, ContextMenuSection } from "../../context_menu";
 import {
 	buildSongTableContextMenuSections,
@@ -41,7 +40,6 @@ export type SongTableContextMenuSectionsParams = {
 export function useSongTableContextMenuSections(
 	params: SongTableContextMenuSectionsParams,
 ): ContextMenuSection<SongTableContextMenuItemParams>[] {
-	const notify = useNotification();
 	const addSongsToQueue = useSetAtom(addSongsToQueueActionAtom);
 	const replaceQueueWithSongs = useSetAtom(replaceQueueWithSongsActionAtom);
 	const copySongsToClipboard = useSetAtom(copySongsToClipboardActionAtom);
@@ -51,31 +49,25 @@ export function useSongTableContextMenuSections(
 	return buildSongTableContextMenuSections([
 		params.hasQueueItems
 			? [
-					getSongTableContextMenuAdd(songTableKeyType, notify, addSongsToQueue),
+					getSongTableContextMenuAdd(songTableKeyType, addSongsToQueue),
 					getSongTableContextMenuReplace(
 						songTableKeyType,
-						notify,
 						replaceQueueWithSongs,
 					),
 				]
 			: [],
 		...params.sourceSections,
 		[
-			getSongTableContextMenuAddToPlaylist(
-				songTableKeyType,
-				params.songsToAddToPlaylistRef,
-				params.setIsPlaylistSelectModalOpen,
-			),
+			getSongTableContextMenuAddToPlaylist(songTableKeyType, (songs) => {
+				params.songsToAddToPlaylistRef.current = songs;
+				params.setIsPlaylistSelectModalOpen(true);
+			}),
 		],
+		[getSongTableContextMenuCopy(songTableKeyType, copySongsToClipboard)],
 		[
-			getSongTableContextMenuCopy(
-				songTableKeyType,
-				notify,
-				copySongsToClipboard,
-			),
-		],
-		[
-			getSongTableContextMenuEditColumns(params.setIsColumnEditModalOpen),
+			getSongTableContextMenuEditColumns(() => {
+				params.setIsColumnEditModalOpen(true);
+			}),
 			getSongTableContextMenuResetLayout(
 				params.resetLayout ?? resetSongTableLayout,
 			),

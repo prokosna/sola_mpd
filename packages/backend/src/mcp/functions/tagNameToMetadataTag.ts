@@ -1,6 +1,12 @@
 import { Song_MetadataTag } from "@sola_mpd/shared/src/models/song_pb.js";
 
-import type { LibraryGroupableTag } from "../services/LibraryIndex.js";
+export type LibraryGroupableTag =
+	| "artist"
+	| "album_artist"
+	| "album"
+	| "genre"
+	| "composer"
+	| "label";
 
 export type SearchableTagName = LibraryGroupableTag | "title";
 

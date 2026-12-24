@@ -1,7 +1,7 @@
 import { atom } from "jotai";
 
 import { showNotification } from "../../../../lib/mantine/showNotification";
-import { scanLibrary } from "../../functions/advancedSearchOperations";
+import { scanLibrary } from "../../application/scanLibrary";
 import { advancedSearchEndpointAtom } from "../atoms/advancedSearchAtom";
 import { advancedSearchClientAtom } from "../atoms/advancedSearchClientAtom";
 

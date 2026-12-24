@@ -45,6 +45,9 @@ vi.mock("../../functions/recentlyAddedFastFetch", () => ({
 		sinceDaysAgo.push(daysAgo);
 		return new Date(0);
 	},
+}));
+
+vi.mock("../../application/fetchRecentlyAddedFastDelta", () => ({
 	fetchRecentlyAddedFastDelta: vi.fn(
 		(_client: unknown, profile: MpdProfile, since: Date, offset: number) =>
 			new Promise<Song[]>((resolve, reject) => {
