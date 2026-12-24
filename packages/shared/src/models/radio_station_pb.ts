@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file radio_station.proto.
  */
 export const file_radio_station: GenFile = /*@__PURE__*/
-  fileDesc("ChNyYWRpb19zdGF0aW9uLnByb3RvIjUKDFJhZGlvU3RhdGlvbhIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEgsKA3VybBgDIAEoCSJICg1SYWRpb1N0YXRpb25zEh8KCHN0YXRpb25zGAEgAygLMg0uUmFkaW9TdGF0aW9uEhYKDnNjaGVtYV92ZXJzaW9uGAIgASgNIpQDChNSYWRpb1N0YXRpb25SZXF1ZXN0EikKBGxpc3QYASABKAsyGS5SYWRpb1N0YXRpb25SZXF1ZXN0Lkxpc3RIABInCgNhZGQYAiABKAsyGC5SYWRpb1N0YXRpb25SZXF1ZXN0LkFkZEgAEi0KBnVwZGF0ZRgDIAEoCzIbLlJhZGlvU3RhdGlvblJlcXVlc3QuVXBkYXRlSAASLQoGcmVtb3ZlGAQgASgLMhsuUmFkaW9TdGF0aW9uUmVxdWVzdC5SZW1vdmVIABIpCgRtb3ZlGAUgASgLMhkuUmFkaW9TdGF0aW9uUmVxdWVzdC5Nb3ZlSAAaBgoETGlzdBogCgNBZGQSDAoEbmFtZRgBIAEoCRILCgN1cmwYAiABKAkaLwoGVXBkYXRlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSCwoDdXJsGAMgASgJGhQKBlJlbW92ZRIKCgJpZBgBIAEoCRokCgRNb3ZlEgoKAmlkGAEgASgJEhAKCHRvX2luZGV4GAIgASgNQgkKB2NvbW1hbmQiJAoRUmFkaW9TdGF0aW9uRXJyb3ISDwoHbWVzc2FnZRgBIAEoCSJpChRSYWRpb1N0YXRpb25SZXNwb25zZRIiCghzdGF0aW9ucxgBIAEoCzIOLlJhZGlvU3RhdGlvbnNIABIjCgVlcnJvchgCIAEoCzISLlJhZGlvU3RhdGlvbkVycm9ySABCCAoGcmVzdWx0YgZwcm90bzM");
+  fileDesc("ChNyYWRpb19zdGF0aW9uLnByb3RvIjUKDFJhZGlvU3RhdGlvbhIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEgsKA3VybBgDIAEoCSJICg1SYWRpb1N0YXRpb25zEh8KCHN0YXRpb25zGAEgAygLMg0uUmFkaW9TdGF0aW9uEhYKDnNjaGVtYV92ZXJzaW9uGAIgASgNIscEChNSYWRpb1N0YXRpb25SZXF1ZXN0EikKBGxpc3QYASABKAsyGS5SYWRpb1N0YXRpb25SZXF1ZXN0Lkxpc3RIABInCgNhZGQYAiABKAsyGC5SYWRpb1N0YXRpb25SZXF1ZXN0LkFkZEgAEi0KBnVwZGF0ZRgDIAEoCzIbLlJhZGlvU3RhdGlvblJlcXVlc3QuVXBkYXRlSAASLQoGcmVtb3ZlGAQgASgLMhsuUmFkaW9TdGF0aW9uUmVxdWVzdC5SZW1vdmVIABIpCgRtb3ZlGAUgASgLMhkuUmFkaW9TdGF0aW9uUmVxdWVzdC5Nb3ZlSAASKQoEcGxheRgGIAEoCzIZLlJhZGlvU3RhdGlvblJlcXVlc3QuUGxheUgAEi8KB2VucXVldWUYByABKAsyHC5SYWRpb1N0YXRpb25SZXF1ZXN0LkVucXVldWVIABoGCgRMaXN0GiAKA0FkZBIMCgRuYW1lGAEgASgJEgsKA3VybBgCIAEoCRovCgZVcGRhdGUSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRILCgN1cmwYAyABKAkaFAoGUmVtb3ZlEgoKAmlkGAEgASgJGiQKBE1vdmUSCgoCaWQYASABKAkSEAoIdG9faW5kZXgYAiABKA0aKAoEUGxheRIKCgJpZBgBIAEoCRIUCgxwcm9maWxlX25hbWUYAiABKAkaKwoHRW5xdWV1ZRIKCgJpZBgBIAEoCRIUCgxwcm9maWxlX25hbWUYAiABKAlCCQoHY29tbWFuZCIkChFSYWRpb1N0YXRpb25FcnJvchIPCgdtZXNzYWdlGAEgASgJIosBChRSYWRpb1N0YXRpb25SZXNwb25zZRIiCghzdGF0aW9ucxgBIAEoCzIOLlJhZGlvU3RhdGlvbnNIABIjCgVlcnJvchgCIAEoCzISLlJhZGlvU3RhdGlvbkVycm9ySAASIAoHc3RhdGlvbhgDIAEoCzINLlJhZGlvU3RhdGlvbkgAQggKBnJlc3VsdGIGcHJvdG8z");
 
 /**
  * @generated from message RadioStation
@@ -100,6 +100,18 @@ export type RadioStationRequest = Message<"RadioStationRequest"> & {
      */
     value: RadioStationRequest_Move;
     case: "move";
+  } | {
+    /**
+     * @generated from field: RadioStationRequest.Play play = 6;
+     */
+    value: RadioStationRequest_Play;
+    case: "play";
+  } | {
+    /**
+     * @generated from field: RadioStationRequest.Enqueue enqueue = 7;
+     */
+    value: RadioStationRequest_Enqueue;
+    case: "enqueue";
   } | { case: undefined; value?: undefined };
 };
 
@@ -212,6 +224,50 @@ export const RadioStationRequest_MoveSchema: GenMessage<RadioStationRequest_Move
   messageDesc(file_radio_station, 2, 4);
 
 /**
+ * @generated from message RadioStationRequest.Play
+ */
+export type RadioStationRequest_Play = Message<"RadioStationRequest.Play"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string profile_name = 2;
+   */
+  profileName: string;
+};
+
+/**
+ * Describes the message RadioStationRequest.Play.
+ * Use `create(RadioStationRequest_PlaySchema)` to create a new message.
+ */
+export const RadioStationRequest_PlaySchema: GenMessage<RadioStationRequest_Play> = /*@__PURE__*/
+  messageDesc(file_radio_station, 2, 5);
+
+/**
+ * @generated from message RadioStationRequest.Enqueue
+ */
+export type RadioStationRequest_Enqueue = Message<"RadioStationRequest.Enqueue"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string profile_name = 2;
+   */
+  profileName: string;
+};
+
+/**
+ * Describes the message RadioStationRequest.Enqueue.
+ * Use `create(RadioStationRequest_EnqueueSchema)` to create a new message.
+ */
+export const RadioStationRequest_EnqueueSchema: GenMessage<RadioStationRequest_Enqueue> = /*@__PURE__*/
+  messageDesc(file_radio_station, 2, 6);
+
+/**
  * @generated from message RadioStationError
  */
 export type RadioStationError = Message<"RadioStationError"> & {
@@ -247,6 +303,14 @@ export type RadioStationResponse = Message<"RadioStationResponse"> & {
      */
     value: RadioStationError;
     case: "error";
+  } | {
+    /**
+     * The station that was played or enqueued.
+     *
+     * @generated from field: RadioStation station = 3;
+     */
+    value: RadioStation;
+    case: "station";
   } | { case: undefined; value?: undefined };
 };
 

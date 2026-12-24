@@ -66,6 +66,27 @@ describe("RadioStationServiceMessaging", () => {
 		expect(sentCommand()).toMatchObject({ case: name, value });
 	});
 
+	it.each([
+		["play", (s: RadioStationServiceMessaging) => s.play("a", "p")],
+		["enqueue", (s: RadioStationServiceMessaging) => s.enqueue("a", "p")],
+	])("sends %s and returns the station", async (name, run) => {
+		const { service, sentCommand } = createClient({
+			result: { case: "station", value: station },
+		});
+		await expect(run(service)).resolves.toEqual(station);
+		expect(sentCommand()).toMatchObject({
+			case: name,
+			value: { id: "a", profileName: "p" },
+		});
+	});
+
+	it("rejects a playback response without a station", async () => {
+		const { service } = createClient();
+		await expect(service.play("a", "p")).rejects.toThrow(
+			"No radio station in the response",
+		);
+	});
+
 	it("rejects with the backend's message", async () => {
 		const { service } = createClient({
 			result: { case: "error", value: { message: "URL is invalid." } },
@@ -75,6 +96,6 @@ describe("RadioStationServiceMessaging", () => {
 
 	it("rejects a response without a result", async () => {
 		const { service } = createClient({});
-		await expect(service.list()).rejects.toThrow("No radio station result");
+		await expect(service.list()).rejects.toThrow("No radio station list");
 	});
 });

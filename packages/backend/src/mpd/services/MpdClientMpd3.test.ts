@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 class FakeClient extends EventEmitter {
 	PROTOCOL_VERSION = "0.24.0";
 	sendCommand = vi.fn(async () => "OK");
+	sendCommands = vi.fn(async (_commands: unknown[]) => "OK");
 	streamCommand = vi.fn(
 		async () =>
 			new ReadableStream<Record<string, unknown>>({
@@ -39,7 +40,7 @@ const connect = vi.fn(async (_config?: unknown) => new FakeClient());
 vi.mock("@prokosna/mpd3", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@prokosna/mpd3")>()),
 	Client: { connect: (...args: unknown[]) => connect(...(args as [unknown])) },
-	Command: { cmd: (name: string) => ({ name }) },
+	Command: { cmd: (name: string, args: unknown[]) => ({ name, args }) },
 	Parsers: {
 		transformToObject: () =>
 			new TransformStream<Record<string, unknown>, Record<string, unknown>>(),
@@ -303,5 +304,72 @@ describe("MpdClientMpd3 pictures", () => {
 		client.readBinary.mockRejectedValueOnce(error);
 
 		await expect(mpd.readFolderPicture(profile, "a.flac")).rejects.toBe(error);
+	});
+});
+
+describe("MpdClientMpd3 appendFirstPlaylistEntry", () => {
+	beforeEach(() => {
+		connect.mockClear();
+	});
+
+	const prepare = async (response: string) => {
+		const profile = createProfile();
+		await mpdClientMpd3.subscribe(profile, () => {});
+		const client = await connectedClient(0);
+		client.streamCommand.mockResolvedValue(
+			new ReadableStream({
+				start(controller) {
+					controller.enqueue({ playlist: "4" });
+					controller.close();
+				},
+			}),
+		);
+		client.sendCommands.mockResolvedValue(response);
+		return { profile, client };
+	};
+
+	const response = (lengthAfter: number) =>
+		[
+			"playlistlength: 0",
+			"list_OK",
+			"list_OK",
+			`playlistlength: ${lengthAfter}`,
+			"list_OK",
+			"cpos: 0",
+			"Id: 11",
+			"list_OK",
+			"OK",
+		].join("\n");
+
+	it("loads one entry in a single command list and returns its id", async () => {
+		const { profile, client } = await prepare(response(1));
+
+		await expect(
+			mpdClientMpd3.appendFirstPlaylistEntry(
+				profile,
+				"http://example.com/a\\b.pls",
+			),
+		).resolves.toBe("11");
+		expect(client.sendCommands).toHaveBeenCalledExactlyOnceWith([
+			{ name: "status", args: [] },
+			{ name: "load", args: ["http://example.com/a\\\\b.pls", "0:1"] },
+			{ name: "status", args: [] },
+			{ name: "plchangesposid", args: ["4"] },
+		]);
+	});
+
+	it("resolves to undefined when nothing was appended", async () => {
+		const { profile } = await prepare(response(0));
+
+		await expect(
+			mpdClientMpd3.appendFirstPlaylistEntry(profile, "http://e.com/a.pls"),
+		).resolves.toBeUndefined();
+	});
+
+	it("rejects a URI with control characters before talking to MPD", async () => {
+		await expect(
+			mpdClientMpd3.appendFirstPlaylistEntry(createProfile(), "a\nclear"),
+		).rejects.toThrow("control characters");
+		expect(connect).not.toHaveBeenCalled();
 	});
 });
