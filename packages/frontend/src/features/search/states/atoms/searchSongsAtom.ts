@@ -12,7 +12,7 @@ import { pathnameAtom } from "../../../location/states/atoms/locationAtom";
 import { mpdCapabilitiesAtom } from "../../../mpd/states/atoms/mpdCapabilitiesAtom";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../profile/states/atoms/mpdProfileAtom";
-import { fetchSearchSongs } from "../../functions/search";
+import { fetchSearchSongs } from "../../application/fetchSearchSongs";
 import { searchColumnViewAtom } from "./searchColumnViewAtom";
 
 export const targetSearchAtom = atom<Search | undefined>(undefined);

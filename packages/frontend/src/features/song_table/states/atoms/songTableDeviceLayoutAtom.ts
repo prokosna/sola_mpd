@@ -7,9 +7,9 @@ import {
 	DEVICE_SETTING_KEY_SONG_TABLE_LAYOUT,
 	deviceSettingsRepositoryAtom,
 } from "../../../common";
+import { migrateSongTableDeviceLayout } from "../../application/migrateSongTableDeviceLayout";
 import { DEFAULT_SONG_TABLE_DEVICE_LAYOUT } from "../../const/songTableDefaults";
 import type { LegacySongTableColumnLayout } from "../../functions/songTableDeviceLayoutMigration";
-import { migrateSongTableDeviceLayout } from "../../functions/songTableDeviceLayoutMigration";
 import type { SongTableDeviceLayout } from "../../types/songTableTypes";
 import { songTableStateRepositoryAtom } from "./songTableStateRepositoryAtom";
 
@@ -41,10 +41,10 @@ const songTableDeviceLayoutAsyncAtom = atomWithDefault<
 	const legacyLayout = repository.get<LegacySongTableColumnLayout>(
 		legacySongTableColumnLayoutKey,
 	);
-	const result = await migrateSongTableDeviceLayout(legacyLayout, async () => {
-		const serverState = await get(songTableStateRepositoryAtom).fetch();
-		return serverState.columns;
-	});
+	const result = await migrateSongTableDeviceLayout(
+		legacyLayout,
+		get(songTableStateRepositoryAtom),
+	);
 
 	if (result.status === "failed") {
 		return DEFAULT_SONG_TABLE_DEVICE_LAYOUT;

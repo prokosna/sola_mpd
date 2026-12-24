@@ -2,13 +2,13 @@ import type { MpdProfileState } from "@sola_mpd/shared/src/models/mpd/mpd_profil
 
 import type { ConfigRepository } from "../../configs/repositories/ConfigRepository.js";
 import type { MpdClient } from "../../mpd/services/MpdClient.js";
+import type { LibraryGroupableTag } from "../functions/tagNameToMetadataTag.js";
 import type {
 	LibraryAggregated,
 	LibraryAggregationRow,
 	LibraryArtistSummary,
 	LibraryDecadeRow,
 	LibraryFormatRow,
-	LibraryGroupableTag,
 	LibraryIndex,
 	LibraryRecentlyAddedRow,
 } from "../services/LibraryIndex.js";

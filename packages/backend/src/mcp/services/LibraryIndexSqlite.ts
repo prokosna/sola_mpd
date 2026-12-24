@@ -2,13 +2,13 @@ import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 import Database from "better-sqlite3";
 
 import { songToRow } from "../functions/songToRow.js";
+import type { LibraryGroupableTag } from "../functions/tagNameToMetadataTag.js";
 import type {
 	LibraryAggregated,
 	LibraryAggregationRow,
 	LibraryArtistSummary,
 	LibraryDecadeRow,
 	LibraryFormatRow,
-	LibraryGroupableTag,
 	LibraryIndex,
 	LibraryIndexStats,
 	LibraryRecentlyAddedRow,

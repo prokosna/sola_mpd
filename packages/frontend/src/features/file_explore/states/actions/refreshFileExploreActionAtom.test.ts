@@ -34,13 +34,16 @@ const pendingFolders = vi.hoisted(() => [] as unknown[]) as {
 }[];
 const fetchedSongsFor = vi.hoisted(() => [] as string[]);
 
-vi.mock("../../functions/fileExploreFetching", () => ({
+vi.mock("../../application/fetchFileExploreFolders", () => ({
 	fetchFileExploreFolders: vi.fn(
 		() =>
 			new Promise((resolve, reject) => {
 				pendingFolders.push({ resolve, reject });
 			}),
 	),
+}));
+
+vi.mock("../../application/fetchFileExploreSongs", () => ({
 	fetchFileExploreSongs: vi.fn(
 		async (_client: unknown, _profile: unknown, folder: Folder) => {
 			fetchedSongsFor.push(folder.path);

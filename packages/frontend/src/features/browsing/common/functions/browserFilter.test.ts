@@ -1,20 +1,15 @@
-import { create } from "@bufbuild/protobuf";
 import { FilterCondition_Operator } from "@sola_mpd/shared/src/models/filter_pb.js";
-import { MpdResponseSchema } from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
-import { MpdProfileSchema } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import { Song_MetadataTag } from "@sola_mpd/shared/src/models/song_pb.js";
-import { describe, expect, it, vi } from "vitest";
-
-import type { MpdClient } from "../../../mpd";
+import { describe, expect, it } from "vitest";
 import type { BrowserFilterView } from "../types/browserFilterView";
 import type { BrowserSelection } from "../types/browserSelection";
 import {
 	addBrowserFilterNext,
 	buildBrowserNavigationPanelIds,
+	buildNarrowingConditions,
 	changeBrowserFilterToTheOtherTag,
 	composeBrowserFilterView,
 	convertBrowserFilterToCondition,
-	fetchBrowserFilterValues,
 	hasBrowserFilterSelection,
 	haveBrowserFilterTagsChanged,
 	listBrowserSongMetadataTags,
@@ -24,6 +19,7 @@ import {
 	removeBrowserSelectionValue,
 	resetAllBrowserFilters,
 	selectBrowserFilterValues,
+	sortBrowserFilterValues,
 } from "./browserFilter";
 
 function createFilter(
@@ -389,89 +385,6 @@ describe("browserFilter", () => {
 		});
 	});
 
-	describe("fetchBrowserFilterValues", () => {
-		const profile = create(MpdProfileSchema, {
-			name: "test",
-			host: "localhost",
-			port: 6600,
-		});
-		const collator = new Intl.Collator("en");
-
-		function createMockMpdClient(): MpdClient {
-			return {
-				command: vi.fn(async () =>
-					create(MpdResponseSchema, {
-						command: { case: "list", value: { values: ["b", "a"] } },
-					}),
-				),
-				commandBulk: vi.fn(),
-			};
-		}
-
-		it("applies no conditions to the earliest-selected panel", async () => {
-			const client = createMockMpdClient();
-			const selection: BrowserSelection = [
-				{ tag: Song_MetadataTag.ARTIST, values: ["Beatles"] },
-			];
-			await fetchBrowserFilterValues(
-				client,
-				profile,
-				[Song_MetadataTag.ARTIST],
-				selection,
-				collator,
-			);
-			const req = (client.command as ReturnType<typeof vi.fn>).mock.calls[0][0];
-			expect(req.command.value.conditions).toHaveLength(0);
-		});
-
-		it("narrows a later-selected panel by everything selected before it, not after", async () => {
-			const client = createMockMpdClient();
-			const selection: BrowserSelection = [
-				{ tag: Song_MetadataTag.ARTIST, values: ["Beatles"] },
-				{ tag: Song_MetadataTag.GENRE, values: ["Rock"] },
-			];
-			await fetchBrowserFilterValues(
-				client,
-				profile,
-				[Song_MetadataTag.GENRE],
-				selection,
-				collator,
-			);
-			const req = (client.command as ReturnType<typeof vi.fn>).mock.calls[0][0];
-			expect(req.command.value.conditions).toHaveLength(1);
-			expect(req.command.value.conditions[0].tag).toBe(Song_MetadataTag.ARTIST);
-		});
-
-		it("narrows an unselected panel by every selected panel", async () => {
-			const client = createMockMpdClient();
-			const selection: BrowserSelection = [
-				{ tag: Song_MetadataTag.ARTIST, values: ["Beatles"] },
-				{ tag: Song_MetadataTag.GENRE, values: ["Rock"] },
-			];
-			await fetchBrowserFilterValues(
-				client,
-				profile,
-				[Song_MetadataTag.ALBUM],
-				selection,
-				collator,
-			);
-			const req = (client.command as ReturnType<typeof vi.fn>).mock.calls[0][0];
-			expect(req.command.value.conditions).toHaveLength(2);
-		});
-
-		it("sorts the returned values with the given collator", async () => {
-			const client = createMockMpdClient();
-			const result = await fetchBrowserFilterValues(
-				client,
-				profile,
-				[Song_MetadataTag.ARTIST],
-				[],
-				collator,
-			);
-			expect(result.get(Song_MetadataTag.ARTIST)).toEqual(["a", "b"]);
-		});
-	});
-
 	describe("hasBrowserFilterSelection", () => {
 		it("should be false when no filter has a selected value", () => {
 			expect(
@@ -491,5 +404,33 @@ describe("browserFilter", () => {
 				]),
 			).toBe(true);
 		});
+	});
+});
+
+describe("buildNarrowingConditions", () => {
+	it("narrows a selected tag only by what was selected before it", () => {
+		const selection = [
+			{ tag: Song_MetadataTag.ARTIST, values: ["a"] },
+			{ tag: Song_MetadataTag.ALBUM, values: ["b"] },
+		];
+		expect(
+			buildNarrowingConditions(selection, Song_MetadataTag.ALBUM).map(
+				(c) => c.tag,
+			),
+		).toEqual([Song_MetadataTag.ARTIST]);
+		expect(
+			buildNarrowingConditions(selection, Song_MetadataTag.ARTIST),
+		).toEqual([]);
+	});
+});
+
+describe("sortBrowserFilterValues", () => {
+	it("orders by the collator without changing the input", () => {
+		const values = ["b", "C", "a"];
+
+		const sorted = sortBrowserFilterValues(values, new Intl.Collator("en"));
+
+		expect(sorted).toEqual(["a", "b", "C"]);
+		expect(values).toEqual(["b", "C", "a"]);
 	});
 });

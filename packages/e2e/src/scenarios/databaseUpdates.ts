@@ -73,7 +73,7 @@ export async function reflectsDatabaseUpdatesOnLibraryPages(
 	// only pass if the update reaches pages that are not on screen.
 	await openSection(page, "All Songs");
 	await expect(page).toHaveURL(/all_songs/, TIMEOUT);
-	await expect(titleCells).toHaveCount(3, TIMEOUT);
+	await expect(titleCells).toHaveCount(4, TIMEOUT);
 
 	await openSection(page, "File Explore");
 	await expect(page).toHaveURL(/file_explore/, TIMEOUT);
@@ -117,7 +117,7 @@ export async function reflectsDatabaseUpdatesOnLibraryPages(
 		await expect(titleCells).toHaveCount(3, TIMEOUT);
 
 		await openSection(page, "All Songs");
-		await expect(titleCells).toHaveCount(5, TIMEOUT);
+		await expect(titleCells).toHaveCount(6, TIMEOUT);
 
 		await openSection(page, "File Explore");
 		await expect(addedFolder).toBeVisible(TIMEOUT);
@@ -130,6 +130,6 @@ export async function reflectsDatabaseUpdatesOnLibraryPages(
 	await expect(addedFolder).toHaveCount(0, TIMEOUT);
 	await expect(titleCells).toHaveCount(2, TIMEOUT);
 	await openSection(page, "All Songs");
-	await expect(titleCells).toHaveCount(3, TIMEOUT);
+	await expect(titleCells).toHaveCount(4, TIMEOUT);
 	expect(errors).toEqual([]);
 }

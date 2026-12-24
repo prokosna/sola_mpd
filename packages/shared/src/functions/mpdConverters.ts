@@ -13,20 +13,15 @@ import { Song_MetadataTag } from "../models/song_pb.js";
 import { convertSongMetadataValueToString } from "./songMetadata.js";
 
 /**
- * @param value - The string value to escape, or undefined
- * @returns The escaped string, or an empty string if the input is undefined
+ * Escapes a value quoted inside an MPD filter expression. The finished
+ * expression is a command argument, which the MPD client library escapes again.
+ *
  * @example
- * escapeConditionArg('test"value') // returns 'test\\"value'
- * escapeConditionArg("test'value") // returns "test\\'value"
- * escapeConditionArg("AC\\DC") // returns "AC\\\\\\\\DC"
+ * escapeFilterValue(`foo'bar"`) // returns `foo\'bar\"`
+ * escapeFilterValue("AC\\DC") // returns "AC\\\\DC"
  */
-export function escapeConditionArg(value: string | undefined): string {
-	return (
-		value
-			?.replaceAll("\\", "\\\\\\\\")
-			.replaceAll('"', '\\\\"')
-			.replaceAll("'", "\\'") || ""
-	);
+export function escapeFilterValue(value: string | undefined): string {
+	return value?.replace(/[\\"']/g, "\\$&") ?? "";
 }
 
 /**
@@ -87,7 +82,7 @@ export function convertConditionToString(condition: FilterCondition): string {
 		if (condition.operator !== FilterCondition_Operator.CONTAIN) {
 			throw new Error("UNKNOWN tag is only supported for base URI filtering");
 		}
-		const base = escapeConditionArg(
+		const base = escapeFilterValue(
 			convertSongMetadataValueToString(condition.value),
 		);
 		return `base "${base}"`;
@@ -95,7 +90,7 @@ export function convertConditionToString(condition: FilterCondition): string {
 	const left = Song_MetadataTag[condition.tag]
 		.replaceAll("_", "")
 		.toLowerCase();
-	const right = escapeConditionArg(
+	const right = escapeFilterValue(
 		convertSongMetadataValueToString(condition.value),
 	);
 	switch (condition.operator) {

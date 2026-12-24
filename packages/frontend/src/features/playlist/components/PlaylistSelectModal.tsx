@@ -14,7 +14,6 @@ import {
 } from "@sola_mpd/shared/src/models/playlist_pb.js";
 import { useAtomValue } from "jotai";
 import { useCallback } from "react";
-import { useAddPlaylist } from "../hooks/useAddPlaylist";
 import { playlistsAtom } from "../states/atoms/playlistAtom";
 
 export type PlaylistSelectModalProps = {
@@ -25,7 +24,6 @@ export type PlaylistSelectModalProps = {
 
 export function PlaylistSelectModal(props: PlaylistSelectModalProps) {
 	const playlists = useAtomValue(playlistsAtom);
-	const addPlaylist = useAddPlaylist();
 
 	const form = useForm({
 		mode: "uncontrolled",
@@ -59,13 +57,11 @@ export function PlaylistSelectModal(props: PlaylistSelectModalProps) {
 			const playlist = create(PlaylistSchema, {
 				name: values.playlistName,
 			});
-			if (values.isNewPlaylist) {
-				await addPlaylist(playlist);
-			}
+			// A new name needs no separate creation: `playlistadd` creates it.
 			props.onOk(playlist);
 			form.reset();
 		},
-		[addPlaylist, props, form],
+		[props, form],
 	);
 
 	const handleClose = useCallback(() => {

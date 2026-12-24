@@ -3,12 +3,9 @@ import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 import { useSetAtom } from "jotai";
 import { useCallback, useRef, useState } from "react";
 
-import { useNotification } from "../../../lib/mantine/hooks/useNotification";
 import { addSongsToPlaylistActionAtom } from "../states/actions/addSongsToPlaylistActionAtom";
 
 export function usePlaylistSelectModal() {
-	const notify = useNotification();
-
 	const songsToAddToPlaylistRef = useRef<Song[]>([]);
 	const [isPlaylistSelectModalOpen, setIsPlaylistSelectModalOpen] =
 		useState(false);
@@ -27,13 +24,8 @@ export function usePlaylistSelectModal() {
 				playlistName: playlist.name,
 			});
 			setIsPlaylistSelectModalOpen(false);
-			notify({
-				status: "success",
-				title: "Songs successfully added",
-				description: `${songs.length} songs have been added to ${playlist.name}.`,
-			});
 		},
-		[addSongsToPlaylist, notify],
+		[addSongsToPlaylist],
 	);
 
 	const onCancel = useCallback(async () => {

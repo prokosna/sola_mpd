@@ -9,7 +9,7 @@ export type ContextMenuSection<T> = {
 
 export type ContextMenuItem<T> = {
 	name: string;
-	onClick?: (params: T | undefined) => Promise<void>;
+	onClick?: (params: T | undefined) => void | Promise<void>;
 	subItems?: ContextMenuSubItem<T>[];
 };
 

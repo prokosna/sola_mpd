@@ -14,10 +14,8 @@ import { mpdCapabilitiesAtom } from "../../../../mpd/states/atoms/mpdCapabilitie
 import { mpdClientAtom } from "../../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../../profile/states/atoms/mpdProfileAtom";
 import { localeCollatorAtom } from "../../../../settings/states/atoms/localeAtom";
-import {
-	composeBrowserFilterView,
-	fetchBrowserFilterValues,
-} from "../../../common/functions/browserFilter";
+import { fetchBrowserFilterValues } from "../../../common/application/fetchBrowserFilterValues";
+import { composeBrowserFilterView } from "../../../common/functions/browserFilter";
 import {
 	extractRecentlyAddedFastFilterValues,
 	extractRecentlyAddedFilterValues,

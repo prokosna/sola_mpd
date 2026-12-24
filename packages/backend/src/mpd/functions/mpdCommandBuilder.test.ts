@@ -1,4 +1,4 @@
-import { create } from "@bufbuild/protobuf";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { StringValueSchema } from "@bufbuild/protobuf/wkt";
 import { Command } from "@prokosna/mpd3";
 import { FolderSchema } from "@sola_mpd/shared/src/models/file_explore_pb.js";
@@ -393,117 +393,68 @@ describe("buildMpdCommand", () => {
 		);
 	});
 
-	it("builds addid with the same escaping as add", () => {
-		expect(
-			buildMpdCommand(
-				create(MpdRequestSchema, {
-					command: { case: "addid", value: { uri: "AC\\DC/track.flac" } },
-				}),
-			),
-		).toEqual({ name: "addid", args: ["AC\\\\DC/track.flac"] });
-		expect(() =>
-			buildMpdCommand(
-				create(MpdRequestSchema, {
-					command: { case: "addid", value: { uri: "a.flac\nclear" } },
-				}),
-			),
-		).toThrow("control characters");
-	});
+	const toWire = (command: MessageInitShape<typeof MpdRequestSchema>) => {
+		const spec = buildMpdCommand(create(MpdRequestSchema, command));
+		return Command.cmd(spec.name, spec.args).toString();
+	};
 
-	it("escapes backslashes in path/playlist args and filter expressions", () => {
-		expect(
-			buildMpdCommand(
-				create(MpdRequestSchema, {
-					command: { case: "add", value: { uri: "AC\\DC/track.flac" } },
-				}),
-			),
-		).toEqual({ name: "add", args: ["AC\\\\DC/track.flac"] });
-
-		const condition = create(FilterConditionSchema, {
-			tag: Song_MetadataTag.ARTIST,
-			operator: FilterCondition_Operator.EQUAL,
-			value: create(Song_MetadataValueSchema, {
-				value: {
-					case: "stringValue",
-					value: create(StringValueSchema, { value: "AC\\DC" }),
-				},
-			}),
-		});
-		expect(
-			buildMpdCommand(
-				create(MpdRequestSchema, {
-					command: {
-						case: "search",
-						value: { conditions: [condition] },
+	const searchByArtist = (artist: string) => ({
+		command: {
+			case: "search" as const,
+			value: {
+				conditions: [
+					{
+						tag: Song_MetadataTag.ARTIST,
+						operator: FilterCondition_Operator.EQUAL,
+						value: {
+							value: {
+								case: "stringValue" as const,
+								value: { value: artist },
+							},
+						},
 					},
-				}),
-			),
-		).toEqual({
-			name: "search",
-			args: ['((artist == "AC\\\\\\\\DC"))'],
-		});
+				],
+			},
+		},
 	});
 
-	it("rejects control characters (CR, LF, NUL) in command and filter arguments", () => {
-		expect(() =>
-			buildMpdCommand(
-				create(MpdRequestSchema, {
-					command: { case: "add", value: { uri: "a.flac\nclear" } },
-				}),
-			),
-		).toThrow("control characters");
-
-		const badCondition = create(FilterConditionSchema, {
-			tag: Song_MetadataTag.TITLE,
-			operator: FilterCondition_Operator.CONTAIN,
-			value: create(Song_MetadataValueSchema, {
-				value: {
-					case: "stringValue",
-					value: create(StringValueSchema, { value: 'x"))\nclear\n' }),
-				},
-			}),
-		});
-		expect(() =>
-			buildMpdCommand(
-				create(MpdRequestSchema, {
-					command: {
-						case: "search",
-						value: { conditions: [badCondition] },
-					},
-				}),
-			),
-		).toThrow("control characters");
+	it.each([
+		["a backslash", "a\\b", String.raw`"a\\b"`],
+		["a double quote", 'a"b', String.raw`"a\"b"`],
+		["a single quote", "a'b", `"a'b"`],
+		["a trailing backslash", "ab\\", String.raw`"ab\\"`],
+		["a mix", `a\\"b'c\\`, String.raw`"a\\\"b'c\\"`],
+	])("escapes %s once in a command argument", (_, uri, expected) => {
+		for (const name of ["add", "addid"] as const) {
+			expect(toWire({ command: { case: name, value: { uri } } })).toBe(
+				`${name} ${expected}`,
+			);
+		}
 	});
 
-	// Pins @prokosna/mpd3's current quote-only escapeArg contract so an upstream
-	// change that starts escaping backslashes fails loudly instead of double-escaping.
-	it("produces exact wire serialization when combined with @prokosna/mpd3 Command.cmd", () => {
-		const addSpec = buildMpdCommand(
-			create(MpdRequestSchema, {
-				command: { case: "add", value: { uri: 'AC\\DC/"track".flac' } },
-			}),
-		);
-		expect(Command.cmd(addSpec.name, addSpec.args).toString()).toBe(
-			'add "AC\\\\DC/\\"track\\".flac"',
-		);
-
-		const condition = create(FilterConditionSchema, {
-			tag: Song_MetadataTag.ARTIST,
-			operator: FilterCondition_Operator.EQUAL,
-			value: create(Song_MetadataValueSchema, {
-				value: {
-					case: "stringValue",
-					value: create(StringValueSchema, { value: 'AC\\DC "Live"' }),
-				},
-			}),
-		});
-		const searchSpec = buildMpdCommand(
-			create(MpdRequestSchema, {
-				command: { case: "search", value: { conditions: [condition] } },
-			}),
-		);
-		expect(Command.cmd(searchSpec.name, searchSpec.args).toString()).toBe(
-			'search "((artist == \\"AC\\\\\\\\DC \\\\\\"Live\\\\\\"\\"))"',
+	it.each([
+		["a backslash", "a\\b", String.raw`a\\\\b`],
+		["a double quote", 'a"b', String.raw`a\\\"b`],
+		["a single quote", "a'b", String.raw`a\\'b`],
+		["a trailing backslash", "ab\\", String.raw`ab\\\\`],
+		["a mix", `a\\"b'c\\`, String.raw`a\\\\\\\"b\\'c\\\\`],
+	])("escapes %s for both layers of a filter", (_, artist, expected) => {
+		expect(toWire(searchByArtist(artist))).toBe(
+			String.raw`search "((artist == \"` + expected + String.raw`\"))"`,
 		);
 	});
+
+	it.each(["\r", "\n", "\0"])(
+		"cannot serialize an argument containing %j",
+		(char) => {
+			expect(() =>
+				toWire({
+					command: { case: "add", value: { uri: `a.flac${char}clear` } },
+				}),
+			).toThrow(TypeError);
+			expect(() => toWire(searchByArtist(`x"))${char}clear`))).toThrow(
+				TypeError,
+			);
+		},
+	);
 });

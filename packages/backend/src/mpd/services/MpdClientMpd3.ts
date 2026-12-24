@@ -22,10 +22,7 @@ import {
 import type { MpdProfile } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 import { DeepMap } from "@sola_mpd/shared/src/utils/DeepMap.js";
-import {
-	buildMpdCommand,
-	escapeMpdTokenArg,
-} from "../functions/mpdCommandBuilder.js";
+import { buildMpdCommand } from "../functions/mpdCommandBuilder.js";
 import {
 	parseAddedSongId,
 	parseAppendedEntryId,
@@ -211,7 +208,7 @@ export class MpdClientMpd3 implements MpdClient {
 		profile: MpdProfile,
 		uri: string,
 	): Promise<string | undefined> {
-		const load = Command.cmd("load", [escapeMpdTokenArg(uri), "0:1"]);
+		const load = Command.cmd("load", [uri, "0:1"]);
 		const status = Command.cmd("status", []);
 		const client = await this.connect(profile);
 		const version = parseQueueVersion(
@@ -246,10 +243,9 @@ export class MpdClientMpd3 implements MpdClient {
 		profile: MpdProfile,
 		path: string,
 	): Promise<MpdPicture | undefined> {
-		const uri = escapeMpdTokenArg(path);
 		const client = await this.connect(profile);
 		try {
-			const result = await client.readBinary(command, uri, {
+			const result = await client.readBinary(command, path, {
 				maxBytes: MAX_PICTURE_BYTES,
 			});
 			return result && { data: result.data, mimeType: result.type };

@@ -10,8 +10,6 @@ import {
 } from "@sola_mpd/shared/src/models/plugin/plugin_pb.js";
 import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 
-import type { PluginService } from "../services/PluginService";
-
 export type PluginExecutionCallbacks = {
 	onResponse: (resp: PluginExecuteResponse) => void;
 	onWarning: (message: string) => void;
@@ -48,29 +46,12 @@ export function createPluginExecutionCompleteResponse(
 	});
 }
 
-export function executePluginWithRouting(
-	plugin: Plugin,
-	songs: Song[],
-	parameters: Map<string, string>,
-	pluginService: PluginService,
+export function routePluginExecutionResponse(
+	resp: PluginExecuteResponse,
 	callbacks: PluginExecutionCallbacks,
 ): void {
-	const req = buildPluginExecuteRequest(plugin, songs, parameters);
-
-	const observable = pluginService.execute(req);
-	observable.subscribe({
-		next: (resp: PluginExecuteResponse) => {
-			if (resp.status === PluginExecuteResponse_Status.WARN) {
-				callbacks.onWarning(resp.message);
-			}
-			callbacks.onResponse(resp);
-		},
-		error: (err) => {
-			const e = err instanceof Error ? err : new Error(String(err));
-			callbacks.onError(e);
-		},
-		complete: () => {
-			callbacks.onComplete(createPluginExecutionCompleteResponse(songs.length));
-		},
-	});
+	if (resp.status === PluginExecuteResponse_Status.WARN) {
+		callbacks.onWarning(resp.message);
+	}
+	callbacks.onResponse(resp);
 }

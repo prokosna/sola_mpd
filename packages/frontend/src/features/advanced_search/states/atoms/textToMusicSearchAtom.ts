@@ -8,10 +8,8 @@ import {
 	DEVICE_SETTING_KEY_TEXT_TO_MUSIC_TYPE,
 } from "../../../common";
 import { currentMpdProfileAtom } from "../../../profile/states/atoms/mpdProfileAtom";
-import {
-	searchSongsByText,
-	type TextToMusicSearchResult,
-} from "../../functions/textToMusicSearch";
+import { searchSongsByText } from "../../application/searchSongsByText";
+import type { TextToMusicSearchResult } from "../../functions/textToMusicSearch";
 import {
 	advancedSearchEndpointAtom,
 	advancedSearchQueryLimitAtom,

@@ -1,35 +1,31 @@
-import { create, toJsonString } from "@bufbuild/protobuf";
+import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import {
 	FilterCondition_Operator,
 	FilterConditionSchema,
 } from "@sola_mpd/shared/src/models/filter_pb.js";
+import type { MpdRequest } from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
 import {
 	MpdCommand_Database_SearchSortSchema,
 	MpdCommand_Database_SearchWindowSchema,
 	MpdRequestSchema,
-	MpdResponseSchema,
 } from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
 import type { MpdProfile } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import {
-	type Song,
 	Song_MetadataTag,
 	Song_MetadataValueSchema,
 } from "@sola_mpd/shared/src/models/song_pb.js";
-
-import type { MpdClient } from "../../../mpd";
 
 /**
  * Widening `sinceTime` only enlarges the result universe, and `sort -Added`
  * keeps the leading rows stable, so advancing `offset` between calls returns
  * the songs that were not yet visible at the previous cutoff.
  */
-export async function fetchRecentlyAddedFastDelta(
-	mpdClient: MpdClient,
+export function buildRecentlyAddedFastDeltaRequest(
 	profile: MpdProfile,
 	sinceTime: Date,
 	offset: number,
-): Promise<Song[]> {
+): MpdRequest {
 	const condition = create(FilterConditionSchema, {
 		tag: Song_MetadataTag.ADDED_AT,
 		value: create(Song_MetadataValueSchema, {
@@ -53,7 +49,7 @@ export async function fetchRecentlyAddedFastDelta(
 		end: 0,
 	});
 
-	const req = create(MpdRequestSchema, {
+	return create(MpdRequestSchema, {
 		profile,
 		command: {
 			case: "search",
@@ -64,14 +60,6 @@ export async function fetchRecentlyAddedFastDelta(
 			},
 		},
 	});
-
-	const res = await mpdClient.command(req);
-	if (res.command.case !== "search") {
-		throw Error(
-			`Invalid MPD response: ${toJsonString(MpdResponseSchema, res)}`,
-		);
-	}
-	return res.command.value.songs;
 }
 
 /** Local midnight, so a progressive load never splits a calendar-day bucket. */

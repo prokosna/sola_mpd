@@ -1,22 +1,11 @@
 import { create } from "@bufbuild/protobuf";
+import { PluginInfoSchema } from "@sola_mpd/shared/src/models/plugin/plugin_pb.js";
+import { describe, expect, it } from "vitest";
 import {
-	PluginInfoSchema,
-	PluginRegisterResponseSchema,
-} from "@sola_mpd/shared/src/models/plugin/plugin_pb.js";
-import { describe, expect, it, vi } from "vitest";
-
-import type { PluginService } from "../services/PluginService";
-
-import { connectPlugin, validateIpAndPort } from "./pluginConnectionValidation";
-
-function createMockPluginService(
-	registerFn: PluginService["register"],
-): PluginService {
-	return {
-		register: registerFn,
-		execute: vi.fn() as unknown as PluginService["execute"],
-	};
-}
+	buildConnectedPlugin,
+	parsePluginEndpoint,
+	validateIpAndPort,
+} from "./pluginConnectionValidation";
 
 describe("pluginConnectionValidation", () => {
 	describe("validateIpAndPort", () => {
@@ -48,71 +37,28 @@ describe("pluginConnectionValidation", () => {
 			expect(validateIpAndPort(":8080")).toBe(false);
 		});
 	});
+});
 
-	describe("connectPlugin", () => {
-		it("should return error when endpoint is undefined", async () => {
-			const service = createMockPluginService(vi.fn());
-
-			const result = await connectPlugin(undefined, service);
-
-			expect(result.success).toBe(false);
-			if (!result.success) {
-				expect(result.errorMessage).toBe("Endpoint is required.");
-			}
+describe("parsePluginEndpoint", () => {
+	it("splits a valid endpoint", () => {
+		expect(parsePluginEndpoint("localhost:3000")).toEqual({
+			success: true,
+			host: "localhost",
+			port: 3000,
 		});
+	});
 
-		it("should return error when endpoint format is invalid", async () => {
-			const service = createMockPluginService(vi.fn());
+	it("rejects a missing or malformed endpoint", () => {
+		expect(parsePluginEndpoint(undefined).success).toBe(false);
+		expect(parsePluginEndpoint("localhost").success).toBe(false);
+	});
+});
 
-			const result = await connectPlugin("invalid-endpoint", service);
-
-			expect(result.success).toBe(false);
-			if (!result.success) {
-				expect(result.errorMessage).toContain("[IP]:[PORT]");
-			}
-		});
-
-		it("should return error when registration returns no info", async () => {
-			const service = createMockPluginService(async () =>
-				create(PluginRegisterResponseSchema, {}),
-			);
-
-			const result = await connectPlugin("localhost:8080", service);
-
-			expect(result.success).toBe(false);
-			if (!result.success) {
-				expect(result.errorMessage).toContain("info is undefined");
-			}
-		});
-
-		it("should return plugin when registration succeeds", async () => {
-			const info = create(PluginInfoSchema, { name: "TestPlugin" });
-			const service = createMockPluginService(async () =>
-				create(PluginRegisterResponseSchema, { info }),
-			);
-
-			const result = await connectPlugin("localhost:8080", service);
-
-			expect(result.success).toBe(true);
-			if (result.success) {
-				expect(result.plugin.host).toBe("localhost");
-				expect(result.plugin.port).toBe(8080);
-				expect(result.plugin.isAvailable).toBe(true);
-				expect(result.plugin.info).toEqual(info);
-			}
-		});
-
-		it("should return error when registration throws", async () => {
-			const service = createMockPluginService(async () => {
-				throw new Error("Connection refused");
-			});
-
-			const result = await connectPlugin("localhost:8080", service);
-
-			expect(result.success).toBe(false);
-			if (!result.success) {
-				expect(result.errorMessage).toBe("Connection refused");
-			}
-		});
+describe("buildConnectedPlugin", () => {
+	it("requires the plugin info", () => {
+		expect(buildConnectedPlugin("h", 1, undefined).success).toBe(false);
+		expect(
+			buildConnectedPlugin("h", 1, create(PluginInfoSchema, {})),
+		).toMatchObject({ success: true, plugin: { isAvailable: true } });
 	});
 });

@@ -41,29 +41,18 @@ function makeParams(overrides: {
 	};
 }
 
-type RemovePlaylistSongsArgs = {
-	targetSongs: Song[];
-	playlistName: string;
-	songTableKeyType: SongTableKeyType;
-};
-
 describe("getSongTableContextMenuRemove", () => {
-	it("removes the clicked song when not in the current selection", async () => {
-		const showNotification = vi.fn();
-		const removePlaylistSongs = vi.fn((_params: RemovePlaylistSongsArgs) =>
-			Promise.resolve(),
-		);
+	it("removes the clicked song when not in the current selection", () => {
+		const onRemove = vi.fn();
 		const clicked = makeSong("a");
 		const selected = makeSong("b");
-
 		const item = getSongTableContextMenuRemove(
 			SongTableKeyType.PATH,
 			"playlist-1",
-			showNotification,
-			removePlaylistSongs,
+			onRemove,
 		);
 
-		await item.onClick?.(
+		item.onClick?.(
 			makeParams({
 				clickedSong: clicked,
 				selectedSortedSongs: [selected],
@@ -71,32 +60,24 @@ describe("getSongTableContextMenuRemove", () => {
 			}),
 		);
 
-		expect(removePlaylistSongs).toHaveBeenCalledTimes(1);
-		const call = removePlaylistSongs.mock.calls[0]?.[0];
-		expect(call?.targetSongs).toEqual([clicked]);
-		expect(call?.playlistName).toBe("playlist-1");
-		expect(call?.songTableKeyType).toBe(SongTableKeyType.PATH);
-		expect(showNotification).toHaveBeenCalledWith(
-			expect.objectContaining({ status: "success" }),
-		);
+		expect(onRemove).toHaveBeenCalledExactlyOnceWith({
+			targetSongs: [clicked],
+			playlistName: "playlist-1",
+			songTableKeyType: SongTableKeyType.PATH,
+		});
 	});
 
-	it("removes the current selection when the clicked song is already selected", async () => {
-		const showNotification = vi.fn();
-		const removePlaylistSongs = vi.fn((_params: RemovePlaylistSongsArgs) =>
-			Promise.resolve(),
-		);
+	it("removes the current selection when the clicked song is already selected", () => {
+		const onRemove = vi.fn();
 		const a = makeSong("a");
 		const b = makeSong("b");
-
 		const item = getSongTableContextMenuRemove(
 			SongTableKeyType.PATH,
 			"playlist",
-			showNotification,
-			removePlaylistSongs,
+			onRemove,
 		);
 
-		await item.onClick?.(
+		item.onClick?.(
 			makeParams({
 				clickedSong: a,
 				selectedSortedSongs: [a, b],
@@ -104,118 +85,55 @@ describe("getSongTableContextMenuRemove", () => {
 			}),
 		);
 
-		expect(removePlaylistSongs.mock.calls[0]?.[0]?.targetSongs).toEqual([a, b]);
+		expect(onRemove.mock.calls[0]?.[0]?.targetSongs).toEqual([a, b]);
 	});
 
-	it("no-ops and does not notify when called without params", async () => {
-		const showNotification = vi.fn();
-		const removePlaylistSongs = vi.fn((_params: RemovePlaylistSongsArgs) =>
-			Promise.resolve(),
-		);
-
+	it("no-ops when called without params", () => {
+		const onRemove = vi.fn();
 		const item = getSongTableContextMenuRemove(
 			SongTableKeyType.PATH,
 			"p",
-			showNotification,
-			removePlaylistSongs,
+			onRemove,
 		);
 
-		await item.onClick?.(undefined);
+		item.onClick?.(undefined);
 
-		expect(removePlaylistSongs).not.toHaveBeenCalled();
-		expect(showNotification).not.toHaveBeenCalled();
+		expect(onRemove).not.toHaveBeenCalled();
 	});
 });
 
 describe("getSongTableContextMenuClear", () => {
-	it("clears the playlist and notifies success", async () => {
-		const showNotification = vi.fn();
-		const clearPlaylist = vi.fn(() => Promise.resolve());
+	it("clears the named playlist", () => {
+		const onClear = vi.fn();
+		const item = getSongTableContextMenuClear("my-playlist", onClear);
 
-		const item = getSongTableContextMenuClear(
-			"my-playlist",
-			showNotification,
-			clearPlaylist,
-		);
+		item.onClick?.(makeParams({ clickedSong: makeSong("a") }));
 
-		await item.onClick?.(makeParams({ clickedSong: makeSong("a") }));
-
-		expect(clearPlaylist).toHaveBeenCalledWith("my-playlist");
-		expect(showNotification).toHaveBeenCalledWith(
-			expect.objectContaining({ status: "success" }),
-		);
+		expect(onClear).toHaveBeenCalledExactlyOnceWith("my-playlist");
 	});
 });
 
 describe("getSongTableContextMenuDropDuplicates", () => {
-	it("notifies info when no duplicates were dropped", async () => {
-		const showNotification = vi.fn();
-		const dropDuplicates = vi.fn(() => Promise.resolve(0));
+	it("passes the listed songs", () => {
+		const onDrop = vi.fn();
 		const a = makeSong("a");
+		const item = getSongTableContextMenuDropDuplicates("p", onDrop);
 
-		const item = getSongTableContextMenuDropDuplicates(
-			"p",
-			showNotification,
-			dropDuplicates,
-		);
+		item.onClick?.(makeParams({ clickedSong: a, sortedSongs: [a] }));
 
-		await item.onClick?.(makeParams({ clickedSong: a, sortedSongs: [a] }));
-
-		expect(dropDuplicates).toHaveBeenCalledTimes(1);
-		expect(showNotification).toHaveBeenCalledWith(
-			expect.objectContaining({ status: "info" }),
-		);
+		expect(onDrop).toHaveBeenCalledExactlyOnceWith({
+			sortedSongs: [a],
+			playlistName: "p",
+		});
 	});
 
-	it("notifies success with the number removed when duplicates were dropped", async () => {
-		const showNotification = vi.fn();
-		const dropDuplicates = vi.fn(() => Promise.resolve(3));
-		const a = makeSong("a");
+	it("no-ops on empty sortedSongs or without params", () => {
+		const onDrop = vi.fn();
+		const item = getSongTableContextMenuDropDuplicates("p", onDrop);
 
-		const item = getSongTableContextMenuDropDuplicates(
-			"p",
-			showNotification,
-			dropDuplicates,
-		);
+		item.onClick?.(makeParams({ clickedSong: makeSong("a"), sortedSongs: [] }));
+		item.onClick?.(undefined);
 
-		await item.onClick?.(makeParams({ clickedSong: a, sortedSongs: [a] }));
-
-		const calls = showNotification.mock.calls;
-		const last = calls[calls.length - 1]?.[0];
-		expect(last?.status).toBe("success");
-		expect(last?.description).toContain("3");
-	});
-
-	it("no-ops on empty sortedSongs without calling the drop helper", async () => {
-		const showNotification = vi.fn();
-		const dropDuplicates = vi.fn(() => Promise.resolve(0));
-		const a = makeSong("a");
-
-		const item = getSongTableContextMenuDropDuplicates(
-			"p",
-			showNotification,
-			dropDuplicates,
-		);
-
-		await item.onClick?.(makeParams({ clickedSong: a, sortedSongs: [] }));
-
-		expect(dropDuplicates).not.toHaveBeenCalled();
-		expect(showNotification).not.toHaveBeenCalled();
-	});
-
-	it("no-ops when called without params", async () => {
-		const showNotification = vi.fn();
-		const dropDuplicates = vi.fn(() => Promise.resolve(0));
-
-		const item = getSongTableContextMenuDropDuplicates(
-			"p",
-			showNotification,
-			dropDuplicates,
-		);
-
-		await item.onClick?.(undefined);
-
-		expect(dropDuplicates).not.toHaveBeenCalled();
-		expect(showNotification).not.toHaveBeenCalled();
+		expect(onDrop).not.toHaveBeenCalled();
 	});
 });

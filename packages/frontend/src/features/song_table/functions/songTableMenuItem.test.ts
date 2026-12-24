@@ -1,5 +1,4 @@
 import { create } from "@bufbuild/protobuf";
-import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 import {
 	Song_MetadataTag,
 	SongSchema,
@@ -18,121 +17,130 @@ import {
 	getSongTableContextMenuSimilarSongs,
 } from "./songTableMenuItem";
 
+const songA = create(SongSchema, { path: "/a.mp3" });
+const songB = create(SongSchema, { path: "/b.mp3" });
+const columns = [
+	{ tag: Song_MetadataTag.TITLE, widthFlex: 100, isSortDesc: false },
+];
+const params = {
+	columns,
+	clickedSong: songA,
+	sortedSongs: [songA, songB],
+	selectedSortedSongs: [songA, songB],
+};
+
 describe("getSongTableContextMenuAdd", () => {
-	it("should create an Add menu item", () => {
-		const item = getSongTableContextMenuAdd(
-			SongTableKeyType.PATH,
-			vi.fn(),
-			vi.fn().mockResolvedValue(undefined),
-		);
+	it("should create a Add menu item", () => {
+		const item = getSongTableContextMenuAdd(SongTableKeyType.PATH, vi.fn());
 		expect(item.name).toBe("Add");
-		expect(item.onClick).toBeDefined();
 	});
 
-	it("should not throw when params are undefined", async () => {
-		const item = getSongTableContextMenuAdd(
-			SongTableKeyType.PATH,
-			vi.fn(),
-			vi.fn().mockResolvedValue(undefined),
-		);
-		await expect(item.onClick?.(undefined)).resolves.toBeUndefined();
+	it("should pass the target songs to onAdd", () => {
+		const onAdd = vi.fn();
+		const item = getSongTableContextMenuAdd(SongTableKeyType.PATH, onAdd);
+
+		item.onClick?.(params);
+
+		expect(onAdd).toHaveBeenCalledWith([songA, songB]);
+	});
+
+	it("should do nothing without params or target songs", () => {
+		const onAdd = vi.fn();
+		const item = getSongTableContextMenuAdd(SongTableKeyType.PATH, onAdd);
+
+		item.onClick?.(undefined);
+
+		expect(onAdd).not.toHaveBeenCalled();
 	});
 });
 
 describe("getSongTableContextMenuReplace", () => {
 	it("should create a Replace menu item", () => {
+		const item = getSongTableContextMenuReplace(SongTableKeyType.PATH, vi.fn());
+		expect(item.name).toBe("Replace");
+	});
+
+	it("should pass the target songs to onReplace", () => {
+		const onReplace = vi.fn();
 		const item = getSongTableContextMenuReplace(
 			SongTableKeyType.PATH,
-			vi.fn(),
-			vi.fn().mockResolvedValue(undefined),
+			onReplace,
 		);
-		expect(item.name).toBe("Replace");
+
+		item.onClick?.(params);
+
+		expect(onReplace).toHaveBeenCalledWith([songA, songB]);
+	});
+
+	it("should do nothing without params or target songs", () => {
+		const onReplace = vi.fn();
+		const item = getSongTableContextMenuReplace(
+			SongTableKeyType.PATH,
+			onReplace,
+		);
+
+		item.onClick?.(undefined);
+
+		expect(onReplace).not.toHaveBeenCalled();
 	});
 });
 
 describe("getSongTableContextMenuAddToPlaylist", () => {
-	it("should create an Add to Playlist menu item", () => {
-		const ref = { current: [] as Song[] };
+	it("should create a Add to Playlist menu item", () => {
 		const item = getSongTableContextMenuAddToPlaylist(
 			SongTableKeyType.PATH,
-			ref,
 			vi.fn(),
 		);
 		expect(item.name).toBe("Add to Playlist");
 	});
 
-	it("should set songs ref and open modal on click with valid params", async () => {
-		const ref = { current: [] as Song[] };
-		const setOpen = vi.fn();
+	it("should pass the target songs to onAddToPlaylist", () => {
+		const onAddToPlaylist = vi.fn();
 		const item = getSongTableContextMenuAddToPlaylist(
 			SongTableKeyType.PATH,
-			ref,
-			setOpen,
+			onAddToPlaylist,
 		);
-		const clickedSong = create(SongSchema, { path: "/a.mp3" });
-		await item.onClick?.({
-			columns: [],
-			clickedSong,
-			sortedSongs: [clickedSong],
-			selectedSortedSongs: [clickedSong],
-		});
-		expect(ref.current).toHaveLength(1);
-		expect(setOpen).toHaveBeenCalledWith(true);
+
+		item.onClick?.(params);
+
+		expect(onAddToPlaylist).toHaveBeenCalledWith([songA, songB]);
+	});
+
+	it("should do nothing without params or target songs", () => {
+		const onAddToPlaylist = vi.fn();
+		const item = getSongTableContextMenuAddToPlaylist(
+			SongTableKeyType.PATH,
+			onAddToPlaylist,
+		);
+
+		item.onClick?.(undefined);
+
+		expect(onAddToPlaylist).not.toHaveBeenCalled();
 	});
 });
 
 describe("getSongTableContextMenuCopy", () => {
 	it("should create a Copy Text menu item", () => {
-		const item = getSongTableContextMenuCopy(
-			SongTableKeyType.PATH,
-			vi.fn(),
-			vi.fn().mockResolvedValue(undefined),
-		);
+		const item = getSongTableContextMenuCopy(SongTableKeyType.PATH, vi.fn());
 		expect(item.name).toBe("Copy Text");
 	});
 
-	it("should copy the selected songs with the given columns", async () => {
-		const copy = vi.fn().mockResolvedValue(undefined);
-		const notify = vi.fn();
-		const item = getSongTableContextMenuCopy(
-			SongTableKeyType.PATH,
-			notify,
-			copy,
-		);
-		const songA = create(SongSchema, { path: "/a.mp3" });
-		const songB = create(SongSchema, { path: "/b.mp3" });
-		const columns = [
-			{ tag: Song_MetadataTag.TITLE, widthFlex: 100, isSortDesc: false },
-		];
-		await item.onClick?.({
-			columns,
-			clickedSong: songA,
-			sortedSongs: [songA, songB],
-			selectedSortedSongs: [songA, songB],
-		});
-		expect(copy).toHaveBeenCalledWith({ songs: [songA, songB], columns });
-		expect(notify).toHaveBeenCalledWith(
-			expect.objectContaining({ status: "success" }),
-		);
+	it("should copy the selected songs with the given columns", () => {
+		const onCopy = vi.fn();
+		const item = getSongTableContextMenuCopy(SongTableKeyType.PATH, onCopy);
+
+		item.onClick?.(params);
+
+		expect(onCopy).toHaveBeenCalledWith({ songs: [songA, songB], columns });
 	});
 
-	it("should notify an error when copying fails", async () => {
-		const notify = vi.fn();
-		const item = getSongTableContextMenuCopy(
-			SongTableKeyType.PATH,
-			notify,
-			vi.fn().mockRejectedValue(new Error("denied")),
-		);
-		const song = create(SongSchema, { path: "/a.mp3" });
-		await item.onClick?.({
-			columns: [],
-			clickedSong: song,
-			sortedSongs: [song],
-			selectedSortedSongs: [],
-		});
-		expect(notify).toHaveBeenCalledWith(
-			expect.objectContaining({ status: "error" }),
-		);
+	it("should do nothing without params", () => {
+		const onCopy = vi.fn();
+		const item = getSongTableContextMenuCopy(SongTableKeyType.PATH, onCopy);
+
+		item.onClick?.(undefined);
+
+		expect(onCopy).not.toHaveBeenCalled();
 	});
 });
 
@@ -142,11 +150,11 @@ describe("getSongTableContextMenuEditColumns", () => {
 		expect(item.name).toBe("Edit Columns");
 	});
 
-	it("should call setIsColumnEditModalOpen on click", async () => {
-		const setOpen = vi.fn();
-		const item = getSongTableContextMenuEditColumns(setOpen);
+	it("should call the edit callback on click", async () => {
+		const onEditColumns = vi.fn();
+		const item = getSongTableContextMenuEditColumns(onEditColumns);
 		await item.onClick?.(undefined);
-		expect(setOpen).toHaveBeenCalledWith(true);
+		expect(onEditColumns).toHaveBeenCalledOnce();
 	});
 });
 
@@ -166,8 +174,17 @@ describe("getSongTableContextMenuResetLayout", () => {
 
 describe("getSongTableContextMenuSimilarSongs", () => {
 	it("should create a Similar Songs menu item", () => {
-		const item = getSongTableContextMenuSimilarSongs(vi.fn(), vi.fn(), vi.fn());
+		const item = getSongTableContextMenuSimilarSongs(vi.fn());
 		expect(item.name).toBe("Similar Songs");
+	});
+
+	it("should pass the clicked song", () => {
+		const onShowSimilarSongs = vi.fn();
+		const item = getSongTableContextMenuSimilarSongs(onShowSimilarSongs);
+
+		item.onClick?.(params);
+
+		expect(onShowSimilarSongs).toHaveBeenCalledWith(songA);
 	});
 });
 
