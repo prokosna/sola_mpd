@@ -1,6 +1,13 @@
 import { type ReadableStream, TransformStream } from "node:stream/web";
 import { create, toJsonString } from "@bufbuild/protobuf";
-import { Client, Command, Parsers } from "@prokosna/mpd3";
+import {
+	type BinaryCommand,
+	BinaryTooLargeError,
+	Client,
+	Command,
+	MpdError,
+	Parsers,
+} from "@prokosna/mpd3";
 import {
 	type MpdRequest,
 	MpdRequestSchema,
@@ -15,7 +22,10 @@ import {
 import type { MpdProfile } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 import { DeepMap } from "@sola_mpd/shared/src/utils/DeepMap.js";
-import { buildMpdCommand } from "../functions/mpdCommandBuilder.js";
+import {
+	buildMpdCommand,
+	escapeMpdTokenArg,
+} from "../functions/mpdCommandBuilder.js";
 import {
 	parseAddedSongId,
 	parseFolder,
@@ -27,11 +37,16 @@ import {
 	parsePlaylist,
 	parseSong,
 } from "../functions/mpdParsers.js";
+import type { MpdPicture } from "../types/mpdPicture.js";
 import type { MpdClient, MpdSubscriptionHandler } from "./MpdClient.js";
 
 // Must stay below the frontend's 30s ACK timeout so a request stuck on a dead
 // connection fails and frees its slot before the UI gives up.
 const MPD_COMMAND_TIMEOUT_MS = 10_000;
+
+const MAX_PICTURE_BYTES = 16 * 1024 * 1024;
+const ACK_UNKNOWN_COMMAND = 5;
+const ACK_NO_EXIST = 50;
 
 type MpdConnectOptions = {
 	cache?: boolean;
@@ -188,6 +203,48 @@ export class MpdClientMpd3 implements MpdClient {
 		subscription.client.off("system", handle);
 		subscription.client.off("close", subscription.handleClose);
 		this.subscriptions.delete(handle);
+	}
+
+	readEmbeddedPicture(
+		profile: MpdProfile,
+		path: string,
+	): Promise<MpdPicture | undefined> {
+		return this.readPicture("readpicture", profile, path);
+	}
+
+	readFolderPicture(
+		profile: MpdProfile,
+		path: string,
+	): Promise<MpdPicture | undefined> {
+		return this.readPicture("albumart", profile, path);
+	}
+
+	private async readPicture(
+		command: BinaryCommand,
+		profile: MpdProfile,
+		path: string,
+	): Promise<MpdPicture | undefined> {
+		const uri = escapeMpdTokenArg(path);
+		const client = await this.connect(profile);
+		try {
+			const result = await client.readBinary(command, uri, {
+				maxBytes: MAX_PICTURE_BYTES,
+			});
+			return result && { data: result.data, mimeType: result.type };
+		} catch (error) {
+			// NO_EXIST: no folder image. UNKNOWN: the server predates the command.
+			if (
+				error instanceof MpdError &&
+				(error.errno === ACK_NO_EXIST || error.errno === ACK_UNKNOWN_COMMAND)
+			) {
+				return undefined;
+			}
+			if (error instanceof BinaryTooLargeError) {
+				console.warn(`Ignoring oversized picture of ${path}: ${error.message}`);
+				return undefined;
+			}
+			throw error;
+		}
 	}
 
 	async executeBulk(reqs: MpdRequest[]): Promise<void> {

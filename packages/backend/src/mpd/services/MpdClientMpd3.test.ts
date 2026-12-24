@@ -21,6 +21,14 @@ class FakeClient extends EventEmitter {
 				},
 			}),
 	);
+	readBinary = vi.fn(
+		async (
+			_command: string,
+			_uri: string,
+			_options: { maxBytes: number },
+		): Promise<{ data: Buffer; size: number; type?: string } | undefined> =>
+			undefined,
+	);
 	disconnect = vi.fn(async () => {
 		this.emit("close");
 	});
@@ -28,7 +36,8 @@ class FakeClient extends EventEmitter {
 
 const connect = vi.fn(async (_config?: unknown) => new FakeClient());
 
-vi.mock("@prokosna/mpd3", () => ({
+vi.mock("@prokosna/mpd3", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@prokosna/mpd3")>()),
 	Client: { connect: (...args: unknown[]) => connect(...(args as [unknown])) },
 	Command: { cmd: (name: string) => ({ name }) },
 	Parsers: {
@@ -52,6 +61,7 @@ vi.mock("@prokosna/mpd3", () => ({
 	},
 }));
 
+const { BinaryTooLargeError, MpdError } = await import("@prokosna/mpd3");
 const { MpdClientMpd3 } = await import("./MpdClientMpd3.js");
 const mpdClientMpd3 = new MpdClientMpd3();
 
@@ -227,5 +237,71 @@ describe("MpdClientMpd3 addid", () => {
 
 	it("fails when MPD answers without an id", async () => {
 		await expect(addIdWithAnswer({})).rejects.toThrow("Invalid addid response");
+	});
+});
+
+describe("MpdClientMpd3 pictures", () => {
+	beforeEach(() => {
+		connect.mockClear();
+		vi.spyOn(console, "info").mockImplementation(() => {});
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+	});
+
+	const setup = async () => {
+		const client = new FakeClient();
+		connect.mockResolvedValueOnce(client);
+		return { client, mpd: new MpdClientMpd3(), profile: createProfile() };
+	};
+
+	it.each([
+		["readEmbeddedPicture", "readpicture"],
+		["readFolderPicture", "albumart"],
+	] as const)("%s reads with %s", async (method, command) => {
+		const { client, mpd, profile } = await setup();
+		const data = Buffer.from([1, 2, 3]);
+		client.readBinary.mockResolvedValueOnce({
+			data,
+			size: 3,
+			type: "image/png",
+		});
+
+		await expect(mpd[method](profile, "a\\b/c.flac")).resolves.toEqual({
+			data,
+			mimeType: "image/png",
+		});
+		expect(client.readBinary).toHaveBeenCalledWith(command, "a\\\\b/c.flac", {
+			maxBytes: 16 * 1024 * 1024,
+		});
+	});
+
+	it("returns undefined when there is no binary data", async () => {
+		const { mpd, profile } = await setup();
+
+		await expect(
+			mpd.readEmbeddedPicture(profile, "a.flac"),
+		).resolves.toBeUndefined();
+	});
+
+	it.each([
+		["a missing image", new MpdError("ACK [50@0] {albumart} No file exists")],
+		["an old server", new MpdError('ACK [5@0] {} unknown command "albumart"')],
+		["an oversized picture", new BinaryTooLargeError(2, 1)],
+	])("returns undefined for %s", async (_label, error) => {
+		const { client, mpd, profile } = await setup();
+		client.readBinary.mockRejectedValueOnce(error);
+
+		await expect(
+			mpd.readFolderPicture(profile, "a.flac"),
+		).resolves.toBeUndefined();
+	});
+
+	it.each([
+		["other MPD errors", new MpdError("ACK [4@0] {albumart} denied")],
+		["connection errors", new Error("socket closed")],
+	])("rejects on %s", async (_label, error) => {
+		const { client, mpd, profile } = await setup();
+		client.readBinary.mockRejectedValueOnce(error);
+
+		await expect(mpd.readFolderPicture(profile, "a.flac")).rejects.toBe(error);
 	});
 });

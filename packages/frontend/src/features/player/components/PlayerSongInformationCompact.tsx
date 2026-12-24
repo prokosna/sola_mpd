@@ -8,7 +8,7 @@ export function PlayerSongInformationCompact() {
 	const { formatString } = useCurrentSongFormat();
 
 	return (
-		<Stack gap={0} maw="80%" justify="center">
+		<Stack gap={0} miw={0} justify="center">
 			<Group wrap="nowrap" justify="center">
 				<Text
 					ta="center"

@@ -28,6 +28,12 @@ const LIBRARY_OWNERS = {
 		"packages/frontend/src/lib/messaging/MessagingClientSocketIo.ts",
 	],
 	electron: ["packages/desktop/src/"],
+	express: [
+		"packages/backend/src/index.ts",
+		"packages/backend/src/lib/resources/ResourceServerExpress.ts",
+		"packages/backend/src/mcp/mcpRouter.ts",
+		"plugins/",
+	],
 };
 
 const WIRE_CODEC_NAMES = new Set([
@@ -40,6 +46,8 @@ const WIRE_CODEC_NAMES = new Set([
 const DESKTOP_ENTRY_POINTS = [
 	"packages/backend/src/createBackendDependencies.ts",
 	"packages/backend/src/registerMessagingHandlers.ts",
+	"packages/backend/src/registerResourceHandlers.ts",
+	"packages/desktop/src/main/index.ts",
 ];
 const DESKTOP_FORBIDDEN = ["socket.io", "express", "better-sqlite3"];
 const DESKTOP_FORBIDDEN_PREFIXES = ["@modelcontextprotocol/"];

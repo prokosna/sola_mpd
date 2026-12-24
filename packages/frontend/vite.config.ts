@@ -17,6 +17,7 @@ export default defineConfig({
 				target: "ws://localhost:3000",
 				ws: true,
 			},
+			"/resources": "http://localhost:3000",
 		},
 	},
 	test: {
