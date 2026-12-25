@@ -28,6 +28,32 @@ async function dragResizeHandle(
 	await page.mouse.up();
 }
 
+/**
+ * The first time the table scrolls, its columns shrink to make room for the
+ * scrollbar, before or after it shows. Overlay scrollbars take no room.
+ */
+async function columnsFitBesideScrollbar(page: Page): Promise<void> {
+	await expect(page.locator(".ag-body-vertical-scroll")).toBeVisible(TIMEOUT);
+	await expect
+		.poll(
+			() =>
+				page.evaluate(() => {
+					const rect = (selector: string) =>
+						document.querySelector(selector)?.getBoundingClientRect();
+					const available =
+						rect(".ag-body-vertical-scroll:not(.ag-scrollbar-invisible)")
+							?.left ?? rect(".ag-grid-viewport")?.right;
+					const cells = [...document.querySelectorAll(".ag-header-cell")];
+					const used = Math.max(
+						...cells.map((cell) => cell.getBoundingClientRect().right),
+					);
+					return used - (available ?? 0);
+				}),
+			TIMEOUT,
+		)
+		.toBeLessThanOrEqual(1);
+}
+
 export async function resizesColumnWithoutScrolling(
 	session: TargetSession,
 	mpd: TestMpdServer,
@@ -52,8 +78,7 @@ export async function resizesColumnWithoutScrolling(
 		await expect
 			.poll(() => viewport.evaluate((element) => element.scrollHeight), TIMEOUT)
 			.toBeGreaterThan(SCROLL_TOP * 3);
-		// The columns shrink to make room for the scrollbar just before it shows.
-		await expect(page.locator(".ag-body-vertical-scroll")).toBeVisible(TIMEOUT);
+		await columnsFitBesideScrollbar(page);
 
 		for (const distance of [40, -40]) {
 			await viewport.evaluate((element, top) => {
