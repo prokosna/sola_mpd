@@ -5,7 +5,7 @@ import {
 } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { NoCurrentMpdProfileError } from "../application/currentMpdProfile.js";
+import { NoCurrentMpdProfileError } from "../application/resolveCurrentMpdProfile.js";
 import {
 	makeLibraryIndexRegistry,
 	makeMpdClient,
@@ -13,9 +13,13 @@ import {
 	makeMpdResponse,
 } from "../application/testHelpers.js";
 import { registerProfileTools } from "./registerProfileTools.js";
-import { createFakeMcpServer, parseToolJson } from "./testHelpers.js";
+import {
+	createFakeMcpServer,
+	makeRadioStationToolDeps,
+	parseToolJson,
+} from "./testHelpers.js";
 
-vi.mock("../application/currentMpdProfile.js", () => ({
+vi.mock("../application/resolveCurrentMpdProfile.js", () => ({
 	NoCurrentMpdProfileError: class NoCurrentMpdProfileError extends Error {
 		constructor() {
 			super("no profile");
@@ -23,12 +27,16 @@ vi.mock("../application/currentMpdProfile.js", () => ({
 		}
 	},
 	resolveCurrentMpdProfile: vi.fn(),
+}));
+
+vi.mock("../application/listMpdProfiles.js", () => ({
 	listMpdProfiles: vi.fn(),
 }));
 
-const { resolveCurrentMpdProfile, listMpdProfiles } = await import(
-	"../application/currentMpdProfile.js"
+const { resolveCurrentMpdProfile } = await import(
+	"../application/resolveCurrentMpdProfile.js"
 );
+const { listMpdProfiles } = await import("../application/listMpdProfiles.js");
 const resolveMock = vi.mocked(resolveCurrentMpdProfile);
 const listMock = vi.mocked(listMpdProfiles);
 
@@ -57,6 +65,7 @@ describe("registerProfileTools / mpd_profiles", () => {
 			mpdClient: makeMpdClient(() => makeMpdResponse({})),
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("mpd_profiles");
@@ -79,6 +88,7 @@ describe("registerProfileTools / mpd_profiles", () => {
 			mpdClient: makeMpdClient(() => makeMpdResponse({})),
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("mpd_profiles");

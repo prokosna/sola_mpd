@@ -7,6 +7,7 @@ import { registerPlaybackTools } from "./registerPlaybackTools.js";
 import { registerPlaylistTools } from "./registerPlaylistTools.js";
 import { registerProfileTools } from "./registerProfileTools.js";
 import { registerQueueTools } from "./registerQueueTools.js";
+import { registerRadioStationTools } from "./registerRadioStationTools.js";
 import { registerStatusTools } from "./registerStatusTools.js";
 
 export type { RegisterMcpToolsDeps } from "./mcpToolHelpers.js";
@@ -20,6 +21,7 @@ export function registerMcpTools(
 	registerPlaybackTools(server, deps);
 	registerQueueTools(server, deps);
 	registerPlaylistTools(server, deps);
+	registerRadioStationTools(server, deps);
 	registerLibrarySearchTools(server, deps);
 	registerLibraryAnalyticsTools(server, deps);
 	registerLibrarySqlTools(server, deps);

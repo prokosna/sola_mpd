@@ -20,7 +20,7 @@ import {
 	isAllowedRequestOrigin,
 	parseAllowedOrigins,
 } from "./utils/isAllowedRequestOrigin.js";
-import { sweepViewStateBlobsUseCase } from "./view_state_blobs/application/viewStateBlobUseCases.js";
+import { sweepViewStateBlobsUseCase } from "./view_state_blobs/application/sweepViewStateBlobsUseCase.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -52,6 +52,9 @@ const mcpHandler = new McpMessageHandlerStreamableHttp({
 	mpdClient: deps.mpdClient,
 	libraryIndexRegistry: new LibraryIndexRegistrySqlite(),
 	mpdProfileStateRepository: deps.configRepositories.mpdProfileState,
+	radioStationRepository: deps.radioStationRepository,
+	radioStationsChangeNotifier: deps.radioStationsChangeNotifier,
+	idGenerator: deps.idGenerator,
 });
 
 app.use("/mcp", createMcpRouter(mcpHandler, allowedOrigins));

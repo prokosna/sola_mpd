@@ -7,11 +7,9 @@ import {
 import type { MpdProfile } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import { DeepMap } from "@sola_mpd/shared/src/utils/DeepMap.js";
 import type { MessagingPeer } from "../../lib/messaging/MessagingServer.js";
-import {
-	disconnectMpdEventsUseCase,
-	subscribeMpdEventsUseCase,
-	unsubscribeMpdEventsUseCase,
-} from "../application/mpdUseCases.js";
+import { disconnectMpdEventsUseCase } from "../application/disconnectMpdEventsUseCase.js";
+import { subscribeMpdEventsUseCase } from "../application/subscribeMpdEventsUseCase.js";
+import { unsubscribeMpdEventsUseCase } from "../application/unsubscribeMpdEventsUseCase.js";
 import type {
 	MpdClient,
 	MpdSubscriptionHandler,

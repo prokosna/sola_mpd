@@ -1,6 +1,5 @@
-// Enforces the import rules in docs/architecture.md. Biome cannot express
-// path-dependent import rules, so this reads the import lists oxc-parser
-// extracts.
+// Enforces the import and export rules in docs/architecture.md. Biome cannot
+// express path-dependent rules, so this reads what oxc-parser extracts.
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { dirname, join, relative, resolve, sep } from "node:path";
@@ -88,6 +87,10 @@ const IO_GLOBALS = new Set([
 	"window",
 ]);
 const PROMISE_METHODS = new Set(["then", "catch", "finally"]);
+// Reading state must not touch the UI library.
+const STATE_ATOMS_FOLDER = "states/atoms";
+const UI_NOTIFICATION_FOLDER = "lib/mantine";
+const UI_NOTIFICATION_PACKAGE = "@mantine/notifications";
 const FRONTEND_APPLICATION_FORBIDDEN_FOLDERS = [
 	"components",
 	"hooks",
@@ -310,9 +313,10 @@ function localImport(module, localName) {
 /**
  * The files an imported name can come from, following re-exports so that no
  * intermediate file can hide the folder a name lives in. With `valuesOnly`,
- * type-only re-exports are not followed.
+ * type-only re-exports are not followed. Packages the name can come from are
+ * added to `reached`.
  */
-function originFiles(file, name, valuesOnly, seen = new Set()) {
+function originFiles(file, name, valuesOnly, reached = [], seen = new Set()) {
 	const key = `${file}:${name}`;
 	if (seen.has(key)) {
 		return [];
@@ -339,30 +343,61 @@ function originFiles(file, name, valuesOnly, seen = new Set()) {
 		if (!source || (valuesOnly && (entry.isType || source.isType))) {
 			continue;
 		}
-		const target = rawTarget(file, source.moduleRequest.value);
-		const next = target && resolveSourceFile(target);
-		if (next) {
-			const { kind, name: sourceName } = source.importName;
-			let imported = sourceName ?? "*";
-			if (exported === undefined) {
-				imported = name;
-			} else if (kind === "Default") {
-				imported = "default";
+		const { kind, name: sourceName } = source.importName;
+		let imported = sourceName ?? "*";
+		if (exported === undefined) {
+			imported = name;
+		} else if (kind === "Default") {
+			imported = "default";
+		}
+		const specifier = source.moduleRequest.value;
+		const target = rawTarget(file, specifier);
+		if (target === undefined) {
+			// A local declaration shadows `export *`.
+			if (exported !== undefined || !declares || name === "*") {
+				reached.push({
+					lib: packageName(specifier),
+					isBuiltin: specifier.startsWith("node:"),
+					name: imported,
+				});
 			}
-			origins.push(...originFiles(next, imported, valuesOnly, seen));
+			continue;
+		}
+		const next = resolveSourceFile(target);
+		if (next) {
+			origins.push(
+				...originFiles(next, imported, valuesOnly, reached, seen),
+			);
 		}
 	}
 	return origins;
 }
 
 /** The files the given names of an import can come from. */
-function importOrigins(fromFile, imp, names = imp.names, valuesOnly = false) {
+function importOrigins(
+	fromFile,
+	imp,
+	names = imp.names,
+	valuesOnly = false,
+	reached = [],
+) {
 	const target = rawTarget(fromFile, imp.specifier);
 	const resolved = target && resolveSourceFile(target);
 	if (!resolved) {
 		return [];
 	}
-	return names.flatMap((name) => originFiles(resolved, name, valuesOnly));
+	return names.flatMap((name) =>
+		originFiles(resolved, name, valuesOnly, reached),
+	);
+}
+
+/** The package exports an import reaches through re-exporting files. */
+function reexportedPackages(fromFile, imp) {
+	const reached = [];
+	// A dynamic import has no names and takes the whole module.
+	const names = imp.names.length > 0 ? imp.names : ["*"];
+	importOrigins(fromFile, imp, names, false, reached);
+	return reached;
 }
 
 /**
@@ -655,6 +690,126 @@ function findImpurities(file) {
 	return found;
 }
 
+const FUNCTION_VALUES = new Set([
+	"ArrowFunctionExpression",
+	"FunctionExpression",
+]);
+const VALUE_WRAPPERS = new Set([
+	"ParenthesizedExpression",
+	"TSAsExpression",
+	"TSSatisfiesExpression",
+	"TSNonNullExpression",
+]);
+
+function unwrapValue(node) {
+	let value = node;
+	while (VALUE_WRAPPERS.has(value?.type)) {
+		value = value.expression;
+	}
+	return value;
+}
+
+const nameOf = (node) => node.name ?? node.value;
+
+/**
+ * The functions a file exports, as a map from export name to function name,
+ * following re-exports so that a barrel cannot bundle several.
+ */
+function exportedFunctions(file, seen = new Set()) {
+	const found = new Map();
+	if (seen.has(file)) {
+		return found;
+	}
+	seen.add(file);
+	const { program } = parseSync(file, readFileSync(file, "utf8"));
+	const locals = new Set();
+	const imported = new Map();
+
+	const from = (specifier) => {
+		const target = rawTarget(file, specifier);
+		const next = target && resolveSourceFile(target);
+		return next ? exportedFunctions(next, new Set(seen)) : new Map();
+	};
+	const isFunction = (value) =>
+		FUNCTION_VALUES.has(value?.type) ||
+		(value?.type === "Identifier" &&
+			(locals.has(value.name) || (imported.get(value.name)?.() ?? false)));
+	/** The function names a declaration binds. */
+	const declared = (node) => {
+		if (node?.type === "FunctionDeclaration") {
+			return node.id ? [node.id.name] : [];
+		}
+		if (node?.type === "VariableDeclaration") {
+			return node.declarations
+				.filter((d) => isFunction(unwrapValue(d.init)))
+				.map((d) => d.id.name);
+		}
+		return [];
+	};
+
+	for (const statement of program.body) {
+		if (statement.type === "ImportDeclaration") {
+			for (const s of statement.specifiers) {
+				if (s.type === "ImportNamespaceSpecifier") {
+					continue;
+				}
+				const name = s.imported ? nameOf(s.imported) : "default";
+				imported.set(s.local.name, () =>
+					from(statement.source.value).has(name),
+				);
+			}
+		}
+	}
+	// Declarations are hoisted and aliases chain, so repeat until nothing is new.
+	let known;
+	do {
+		known = locals.size;
+		for (const statement of program.body) {
+			for (const name of declared(statement.declaration ?? statement)) {
+				locals.add(name);
+			}
+		}
+	} while (locals.size > known);
+
+	for (const statement of program.body) {
+		if (statement.exportKind === "type") {
+			continue;
+		}
+		if (statement.type === "ExportNamedDeclaration") {
+			for (const name of declared(statement.declaration)) {
+				found.set(name, name);
+			}
+			const source = statement.source && from(statement.source.value);
+			for (const s of statement.specifiers) {
+				const local = nameOf(s.local);
+				const exported = nameOf(s.exported);
+				const matches = source
+					? source.has(local)
+					: isFunction({ type: "Identifier", name: local });
+				if (s.exportKind !== "type" && matches) {
+					const real = source ? source.get(local) : local;
+					found.set(exported, exported === "default" ? real : exported);
+				}
+			}
+		} else if (statement.type === "ExportDefaultDeclaration") {
+			const value = unwrapValue(statement.declaration);
+			if (value.type === "FunctionDeclaration" || isFunction(value)) {
+				found.set("default", value.id?.name ?? value.name ?? "default");
+			}
+		} else if (
+			statement.type === "ExportAllDeclaration" &&
+			!statement.exported
+		) {
+			for (const [exported, name] of from(statement.source.value)) {
+				if (exported !== "default") {
+					found.set(exported, name);
+				}
+			}
+		}
+	}
+	return found;
+}
+
 const findings = [];
 const report = (file, line, message) =>
 	findings.push({ file: toPosix(relative(ROOT, file)), line, message });
@@ -693,6 +848,28 @@ for (const file of files) {
 				file,
 				line,
 				"do not call .broadcast() here; announce a change from the use case through a <Feature>ChangeNotifier port",
+			);
+		}
+	}
+
+	if (inApplication) {
+		const functions = [...new Set(exportedFunctions(abs).values())];
+		const baseName = file
+			.slice(file.lastIndexOf("/") + 1)
+			.replace(/\.tsx?$/, "");
+		if (functions.length > 1) {
+			report(
+				file,
+				1,
+				`application/ files export at most one function, not ${functions.join(", ")}`,
+			);
+		} else if (functions.length === 1 && functions[0] !== baseName) {
+			report(
+				file,
+				1,
+				functions[0] === "default"
+					? `name the exported function after the file: ${baseName}`
+					: `name the file after its exported function: ${functions[0]}.ts`,
 			);
 		}
 	}
@@ -739,6 +916,21 @@ for (const file of files) {
 			);
 		}
 
+		const hidden =
+			inFunctions &&
+			reexportedPackages(abs, imp).find(
+				(r) =>
+					(r.isBuiltin || FUNCTIONS_FORBIDDEN_PACKAGES.has(r.lib)) &&
+					!PURE_BUILTIN_EXPORTS[r.lib]?.has(r.name),
+			);
+		if (hidden) {
+			report(
+				file,
+				imp.line,
+				`functions/ must be pure: "${imp.specifier}" re-exports from "${hidden.lib}"`,
+			);
+		}
+
 		if (
 			inFrontendApplication &&
 			importsFromFolder(abs, imp, FRONTEND_APPLICATION_FORBIDDEN_FOLDERS)
@@ -747,6 +939,21 @@ for (const file of files) {
 				file,
 				imp.line,
 				`frontend use cases must not import from components, hooks or states: "${imp.specifier}"`,
+			);
+		}
+
+		if (
+			hasSegment(abs, STATE_ATOMS_FOLDER) &&
+			(lib === UI_NOTIFICATION_PACKAGE ||
+				importsFromFolder(abs, imp, [UI_NOTIFICATION_FOLDER]) ||
+				reexportedPackages(abs, imp).some(
+					(r) => r.lib === UI_NOTIFICATION_PACKAGE,
+				))
+		) {
+			report(
+				file,
+				imp.line,
+				`states/atoms must not import ${UI_NOTIFICATION_FOLDER} or ${UI_NOTIFICATION_PACKAGE}; notify from an action or raise a LoadError: "${imp.specifier}"`,
 			);
 		}
 

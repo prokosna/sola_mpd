@@ -1,6 +1,7 @@
 import { atom } from "jotai";
 
 import { songTableDeviceLayoutAtom } from "../atoms/songTableDeviceLayoutAtom";
+import { setSongTableDeviceLayoutActionAtom } from "./setSongTableDeviceLayoutActionAtom";
 
 export const resetSongTableSearchWidthActionAtom = atom(
 	null,
@@ -11,7 +12,7 @@ export const resetSongTableSearchWidthActionAtom = atom(
 		}
 		const { [searchName]: _dropped, ...rest } =
 			current.widthFlexByTagBySearchName;
-		set(songTableDeviceLayoutAtom, {
+		set(setSongTableDeviceLayoutActionAtom, {
 			...current,
 			widthFlexByTagBySearchName: rest,
 		});

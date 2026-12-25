@@ -32,6 +32,7 @@ This client has the following features:
   - Similarity search (MuQ)
 - [x] MCP server (Beta) for LLM-driven library analysis and control
   - Playback and queue control, plus building stored playlists (add songs, save the queue, load into the queue)
+  - Radio station management and playback
   - Structured analytics (top artists, decade breakdown, recently-added per artist, etc.)
   - Read-only SQL queries against an in-memory mirror of the library
 
@@ -228,6 +229,7 @@ Point any MCP client at `http://[Your Server IP]:[Sola MPD port]/mcp` (the same 
 | Playback            | `playback_control`, `playback_set_volume`, `playback_set_mode`                                                                                                     |
 | Queue               | `queue_get`, `queue_add`, `queue_clear`                                                                                                                            |
 | Playlists           | `playlist_list`, `playlist_get`, `playlist_add`, `playlist_save_queue`, `playlist_load`                                                                            |
+| Radio stations      | `radio_list`, `radio_add`, `radio_update`, `radio_remove`, `radio_move`, `radio_enqueue`, `radio_play`                                                             |
 | Library search      | `library_list_tag_values`, `library_search`                                                                                                                        |
 | Library analytics   | `library_top_by_tag`, `library_breakdown`, `library_format_distribution`, `library_decade_breakdown`, `library_recently_added_by_artist`, `library_artist_summary` |
 | Free-form analytics | `library_query_sql`, `library_index_stats`                                                                                                                         |

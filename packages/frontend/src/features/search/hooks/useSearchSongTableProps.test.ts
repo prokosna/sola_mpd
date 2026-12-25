@@ -32,6 +32,7 @@ import type { PluginService } from "../../plugin/services/PluginService";
 import { pluginServiceAtom } from "../../plugin/states/atoms/pluginServiceAtom";
 import { pluginStateRepositoryAtom } from "../../plugin/states/atoms/pluginStateRepositoryAtom";
 import { mpdProfileStateRepositoryAtom } from "../../profile/states/atoms/mpdProfileStateRepositoryAtom";
+import { setSongTableDeviceLayoutActionAtom } from "../../song_table/states/actions/setSongTableDeviceLayoutActionAtom";
 import {
 	songTableServerStateAtom,
 	songTableStateAsyncAtom,
@@ -174,7 +175,7 @@ function renderSearchSongTableProps(store: ReturnType<typeof createStore>) {
 describe("useSearchSongTableProps", () => {
 	it("falls back to the common table's tag/sort, overlaid with the device width, when no saved-search columns are set", async () => {
 		const store = await createReadyStore();
-		store.set(songTableDeviceLayoutAtom, {
+		store.set(setSongTableDeviceLayoutActionAtom, {
 			widthFlexByTag: { [Song_MetadataTag.TITLE]: 321 },
 			sort: [],
 		});
@@ -197,7 +198,7 @@ describe("useSearchSongTableProps", () => {
 			columnTags: [Song_MetadataTag.ALBUM],
 			sort: [{ tag: Song_MetadataTag.ALBUM, isDesc: true }],
 		});
-		store.set(songTableDeviceLayoutAtom, {
+		store.set(setSongTableDeviceLayoutActionAtom, {
 			widthFlexByTag: { [Song_MetadataTag.ALBUM]: 555 },
 			sort: [],
 		});
@@ -226,7 +227,7 @@ describe("useSearchSongTableProps", () => {
 				Rock: { [Song_MetadataTag.ALBUM]: 555 },
 			},
 		};
-		store.set(songTableDeviceLayoutAtom, sharedLayout);
+		store.set(setSongTableDeviceLayoutActionAtom, sharedLayout);
 
 		const { result } = renderSearchSongTableProps(store);
 		await waitFor(() => expect(result.current).toBeDefined());

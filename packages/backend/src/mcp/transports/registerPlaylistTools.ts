@@ -1,13 +1,11 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import {
-	addUrisToPlaylistUseCase,
-	getPlaylistSongsUseCase,
-	listPlaylistsUseCase,
-	loadPlaylistIntoQueueUseCase,
-	savePlaylistFromQueueUseCase,
-} from "../application/playlistUseCases.js";
+import { addUrisToPlaylistUseCase } from "../application/addUrisToPlaylistUseCase.js";
+import { getPlaylistSongsUseCase } from "../application/getPlaylistSongsUseCase.js";
+import { listPlaylistsUseCase } from "../application/listPlaylistsUseCase.js";
+import { loadPlaylistIntoQueueUseCase } from "../application/loadPlaylistIntoQueueUseCase.js";
+import { savePlaylistFromQueueUseCase } from "../application/savePlaylistFromQueueUseCase.js";
 import { songToOutput } from "../functions/songToOutput.js";
 import { timestampToIsoString } from "../functions/timestampToIsoString.js";
 import {

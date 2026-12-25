@@ -15,7 +15,7 @@ import {
 import { createBackendDependencies } from "#backend/createBackendDependencies.js";
 import { registerMessagingHandlers } from "#backend/registerMessagingHandlers.js";
 import { registerResourceHandlers } from "#backend/registerResourceHandlers.js";
-import { sweepViewStateBlobsUseCase } from "#backend/view_state_blobs/application/viewStateBlobUseCases.js";
+import { sweepViewStateBlobsUseCase } from "#backend/view_state_blobs/application/sweepViewStateBlobsUseCase.js";
 import { MessagingServerElectronIpc } from "../lib/messaging/MessagingServerElectronIpc.js";
 import { ResourceServerElectronProtocol } from "../lib/resources/ResourceServerElectronProtocol.js";
 import { resolveRendererFilePath, resolveResourceName } from "./protocol.js";

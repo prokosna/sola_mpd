@@ -1,11 +1,9 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import {
-	describeLibraryIndexUseCase,
-	getLibraryIndexStatsUseCase,
-	queryLibrarySqlUseCase,
-} from "../application/librarySqlUseCases.js";
+import { describeLibraryIndexUseCase } from "../application/describeLibraryIndexUseCase.js";
+import { getLibraryIndexStatsUseCase } from "../application/getLibraryIndexStatsUseCase.js";
+import { queryLibrarySqlUseCase } from "../application/queryLibrarySqlUseCase.js";
 import { toolResultJson } from "../functions/toolResult.js";
 import {
 	errorToToolResult,

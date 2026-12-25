@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
 	MpdProfileNotFoundError,
 	NoCurrentMpdProfileError,
-} from "../application/currentMpdProfile.js";
+} from "../application/resolveCurrentMpdProfile.js";
 import { errorMessage, errorToToolResult } from "./mcpToolHelpers.js";
 
 describe("errorMessage", () => {

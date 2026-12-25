@@ -11,9 +11,13 @@ import {
 	makeProfile,
 } from "../application/testHelpers.js";
 import { registerStatusTools } from "./registerStatusTools.js";
-import { createFakeMcpServer, parseToolJson } from "./testHelpers.js";
+import {
+	createFakeMcpServer,
+	makeRadioStationToolDeps,
+	parseToolJson,
+} from "./testHelpers.js";
 
-vi.mock("../application/currentMpdProfile.js", () => ({
+vi.mock("../application/resolveCurrentMpdProfile.js", () => ({
 	NoCurrentMpdProfileError: class extends Error {
 		constructor() {
 			super("no profile");
@@ -22,11 +26,10 @@ vi.mock("../application/currentMpdProfile.js", () => ({
 	},
 	MpdProfileNotFoundError: class extends Error {},
 	resolveCurrentMpdProfile: vi.fn(),
-	listMpdProfiles: vi.fn(),
 }));
 
 const { resolveCurrentMpdProfile } = await import(
-	"../application/currentMpdProfile.js"
+	"../application/resolveCurrentMpdProfile.js"
 );
 const resolveMock = vi.mocked(resolveCurrentMpdProfile);
 
@@ -67,6 +70,7 @@ describe("registerStatusTools / mpd_status", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("mpd_status");
@@ -94,6 +98,7 @@ describe("registerStatusTools / mpd_status", () => {
 			mpdClient: makeMpdClient(() => makeMpdResponse({})),
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("mpd_status");
@@ -124,6 +129,7 @@ describe("registerStatusTools / mpd_stats", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("mpd_stats");
@@ -154,6 +160,7 @@ describe("registerStatusTools / mpd_stats", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("mpd_stats");

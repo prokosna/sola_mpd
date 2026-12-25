@@ -7,7 +7,7 @@ import {
 import type { MessagingServer } from "../../lib/messaging/MessagingServer.js";
 import type { MpdClient } from "../../mpd/services/MpdClient.js";
 import { createAdvancedSearchErrorBuffer } from "../../utils/errorBufferUtils.js";
-import { executeAdvancedSearchRequestUseCase } from "../application/advancedSearchUseCases.js";
+import { executeAdvancedSearchRequestUseCase } from "../application/executeAdvancedSearchRequestUseCase.js";
 import type { AdvancedSearchApi } from "../services/AdvancedSearchApi.js";
 
 export function registerAdvancedSearchHandlers(

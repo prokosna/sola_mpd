@@ -11,17 +11,20 @@ import {
 	makeProfile,
 } from "../application/testHelpers.js";
 import { registerPlaylistTools } from "./registerPlaylistTools.js";
-import { createFakeMcpServer, parseToolJson } from "./testHelpers.js";
+import {
+	createFakeMcpServer,
+	makeRadioStationToolDeps,
+	parseToolJson,
+} from "./testHelpers.js";
 
-vi.mock("../application/currentMpdProfile.js", () => ({
+vi.mock("../application/resolveCurrentMpdProfile.js", () => ({
 	NoCurrentMpdProfileError: class extends Error {},
 	MpdProfileNotFoundError: class extends Error {},
 	resolveCurrentMpdProfile: vi.fn(),
-	listMpdProfiles: vi.fn(),
 }));
 
 const { NoCurrentMpdProfileError, resolveCurrentMpdProfile } = await import(
-	"../application/currentMpdProfile.js"
+	"../application/resolveCurrentMpdProfile.js"
 );
 const resolveMock = vi.mocked(resolveCurrentMpdProfile);
 
@@ -55,6 +58,7 @@ describe("registerPlaylistTools / playlist_list", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("playlist_list");
@@ -85,6 +89,7 @@ describe("registerPlaylistTools / playlist_get", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("playlist_get", { name: "p" });
@@ -115,6 +120,7 @@ function setup(client: ReturnType<typeof makeMpdClient>) {
 		mpdClient: client,
 		libraryIndexRegistry: makeLibraryIndexRegistry(),
 		mpdProfileStateRepository: makeMpdProfileStateRepository(),
+		...makeRadioStationToolDeps(),
 	});
 	return server;
 }

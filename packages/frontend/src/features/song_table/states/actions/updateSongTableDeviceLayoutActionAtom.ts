@@ -2,6 +2,7 @@ import type { Song_MetadataTag } from "@sola_mpd/shared/src/models/song_pb.js";
 import { atom } from "jotai";
 import type { SongTableDeviceLayoutSort } from "../../types/songTableTypes";
 import { songTableDeviceLayoutAtom } from "../atoms/songTableDeviceLayoutAtom";
+import { setSongTableDeviceLayoutActionAtom } from "./setSongTableDeviceLayoutActionAtom";
 
 export type SongTableDeviceLayoutPatch = {
 	/** Merged over the current map, so other tags' widths are never lost. */
@@ -24,7 +25,7 @@ export const updateSongTableDeviceLayoutActionAtom = atom(
 		const sort = patch.sort !== undefined ? patch.sort : current.sort;
 		if (patch.widthFlexByTag !== undefined && patch.searchName !== undefined) {
 			const searchName = patch.searchName;
-			set(songTableDeviceLayoutAtom, {
+			set(setSongTableDeviceLayoutActionAtom, {
 				...current,
 				widthFlexByTagBySearchName: {
 					...current.widthFlexByTagBySearchName,
@@ -37,7 +38,7 @@ export const updateSongTableDeviceLayoutActionAtom = atom(
 			});
 			return;
 		}
-		set(songTableDeviceLayoutAtom, {
+		set(setSongTableDeviceLayoutActionAtom, {
 			...current,
 			widthFlexByTag:
 				patch.widthFlexByTag !== undefined

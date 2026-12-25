@@ -14,10 +14,8 @@ import { PluginStateSchema } from "@sola_mpd/shared/src/models/plugin/plugin_pb.
 import { RecentlyAddedStateSchema } from "@sola_mpd/shared/src/models/recently_added_pb.js";
 import { SavedSearchesSchema } from "@sola_mpd/shared/src/models/search_pb.js";
 import { SongTableStateSchema } from "@sola_mpd/shared/src/models/song_table_pb.js";
-import {
-	readConfigUseCase,
-	updateConfigUseCase,
-} from "../application/configStateUseCases.js";
+import { readConfigUseCase } from "../application/readConfigUseCase.js";
+import { updateConfigUseCase } from "../application/updateConfigUseCase.js";
 import type {
 	ConfigRepositories,
 	ConfigRepository,

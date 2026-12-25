@@ -43,6 +43,7 @@ import type { MpdClient } from "./mpd/services/MpdClient.js";
 import { MpdClientMpd3 } from "./mpd/services/MpdClientMpd3.js";
 import type { PluginClient } from "./plugins/services/PluginClient.js";
 import { PluginClientConnect } from "./plugins/services/PluginClientConnect.js";
+import { sanitizeRadioStations } from "./radio_stations/functions/sanitizeRadioStations.js";
 import type { RadioStationsChangeNotifier } from "./radio_stations/services/RadioStationsChangeNotifier.js";
 import { RadioStationsChangeNotifierMessaging } from "./radio_stations/services/RadioStationsChangeNotifierMessaging.js";
 import type { ViewStateBlobRepository } from "./view_state_blobs/repositories/ViewStateBlobRepository.js";
@@ -108,6 +109,7 @@ export function createBackendDependencies(options: {
 				),
 				stations: [],
 			}),
+			sanitizeRadioStations,
 		),
 		radioStationsChangeNotifier: new RadioStationsChangeNotifierMessaging(
 			options.messagingServer,

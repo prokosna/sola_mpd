@@ -9,17 +9,19 @@ import {
 	makeProfile,
 } from "../application/testHelpers.js";
 import { registerPlaybackTools } from "./registerPlaybackTools.js";
-import { createFakeMcpServer } from "./testHelpers.js";
+import {
+	createFakeMcpServer,
+	makeRadioStationToolDeps,
+} from "./testHelpers.js";
 
-vi.mock("../application/currentMpdProfile.js", () => ({
+vi.mock("../application/resolveCurrentMpdProfile.js", () => ({
 	NoCurrentMpdProfileError: class extends Error {},
 	MpdProfileNotFoundError: class extends Error {},
 	resolveCurrentMpdProfile: vi.fn(),
-	listMpdProfiles: vi.fn(),
 }));
 
 const { resolveCurrentMpdProfile } = await import(
-	"../application/currentMpdProfile.js"
+	"../application/resolveCurrentMpdProfile.js"
 );
 const resolveMock = vi.mocked(resolveCurrentMpdProfile);
 
@@ -35,6 +37,7 @@ function setupServer() {
 		mpdClient: client,
 		libraryIndexRegistry: makeLibraryIndexRegistry(),
 		mpdProfileStateRepository: makeMpdProfileStateRepository(),
+		...makeRadioStationToolDeps(),
 	});
 	return { server, client };
 }

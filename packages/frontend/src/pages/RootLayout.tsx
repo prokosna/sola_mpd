@@ -11,12 +11,9 @@ import {
 	ScrollApiModule,
 	TooltipModule,
 } from "ag-grid-community";
-import { Provider } from "jotai";
 import { Suspense } from "react";
-import { Outlet } from "react-router";
-import { TopLoadingProgressBar } from "../features/loading";
-import { LocationObserver } from "../features/location";
-import { useJotaiStore } from "../useJotaiStore";
+import { ErrorNotifier } from "../features/error_notification";
+import { StoreLayout } from "./StoreLayout";
 import "react-contexify/dist/ReactContexify.css";
 import "../global.css";
 
@@ -37,14 +34,13 @@ ModuleRegistry.registerModules([
 ]);
 
 export function RootLayout() {
-	const store = useJotaiStore();
-
 	return (
-		<Suspense fallback={<TopLoadingProgressBar />}>
-			<Provider store={store}>
-				<Outlet />
-				<LocationObserver />
-			</Provider>
-		</Suspense>
+		<>
+			<ErrorNotifier />
+			{/* The store suspends below, so that the notifier listens before any atom is read. */}
+			<Suspense>
+				<StoreLayout />
+			</Suspense>
+		</>
 	);
 }

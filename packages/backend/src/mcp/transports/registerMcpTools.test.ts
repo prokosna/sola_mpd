@@ -6,13 +6,15 @@ import {
 	makeMpdResponse,
 } from "../application/testHelpers.js";
 import { registerMcpTools } from "./registerMcpTools.js";
-import { createFakeMcpServer } from "./testHelpers.js";
+import {
+	createFakeMcpServer,
+	makeRadioStationToolDeps,
+} from "./testHelpers.js";
 
-vi.mock("../application/currentMpdProfile.js", () => ({
+vi.mock("../application/resolveCurrentMpdProfile.js", () => ({
 	NoCurrentMpdProfileError: class extends Error {},
 	MpdProfileNotFoundError: class extends Error {},
 	resolveCurrentMpdProfile: vi.fn(),
-	listMpdProfiles: vi.fn(() => []),
 }));
 
 describe("registerMcpTools", () => {
@@ -22,6 +24,7 @@ describe("registerMcpTools", () => {
 			mpdClient: makeMpdClient(() => makeMpdResponse({})),
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const expected = [
@@ -39,6 +42,13 @@ describe("registerMcpTools", () => {
 			"playlist_add",
 			"playlist_save_queue",
 			"playlist_load",
+			"radio_list",
+			"radio_add",
+			"radio_update",
+			"radio_remove",
+			"radio_move",
+			"radio_enqueue",
+			"radio_play",
 			"library_list_tag_values",
 			"library_search",
 			"library_top_by_tag",

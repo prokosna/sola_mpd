@@ -8,17 +8,20 @@ import {
 	makeProfile,
 } from "../application/testHelpers.js";
 import { registerLibraryAnalyticsTools } from "./registerLibraryAnalyticsTools.js";
-import { createFakeMcpServer, parseToolJson } from "./testHelpers.js";
+import {
+	createFakeMcpServer,
+	makeRadioStationToolDeps,
+	parseToolJson,
+} from "./testHelpers.js";
 
-vi.mock("../application/currentMpdProfile.js", () => ({
+vi.mock("../application/resolveCurrentMpdProfile.js", () => ({
 	NoCurrentMpdProfileError: class extends Error {},
 	MpdProfileNotFoundError: class extends Error {},
 	resolveCurrentMpdProfile: vi.fn(),
-	listMpdProfiles: vi.fn(),
 }));
 
 const { resolveCurrentMpdProfile } = await import(
-	"../application/currentMpdProfile.js"
+	"../application/resolveCurrentMpdProfile.js"
 );
 const resolveMock = vi.mocked(resolveCurrentMpdProfile);
 
@@ -48,6 +51,7 @@ describe("registerLibraryAnalyticsTools / library_top_by_tag", () => {
 			mpdClient: makeMpdClientWithListAll(),
 			libraryIndexRegistry: makeLibraryIndexRegistry(libraryIndex),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("library_top_by_tag", { tag: "genre" });
@@ -81,6 +85,7 @@ describe("registerLibraryAnalyticsTools / library_artist_summary", () => {
 			mpdClient: makeMpdClientWithListAll(),
 			libraryIndexRegistry: makeLibraryIndexRegistry(libraryIndex),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 		const result = await server.call("library_artist_summary", {
 			name: "Aphex Twin",
@@ -100,6 +105,7 @@ describe("registerLibraryAnalyticsTools / library_artist_summary", () => {
 			mpdClient: makeMpdClientWithListAll(),
 			libraryIndexRegistry: makeLibraryIndexRegistry(libraryIndex),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 		const result = await server.call("library_artist_summary", {
 			name: "aphex twn",
@@ -128,6 +134,7 @@ describe("registerLibraryAnalyticsTools / library_recently_added_by_artist", () 
 			mpdClient: makeMpdClientWithListAll(),
 			libraryIndexRegistry: makeLibraryIndexRegistry(libraryIndex),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 		const before = Date.now();
 		await server.call("library_recently_added_by_artist", {
