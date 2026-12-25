@@ -3,8 +3,8 @@ import {
 	coverArtCacheControl,
 	coverArtCacheKey,
 	detectImageMimeType,
+	detectWebImageMimeType,
 	resolveCoverArtMimeType,
-	selectCoverArtSources,
 } from "./coverArtFunctions.js";
 
 const bytes = (...parts: (string | number)[]) =>
@@ -72,54 +72,46 @@ describe("resolveCoverArtMimeType", () => {
 	});
 });
 
+describe("detectWebImageMimeType", () => {
+	it("accepts the signature of a web image format only", () => {
+		expect(detectWebImageMimeType(bytes("GIF89a"))).toBe("image/gif");
+		expect(detectWebImageMimeType(bytes("BM", 0, 0))).toBeUndefined();
+		expect(detectWebImageMimeType(bytes("<html>"))).toBeUndefined();
+	});
+});
+
 describe("coverArtCacheKey", () => {
 	const server = { host: "a b", port: 6600 };
 
 	it("does not collide when a separator moves between parts", () => {
-		expect(coverArtCacheKey(server, "c", "1", "w0")).not.toBe(
-			coverArtCacheKey({ host: "a", port: 6600 }, "b c", "1", "w0"),
+		expect(coverArtCacheKey(server, "c", "1")).not.toBe(
+			coverArtCacheKey({ host: "a", port: 6600 }, "b c", "1"),
 		);
 	});
 
 	it.each([
-		["host", { ...server, host: "other" }],
-		["port", { ...server, port: 6601 }],
-	])("differs by server %s", (_label, other) => {
-		expect(coverArtCacheKey(other, "c", "1", "w0")).not.toBe(
-			coverArtCacheKey(server, "c", "1", "w0"),
+		["host", { ...server, host: "other" }, "1"],
+		["port", { ...server, port: 6601 }, "1"],
+		["database version", server, "2"],
+	])("differs by %s", (_label, other, version) => {
+		expect(coverArtCacheKey(other, "c", version)).not.toBe(
+			coverArtCacheKey(server, "c", "1"),
 		);
-	});
-
-	it("differs by policy tag", () => {
-		expect(coverArtCacheKey(server, "c", "1", "w1")).not.toBe(
-			coverArtCacheKey(server, "c", "1", "w0"),
-		);
-	});
-});
-
-describe("selectCoverArtSources", () => {
-	const local = { kind: "local" as const };
-	const web = { kind: "web" as const };
-
-	it.each([
-		["disabled", { webSourcesEnabled: false }, [local]],
-		["unset", undefined, [local]],
-		["enabled", { webSourcesEnabled: true }, [web, local]],
-	])("keeps the order when web sources are %s", (_label, policy, expected) => {
-		expect(selectCoverArtSources([web, local], policy)).toEqual(expected);
 	});
 });
 
 describe("coverArtCacheControl", () => {
 	it.each([
-		[true, true, "private, max-age=31536000, immutable"],
-		[false, true, "private, max-age=3600"],
-		[true, false, "no-store"],
-		[false, false, "no-store"],
-	])(
-		"with found %s and current policy %s is %s",
-		(found, isPolicyCurrent, expected) => {
-			expect(coverArtCacheControl({ found, isPolicyCurrent })).toBe(expected);
+		["local", true, "private, max-age=31536000, immutable"],
+		["web", true, "private, max-age=86400"],
+		[undefined, true, "private, max-age=3600"],
+		["local", false, "no-store"],
+		["web", false, "no-store"],
+		[undefined, false, "no-store"],
+	] as const)(
+		"with origin %s and current policy %s is %s",
+		(origin, isPolicyCurrent, expected) => {
+			expect(coverArtCacheControl({ origin, isPolicyCurrent })).toBe(expected);
 		},
 	);
 });

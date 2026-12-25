@@ -37,6 +37,7 @@ function makeMpdClient(songs: Song[]): MpdClient {
 		listPlaylistEntries: vi.fn(),
 		readEmbeddedPicture: vi.fn(),
 		readFolderPicture: vi.fn(),
+		readSongTags: vi.fn(),
 	};
 }
 
@@ -157,6 +158,7 @@ describe("ensureLibraryIndexUseCase", () => {
 			listPlaylistEntries: vi.fn(),
 			readEmbeddedPicture: vi.fn(),
 			readFolderPicture: vi.fn(),
+			readSongTags: vi.fn(),
 		};
 		const homeProfile = makeProfile("home", 6600);
 		const studioProfile = makeProfile("studio", 6601);

@@ -77,6 +77,7 @@ app.whenReady().then(async () => {
 		const deps = createBackendDependencies({
 			dbDirectory: dbDir,
 			messagingServer,
+			appVersion: __APP_VERSION__,
 		});
 		registerMessagingHandlers(messagingServer, deps);
 		registerResourceHandlers(resourceServer, deps);

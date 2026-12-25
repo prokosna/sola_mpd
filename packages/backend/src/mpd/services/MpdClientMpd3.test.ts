@@ -307,6 +307,73 @@ describe("MpdClientMpd3 pictures", () => {
 	});
 });
 
+describe("MpdClientMpd3 readSongTags", () => {
+	beforeEach(() => {
+		connect.mockClear();
+		vi.spyOn(console, "info").mockImplementation(() => {});
+	});
+
+	const setup = (...records: Record<string, unknown>[]) => {
+		const client = new FakeClient();
+		client.streamCommand.mockResolvedValueOnce(
+			new ReadableStream<Record<string, unknown>>({
+				start(controller) {
+					for (const record of records) {
+						controller.enqueue(record);
+					}
+					controller.close();
+				},
+			}),
+		);
+		connect.mockResolvedValueOnce(client);
+		const read = () =>
+			new MpdClientMpd3().readSongTags(createProfile(), "a/b.flac");
+		return { client, read };
+	};
+
+	it("returns every value of every tag", async () => {
+		const { client, read } = setup({
+			file: "a/b.flac",
+			Artist: ["One", "Two"],
+			Album: "Three",
+		});
+
+		await expect(read()).resolves.toEqual({
+			Artist: ["One", "Two"],
+			Album: ["Three"],
+		});
+		expect(client.streamCommand).toHaveBeenCalledWith({
+			name: "lsinfo",
+			args: ["a/b.flac"],
+		});
+	});
+
+	it.each([
+		["no record", []],
+		["only other records", [{ file: "a/b.flac/c.flac", Album: "x" }]],
+	])("returns undefined for %s", async (_label, records) => {
+		await expect(setup(...records).read()).resolves.toBeUndefined();
+	});
+
+	it("returns undefined for a missing path", async () => {
+		const { client, read } = setup();
+		client.streamCommand.mockReset();
+		client.streamCommand.mockRejectedValueOnce(
+			new MpdError("ACK [50@0] {lsinfo} No such directory"),
+		);
+
+		await expect(read()).resolves.toBeUndefined();
+	});
+
+	it("rejects on other errors", async () => {
+		const { client, read } = setup();
+		client.streamCommand.mockReset();
+		client.streamCommand.mockRejectedValueOnce(new Error("socket closed"));
+
+		await expect(read()).rejects.toThrow("socket closed");
+	});
+});
+
 describe("MpdClientMpd3 listPlaylistEntries", () => {
 	beforeEach(() => {
 		connect.mockClear();

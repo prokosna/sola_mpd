@@ -3,19 +3,16 @@ import type { ConfigRepositories } from "../../configs/repositories/ConfigReposi
 import type { ResourceServer } from "../../lib/resources/ResourceServer.js";
 import type { WorkspaceSettingsReader } from "../../workspace_settings/repositories/WorkspaceSettingsRepository.js";
 import {
+	type CoverArtDependencies,
 	findCoverArt,
 	UnknownCoverArtProfileError,
 } from "../application/findCoverArt.js";
 import { coverArtCacheControl } from "../functions/coverArtFunctions.js";
-import type { CoverArtCache } from "../repositories/CoverArtCache.js";
-import type { CoverArtSource } from "../services/CoverArtSource.js";
 
 export function registerCoverArtResources(
 	server: ResourceServer,
-	deps: {
+	deps: Omit<CoverArtDependencies, "workspaceSettings"> & {
 		configRepositories: Pick<ConfigRepositories, "mpdProfileState">;
-		coverArtCache: CoverArtCache;
-		coverArtSources: CoverArtSource[];
 		workspaceSettingsRepository: WorkspaceSettingsReader;
 	},
 ): void {
@@ -28,20 +25,16 @@ export function registerCoverArtResources(
 		}
 
 		try {
-			const { coverArt, isPolicyCurrent } = await findCoverArt({
+			const { coverArt, origin, isPolicyCurrent } = await findCoverArt({
+				...deps,
 				profileName,
 				path,
 				version,
 				expectedPolicyTag: params.get("policy") ?? undefined,
 				mpdProfileStateRepository: deps.configRepositories.mpdProfileState,
-				coverArtCache: deps.coverArtCache,
-				coverArtSources: deps.coverArtSources,
 				workspaceSettings: deps.workspaceSettingsRepository,
 			});
-			const cacheControl = coverArtCacheControl({
-				found: coverArt !== undefined,
-				isPolicyCurrent,
-			});
+			const cacheControl = coverArtCacheControl({ origin, isPolicyCurrent });
 			if (coverArt === undefined) {
 				// Not a 404: browsers log one as a console error for every such song.
 				return { status: 204, cacheControl };

@@ -37,9 +37,18 @@ export function applyCoverArtError(
 	return url === state.loadedUrl ? { wantedUrl: state.wantedUrl } : state;
 }
 
+/** Gives up showing the previous image while the wanted one still loads. */
+export function dropPreviousCoverArt(
+	state: CoverArtLoadState,
+): CoverArtLoadState {
+	return state.loadedUrl === undefined || state.loadedUrl === state.wantedUrl
+		? state
+		: { wantedUrl: state.wantedUrl };
+}
+
 /**
  * `visibleUrl` undefined means the placeholder. The previous image stays visible
- * while `pendingUrl` loads.
+ * while `pendingUrl` loads, until it is dropped.
  */
 export function resolveCoverArtDisplay(
 	state: CoverArtLoadState,

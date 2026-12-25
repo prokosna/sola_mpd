@@ -1,29 +1,34 @@
 import { coverArtPolicyTag } from "@sola_mpd/shared/src/functions/coverArtPolicy.js";
+import { isStreamUri } from "@sola_mpd/shared/src/functions/stream.js";
 import type { MpdProfileState } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import type { ConfigRepository } from "../../configs/repositories/ConfigRepository.js";
+import type { LoadingCache } from "../../lib/cache/LoadingCache.js";
 import { findMpdProfile } from "../../mpd/functions/findMpdProfile.js";
-import type { WorkspaceSettingsReader } from "../../workspace_settings/repositories/WorkspaceSettingsRepository.js";
+import { coverArtCacheKey } from "../functions/coverArtFunctions.js";
+import type { SongCoverArtSource } from "../services/SongCoverArtSource.js";
+import type { CoverArt, CoverArtLookup } from "../types/coverArt.js";
 import {
-	coverArtCacheKey,
-	selectCoverArtSources,
-} from "../functions/coverArtFunctions.js";
-import type { CoverArtCache } from "../repositories/CoverArtCache.js";
-import type { CoverArtSource } from "../services/CoverArtSource.js";
-import type { CoverArtLookup } from "../types/coverArt.js";
+	findWebCoverArt,
+	type WebCoverArtDependencies,
+} from "./findWebCoverArt.js";
 
 export class UnknownCoverArtProfileError extends Error {}
 
-export async function findCoverArt(input: {
-	profileName: string;
-	path: string;
-	version: string;
-	expectedPolicyTag?: string;
-	mpdProfileStateRepository: ConfigRepository<MpdProfileState>;
-	coverArtCache: CoverArtCache;
-	coverArtSources: CoverArtSource[];
-	workspaceSettings: WorkspaceSettingsReader;
-}): Promise<CoverArtLookup> {
-	const { path, coverArtCache } = input;
+export type CoverArtDependencies = WebCoverArtDependencies & {
+	songCoverArtSource: SongCoverArtSource;
+	songCoverArtCache: LoadingCache<CoverArt | undefined>;
+};
+
+export async function findCoverArt(
+	input: CoverArtDependencies & {
+		profileName: string;
+		path: string;
+		version: string;
+		expectedPolicyTag?: string;
+		mpdProfileStateRepository: ConfigRepository<MpdProfileState>;
+	},
+): Promise<CoverArtLookup> {
+	const { path, songCoverArtSource, workspaceSettings } = input;
 	const profile = findMpdProfile(
 		input.mpdProfileStateRepository.get(),
 		input.profileName,
@@ -33,32 +38,30 @@ export async function findCoverArt(input: {
 			`Unknown MPD profile: ${input.profileName}`,
 		);
 	}
-
-	const { coverArt: policy } = input.workspaceSettings.get();
-	const policyTag = coverArtPolicyTag(policy);
-	const isPolicyCurrent = input.expectedPolicyTag === policyTag;
-	const key = coverArtCacheKey(profile, path, input.version, policyTag);
-	const cached = coverArtCache.get(key);
-	if (cached !== undefined) {
-		return { coverArt: cached.coverArt, isPolicyCurrent };
+	// Read last, so that it tells the policy the answer was made under.
+	const isPolicyCurrent = () =>
+		input.expectedPolicyTag ===
+		coverArtPolicyTag(workspaceSettings.get().coverArt);
+	if (isStreamUri(path)) {
+		return { isPolicyCurrent: isPolicyCurrent() };
 	}
 
-	const errors: unknown[] = [];
-	for (const source of selectCoverArtSources(input.coverArtSources, policy)) {
-		try {
-			const coverArt = await source.find({ profile, path });
-			if (coverArt !== undefined) {
-				coverArtCache.set(key, { coverArt });
-				return { coverArt, isPolicyCurrent };
-			}
-		} catch (err) {
-			console.warn(`Failed to look up cover art for ${path}:`, err);
-			errors.push(err);
-		}
+	const local = await input.songCoverArtCache.getOrLoad(
+		coverArtCacheKey(profile, path, input.version),
+		async () => ({
+			value: await songCoverArtSource.find({ profile, path }),
+		}),
+	);
+	if (local !== undefined) {
+		return {
+			coverArt: local,
+			origin: "local",
+			isPolicyCurrent: isPolicyCurrent(),
+		};
 	}
-	if (errors.length > 0) {
-		throw new AggregateError(errors, `Cover art lookup failed for ${path}`);
-	}
-	coverArtCache.set(key, {});
-	return { isPolicyCurrent };
+
+	const web = await findWebCoverArt({ ...input, profile, path });
+	return web === undefined
+		? { isPolicyCurrent: isPolicyCurrent() }
+		: { coverArt: web, origin: "web", isPolicyCurrent: isPolicyCurrent() };
 }

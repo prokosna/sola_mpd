@@ -19,6 +19,7 @@ describe("disconnectMpdEventsUseCase", () => {
 			listPlaylistEntries: vi.fn(),
 			readEmbeddedPicture: vi.fn(),
 			readFolderPicture: vi.fn(),
+			readSongTags: vi.fn(),
 		});
 
 		await disconnectMpdEventsUseCase({

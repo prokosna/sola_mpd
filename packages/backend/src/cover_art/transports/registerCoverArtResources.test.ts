@@ -4,12 +4,22 @@ import { WorkspaceSettingsSchema } from "@sola_mpd/shared/src/models/workspace_s
 import { describe, expect, it, vi } from "vitest";
 import type { ConfigRepositories } from "../../configs/repositories/ConfigRepository.js";
 import type { ResourceHandler } from "../../lib/resources/ResourceServer.js";
-import type { CoverArtSource } from "../services/CoverArtSource.js";
+import type { CoverArtDependencies } from "../application/findCoverArt.js";
+import type { SongCoverArtSource } from "../services/SongCoverArtSource.js";
 import { registerCoverArtResources } from "./registerCoverArtResources.js";
 
 const data = new Uint8Array([1]);
 
-function setup(find: CoverArtSource["find"]) {
+const passThrough = {
+	getOrLoad: async <V>(_key: string, load: () => Promise<{ value: V }>) =>
+		(await load()).value,
+};
+
+function setup(
+	find: SongCoverArtSource["find"],
+	web: Partial<CoverArtDependencies> = {},
+	webSourcesEnabled = false,
+) {
 	const handlers = new Map<string, ResourceHandler>();
 	registerCoverArtResources(
 		{
@@ -26,10 +36,19 @@ function setup(find: CoverArtSource["find"]) {
 						}),
 				},
 			} as unknown as ConfigRepositories,
-			coverArtCache: { get: () => undefined, set: () => {} },
-			coverArtSources: [{ kind: "local", find }],
+			songCoverArtSource: { find },
+			songCoverArtCache: passThrough,
+			albumCoverCache: passThrough,
+			releaseGroupIdsCache: passThrough,
+			mpdClient: { readSongTags: async () => undefined },
+			albumCoverSource: { findFrontCover: async () => undefined },
+			releaseGroupCatalog: { findReleaseGroupIds: async () => [] },
+			...web,
 			workspaceSettingsRepository: {
-				get: () => create(WorkspaceSettingsSchema),
+				get: () =>
+					create(WorkspaceSettingsSchema, {
+						coverArt: { webSourcesEnabled },
+					}),
 			},
 		},
 	);
@@ -57,6 +76,30 @@ describe("registerCoverArtResources", () => {
 		expect(find).toHaveBeenCalledWith(
 			expect.objectContaining({ path: "a/b &.flac" }),
 		);
+	});
+
+	it("lets a web cover be cached for a day", async () => {
+		const request = setup(
+			async () => undefined,
+			{
+				mpdClient: {
+					readSongTags: async () => ({
+						MUSICBRAINZ_ALBUMID: ["0000000a-1111-2222-3333-444444444444"],
+					}),
+				},
+				albumCoverSource: {
+					findFrontCover: async () => ({ data, mimeType: "image/png" }),
+				},
+			},
+			true,
+		);
+
+		await expect(
+			request("profile=default&path=a&v=1&policy=w1"),
+		).resolves.toMatchObject({
+			status: 200,
+			cacheControl: "private, max-age=86400",
+		});
 	});
 
 	it.each([

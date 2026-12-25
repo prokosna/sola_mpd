@@ -24,10 +24,18 @@ import {
 	ConfigRepositoryFile,
 	createConfigRepositoriesFile,
 } from "./configs/repositories/ConfigRepositoryFile.js";
-import type { CoverArtCache } from "./cover_art/repositories/CoverArtCache.js";
-import { CoverArtCacheMemory } from "./cover_art/repositories/CoverArtCacheMemory.js";
-import type { CoverArtSource } from "./cover_art/services/CoverArtSource.js";
-import { CoverArtSourceMpdClient } from "./cover_art/services/CoverArtSourceMpdClient.js";
+import type { AlbumCoverSource } from "./cover_art/services/AlbumCoverSource.js";
+import { AlbumCoverSourceCoverArtArchive } from "./cover_art/services/AlbumCoverSourceCoverArtArchive.js";
+import type { ReleaseGroupCatalog } from "./cover_art/services/ReleaseGroupCatalog.js";
+import { ReleaseGroupCatalogMusicBrainz } from "./cover_art/services/ReleaseGroupCatalogMusicBrainz.js";
+import type { SongCoverArtSource } from "./cover_art/services/SongCoverArtSource.js";
+import { SongCoverArtSourceMpdClient } from "./cover_art/services/SongCoverArtSourceMpdClient.js";
+import type { CoverArt } from "./cover_art/types/coverArt.js";
+import type { LoadingCache } from "./lib/cache/LoadingCache.js";
+import { LoadingCacheMemory } from "./lib/cache/LoadingCacheMemory.js";
+import { ClockSystem } from "./lib/clock/ClockSystem.js";
+import { HttpClientFetch } from "./lib/http/HttpClientFetch.js";
+import { HttpClientThrottled } from "./lib/http/HttpClientThrottled.js";
 import type { IdGenerator } from "./lib/id_generator/IdGenerator.js";
 import { IdGeneratorCrypto } from "./lib/id_generator/IdGeneratorCrypto.js";
 import type { MessagingServer } from "./lib/messaging/MessagingServer.js";
@@ -56,16 +64,32 @@ export type BackendDependencies = {
 	idGenerator: IdGenerator;
 	workspaceSettingsRepository: WorkspaceSettingsRepository;
 	workspaceSettingsChangeNotifier: WorkspaceSettingsChangeNotifier;
-	coverArtCache: CoverArtCache;
-	/** Asked in order; the first hit wins. */
-	coverArtSources: CoverArtSource[];
+	songCoverArtSource: SongCoverArtSource;
+	songCoverArtCache: LoadingCache<CoverArt | undefined>;
+	albumCoverSource: AlbumCoverSource;
+	albumCoverCache: LoadingCache<CoverArt | undefined>;
+	releaseGroupCatalog: ReleaseGroupCatalog;
+	releaseGroupIdsCache: LoadingCache<string[]>;
 };
+
+const MIB = 1024 * 1024;
+// MusicBrainz allows one request a second; the margin absorbs network jitter.
+const MUSICBRAINZ_MIN_INTERVAL_MS = 1100;
 
 export function createBackendDependencies(options: {
 	dbDirectory: string;
 	messagingServer: MessagingServer;
+	appVersion: string;
 }): BackendDependencies {
 	const mpdClient = new MpdClientMpd3();
+	const clock = new ClockSystem();
+	const httpClient = new HttpClientFetch();
+	const createCoverCache = (maxBytes: number) =>
+		new LoadingCacheMemory<CoverArt | undefined>({
+			maxBytes,
+			sizeOf: (coverArt) => coverArt?.data.byteLength ?? 0,
+			clock,
+		});
 	return {
 		mpdClient,
 		pluginClient: new PluginClientConnect(),
@@ -106,7 +130,23 @@ export function createBackendDependencies(options: {
 		),
 		workspaceSettingsChangeNotifier:
 			new WorkspaceSettingsChangeNotifierMessaging(options.messagingServer),
-		coverArtCache: new CoverArtCacheMemory(),
-		coverArtSources: [new CoverArtSourceMpdClient(mpdClient)],
+		songCoverArtSource: new SongCoverArtSourceMpdClient(mpdClient),
+		songCoverArtCache: createCoverCache(64 * MIB),
+		albumCoverSource: new AlbumCoverSourceCoverArtArchive(
+			new HttpClientThrottled(httpClient, { minIntervalMs: 0, clock }),
+		),
+		albumCoverCache: createCoverCache(32 * MIB),
+		releaseGroupCatalog: new ReleaseGroupCatalogMusicBrainz(
+			new HttpClientThrottled(httpClient, {
+				minIntervalMs: MUSICBRAINZ_MIN_INTERVAL_MS,
+				clock,
+			}),
+			options.appVersion,
+		),
+		releaseGroupIdsCache: new LoadingCacheMemory<string[]>({
+			maxBytes: MIB,
+			sizeOf: (ids) => ids.join("").length * 2,
+			clock,
+		}),
 	};
 }

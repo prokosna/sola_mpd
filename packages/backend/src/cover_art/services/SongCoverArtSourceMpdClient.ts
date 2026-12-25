@@ -3,7 +3,7 @@ import type { MpdClient } from "../../mpd/services/MpdClient.js";
 import type { MpdPicture } from "../../mpd/types/mpdPicture.js";
 import { resolveCoverArtMimeType } from "../functions/coverArtFunctions.js";
 import type { CoverArt, CoverArtQuery } from "../types/coverArt.js";
-import type { CoverArtSource } from "./CoverArtSource.js";
+import type { SongCoverArtSource } from "./SongCoverArtSource.js";
 
 function toCoverArt(picture: MpdPicture | undefined): CoverArt | undefined {
 	if (picture === undefined) {
@@ -13,9 +13,7 @@ function toCoverArt(picture: MpdPicture | undefined): CoverArt | undefined {
 	return mimeType === undefined ? undefined : { data: picture.data, mimeType };
 }
 
-export class CoverArtSourceMpdClient implements CoverArtSource {
-	readonly kind = "local";
-
+export class SongCoverArtSourceMpdClient implements SongCoverArtSource {
 	constructor(private readonly mpdClient: MpdClient) {}
 
 	async find({ profile, path }: CoverArtQuery): Promise<CoverArt | undefined> {

@@ -134,10 +134,10 @@ Settings that apply to every device live in one server-side document,
   the composition root. It is always resolved: every section present, defaults applied.
 - It is written only by the `updateWorkspaceSettings` use case. It is not exposed on the
   `SOCKETIO_CONFIG_*` channels or the Raw Data editor.
-- On the frontend, other features use only the read atoms exported by the feature's
-  `index.ts` (`coverArtSettingsAtom`). Adding a setting that other features read means
-  exporting its read atom from that index and adding the atom's file to
-  `WORKSPACE_SETTINGS_PUBLIC_FILES` in `scripts/lint-architecture.mjs`.
+- On the frontend, other features use only what the feature's `index.ts` exports for them:
+  read atoms (`coverArtSettingsAtom`) and editor components (`CoverArtSettingsEditor`,
+  which the settings page renders). Adding either means exporting it from that index and
+  adding its file to `WORKSPACE_SETTINGS_PUBLIC_FILES` in `scripts/lint-architecture.mjs`.
 
 To add a setting:
 
@@ -179,7 +179,7 @@ export rules on non-test source:
   through a re-export.
 - Outside `workspace_settings/` and the composition roots (`createBackendDependencies.ts`,
   `useJotaiStore.tsx`), imports from a `workspace_settings/` folder are type-only. The
-  exceptions are the frontend's public read atoms and the handler registration in
+  exceptions are the frontend's public files and the handler registration in
   `registerMessagingHandlers.ts`.
 - The workspace settings channel names, document key and file name are imported only inside
   `workspace_settings/` and the composition roots; `migrateConfigDocument.ts` also imports the

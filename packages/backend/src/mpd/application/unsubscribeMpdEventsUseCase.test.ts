@@ -24,6 +24,7 @@ describe("unsubscribeMpdEventsUseCase", () => {
 			listPlaylistEntries: vi.fn(),
 			readEmbeddedPicture: vi.fn(),
 			readFolderPicture: vi.fn(),
+			readSongTags: vi.fn(),
 		});
 
 		const result = await unsubscribeMpdEventsUseCase({

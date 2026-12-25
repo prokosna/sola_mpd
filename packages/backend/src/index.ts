@@ -46,6 +46,7 @@ const messagingServer = new MessagingServerSocketIo(io);
 const deps = createBackendDependencies({
 	dbDirectory: path.resolve(DB_DIRECTORY),
 	messagingServer,
+	appVersion: __APP_VERSION__,
 });
 const mcpHandler = new McpMessageHandlerStreamableHttp({
 	mpdClient: deps.mpdClient,

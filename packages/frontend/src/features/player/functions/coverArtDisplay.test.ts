@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	applyCoverArtError,
 	applyCoverArtLoad,
+	dropPreviousCoverArt,
 	resolveCoverArtDisplay,
 	syncCoverArtLoadState,
 } from "./coverArtDisplay";
@@ -77,5 +78,18 @@ describe("applyCoverArtError", () => {
 
 	it("ignores a late failure", () => {
 		expect(applyCoverArtError(skipped, "b")).toBe(skipped);
+	});
+});
+
+describe("dropPreviousCoverArt", () => {
+	it("drops the previous image only", () => {
+		expect(dropPreviousCoverArt(skipped)).toEqual({ wantedUrl: "c" });
+	});
+
+	it.each([
+		["the wanted image is shown", { wantedUrl: "a", loadedUrl: "a" }],
+		["there is no image", { wantedUrl: "a" }],
+	])("keeps the state when %s", (_label, state) => {
+		expect(dropPreviousCoverArt(state)).toBe(state);
 	});
 });

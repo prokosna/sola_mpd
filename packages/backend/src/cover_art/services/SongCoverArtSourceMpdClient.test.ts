@@ -3,7 +3,7 @@ import { MpdProfileSchema } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb
 import { describe, expect, it, vi } from "vitest";
 import type { MpdClient } from "../../mpd/services/MpdClient.js";
 import type { MpdPicture } from "../../mpd/types/mpdPicture.js";
-import { CoverArtSourceMpdClient } from "./CoverArtSourceMpdClient.js";
+import { SongCoverArtSourceMpdClient } from "./SongCoverArtSourceMpdClient.js";
 
 const profile = create(MpdProfileSchema, { name: "default" });
 const jpeg = new Uint8Array([0xff, 0xd8, 0xff]);
@@ -12,14 +12,14 @@ const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 function setup(embedded?: MpdPicture, folder?: MpdPicture) {
 	const readEmbeddedPicture = vi.fn(async () => embedded);
 	const readFolderPicture = vi.fn(async () => folder);
-	const source = new CoverArtSourceMpdClient({
+	const source = new SongCoverArtSourceMpdClient({
 		readEmbeddedPicture,
 		readFolderPicture,
 	} as unknown as MpdClient);
 	return { source, readEmbeddedPicture, readFolderPicture };
 }
 
-describe("CoverArtSourceMpdClient", () => {
+describe("SongCoverArtSourceMpdClient", () => {
 	it("returns the embedded picture without reading the folder", async () => {
 		const { source, readFolderPicture } = setup({ data: jpeg }, { data: png });
 

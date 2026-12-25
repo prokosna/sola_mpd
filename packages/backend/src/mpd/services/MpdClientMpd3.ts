@@ -220,6 +220,36 @@ export class MpdClientMpd3 implements MpdClient {
 		);
 	}
 
+	async readSongTags(
+		profile: MpdProfile,
+		path: string,
+	): Promise<Record<string, string[]> | undefined> {
+		const client = await this.connect(profile);
+		try {
+			const records = await this.streamCommandToList(
+				client,
+				Command.cmd("lsinfo", [path]),
+				["directory", "file", "playlist"],
+				(record) => (record.file === path ? record : undefined),
+			);
+			if (records[0] === undefined) {
+				return undefined;
+			}
+			const { file: _file, ...tags } = records[0];
+			return Object.fromEntries(
+				Object.entries(tags).map(([name, value]) => [
+					name,
+					[value].flat().map(String),
+				]),
+			);
+		} catch (error) {
+			if (error instanceof MpdError && error.errno === ACK_NO_EXIST) {
+				return undefined;
+			}
+			throw error;
+		}
+	}
+
 	readEmbeddedPicture(
 		profile: MpdProfile,
 		path: string,

@@ -105,8 +105,9 @@ const WORKSPACE_SETTINGS_COMPOSITION_ROOTS = [
 ];
 const BACKEND_HANDLER_REGISTRATION =
 	"packages/backend/src/registerMessagingHandlers.ts";
-// The read atoms other frontend features may use.
+// What other frontend features may use: read atoms and editor components.
 const WORKSPACE_SETTINGS_PUBLIC_FILES = [
+	"packages/frontend/src/features/workspace_settings/components/CoverArtSettingsEditor.tsx",
 	"packages/frontend/src/features/workspace_settings/states/atoms/coverArtSettingsAtom.ts",
 ];
 const WORKSPACE_SETTINGS_CONSTANTS = new Set([
@@ -441,7 +442,7 @@ function importsFrontendApplication(fromFile, imp) {
 
 /**
  * True when something used at runtime comes from the workspace settings
- * feature and is not one of its public read atoms.
+ * feature and is not one of its public files.
  */
 function importsWorkspaceSettingsInternals(fromFile, imp) {
 	if (imp.typeOnly) {
@@ -982,7 +983,7 @@ for (const file of files) {
 				report(
 					file,
 					imp.line,
-					`outside ${WORKSPACE_SETTINGS_FOLDER}/, import it only as types (or a public read atom): "${imp.specifier}"`,
+					`outside ${WORKSPACE_SETTINGS_FOLDER}/, import it only as types (or a public file): "${imp.specifier}"`,
 				);
 			}
 		}
