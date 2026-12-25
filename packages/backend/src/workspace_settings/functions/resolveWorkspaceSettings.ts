@@ -1,4 +1,5 @@
 import { clone, create } from "@bufbuild/protobuf";
+import { findMusicBrainzContactError } from "@sola_mpd/shared/src/functions/musicBrainzContact.js";
 import {
 	CoverArtSettingsSchema,
 	type WorkspaceSettings,
@@ -14,5 +15,9 @@ export function resolveWorkspaceSettings(
 ): WorkspaceSettings {
 	const settings = clone(WorkspaceSettingsSchema, stored);
 	settings.coverArt ??= create(CoverArtSettingsSchema);
+	// The stored file can be edited by hand.
+	const contact = settings.coverArt.musicbrainzContact.trim();
+	settings.coverArt.musicbrainzContact =
+		findMusicBrainzContactError(contact) === undefined ? contact : "";
 	return settings;
 }

@@ -1,4 +1,4 @@
-import type { CoverArtSourceKind } from "../types/coverArt.js";
+import type { CoverArtOrigin } from "../types/coverArt.js";
 
 type Signature = {
 	mimeType: string;
@@ -35,6 +35,14 @@ export function detectImageMimeType(data: Uint8Array): string | undefined {
 	)?.mimeType;
 }
 
+const WEB_MIME_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+
+/** For downloaded data, where only the signature is trusted. */
+export function detectWebImageMimeType(data: Uint8Array): string | undefined {
+	const mimeType = detectImageMimeType(data);
+	return WEB_MIME_TYPES.includes(mimeType ?? "") ? mimeType : undefined;
+}
+
 // The reported type comes from the file's tag and ends up in an HTTP header.
 const IMAGE_MIME_TYPE_RE = /^image\/[\w.+-]+$/i;
 
@@ -58,33 +66,28 @@ export function coverArtCacheKey(
 	server: { host: string; port: number },
 	path: string,
 	version: string,
-	policyTag: string,
 ): string {
-	return JSON.stringify([server.host, server.port, path, version, policyTag]);
-}
-
-export function selectCoverArtSources<T extends { kind: CoverArtSourceKind }>(
-	sources: T[],
-	policy: { webSourcesEnabled: boolean } | undefined,
-): T[] {
-	return sources.filter(
-		(source) => source.kind !== "web" || policy?.webSourcesEnabled === true,
-	);
+	return JSON.stringify([server.host, server.port, path, version]);
 }
 
 // A response made under another policy than its URL names must not be cached.
 export function coverArtCacheControl({
-	found,
+	origin,
 	isPolicyCurrent,
 }: {
-	found: boolean;
+	origin?: CoverArtOrigin;
 	isPolicyCurrent: boolean;
 }): string {
 	if (!isPolicyCurrent) {
 		return "no-store";
 	}
-	// A found cover is immutable because the URL is versioned.
-	return found
-		? "private, max-age=31536000, immutable"
-		: "private, max-age=3600";
+	switch (origin) {
+		case "local":
+			// Immutable because the URL is versioned with the MPD database.
+			return "private, max-age=31536000, immutable";
+		case "web":
+			return "private, max-age=86400";
+		default:
+			return "private, max-age=3600";
+	}
 }

@@ -32,9 +32,11 @@ describe("updateCoverArtSettingsActionAtom", () => {
 		const updateCoverArt = vi.fn(async () => on);
 		const store = setup({ get: async () => off, updateCoverArt });
 
-		await store.set(updateCoverArtSettingsActionAtom, {
-			webSourcesEnabled: true,
-		});
+		await expect(
+			store.set(updateCoverArtSettingsActionAtom, {
+				webSourcesEnabled: true,
+			}),
+		).resolves.toBe(true);
 
 		expect(updateCoverArt).toHaveBeenCalledWith({ webSourcesEnabled: true });
 		expect(store.get(workspaceSettingsAsyncAtom)).toEqual(on);
@@ -50,9 +52,11 @@ describe("updateCoverArtSettingsActionAtom", () => {
 		});
 		await store.get(workspaceSettingsAsyncAtom);
 
-		await store.set(updateCoverArtSettingsActionAtom, {
-			webSourcesEnabled: true,
-		});
+		await expect(
+			store.set(updateCoverArtSettingsActionAtom, {
+				webSourcesEnabled: true,
+			}),
+		).resolves.toBe(false);
 
 		expect(await store.get(workspaceSettingsAsyncAtom)).toEqual(off);
 		expect(showNotification).toHaveBeenCalledWith(

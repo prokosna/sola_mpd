@@ -19,6 +19,8 @@ This client has the following features:
 - [x] Plugin for integration with other services
 - [x] Intuitive song table editing (powered by [AG Grid](https://www.ag-grid.com/))
 - [x] Multiple MPD servers
+- [x] Cover art
+  - From your music files and folders. Optionally (off by default), missing covers are fetched from the [Cover Art Archive](https://coverartarchive.org/), by MusicBrainz tags, or by album name once you enter your contact for MusicBrainz in the shared settings
 - [x] Dark theme
 - [x] All songs (Simple full-text search)
 - [x] Responsive layout for tablets
@@ -32,10 +34,6 @@ This client has the following features:
   - Playback and queue control, plus building stored playlists (add songs, save the queue, load into the queue)
   - Structured analytics (top artists, decade breakdown, recently-added per artist, etc.)
   - Read-only SQL queries against an in-memory mirror of the library
-
-On the other hand, the following features are out of scope for now:
-
-- [ ] Cover art
 
 Feel free to file an issue if you are interested in any of missing capabilities.
 

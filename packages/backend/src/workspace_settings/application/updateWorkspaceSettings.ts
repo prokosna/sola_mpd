@@ -2,6 +2,7 @@ import type { WorkspaceSettings } from "@sola_mpd/shared/src/models/workspace_se
 
 import {
 	applyWorkspaceSettingsUpdate,
+	findWorkspaceSettingsUpdateError,
 	type WorkspaceSettingsUpdate,
 } from "../functions/applyWorkspaceSettingsUpdate.js";
 import type { WorkspaceSettingsRepository } from "../repositories/WorkspaceSettingsRepository.js";
@@ -12,6 +13,10 @@ export const updateWorkspaceSettings = (
 	notifier: WorkspaceSettingsChangeNotifier,
 	command: WorkspaceSettingsUpdate,
 ): WorkspaceSettings => {
+	const error = findWorkspaceSettingsUpdateError(command);
+	if (error !== undefined) {
+		throw new Error(error);
+	}
 	repository.save(applyWorkspaceSettingsUpdate(repository.get(), command));
 	notifier.changed();
 	return repository.get();

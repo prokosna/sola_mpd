@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { useCoverArtDisplay } from "./useCoverArtDisplay";
 
 const render = () =>
@@ -8,6 +8,29 @@ const render = () =>
 	});
 
 describe("useCoverArtDisplay", () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it("shows the previous image for at most a second after the change", () => {
+		vi.useFakeTimers();
+		const { result, rerender } = render();
+		act(() => result.current.onLoad("a"));
+
+		rerender({ url: "b" });
+		act(() => vi.advanceTimersByTime(600));
+		rerender({ url: "c" });
+		act(() => vi.advanceTimersByTime(399));
+		expect(result.current.visibleUrl).toBe("a");
+
+		act(() => vi.advanceTimersByTime(1));
+		expect(result.current.visibleUrl).toBeUndefined();
+		expect(result.current.pendingUrl).toBe("c");
+
+		act(() => result.current.onLoad("c"));
+		expect(result.current.visibleUrl).toBe("c");
+	});
+
 	it("keeps the previous image until the next one loads", () => {
 		const { result, rerender } = render();
 		act(() => result.current.onLoad("a"));

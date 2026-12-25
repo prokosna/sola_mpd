@@ -7,7 +7,10 @@ import { describe, expect, it } from "vitest";
 
 import { applyWorkspaceSettingsUpdate } from "./applyWorkspaceSettingsUpdate.js";
 
-const updateCoverArt = (patch: { webSourcesEnabled?: boolean }) => ({
+const updateCoverArt = (patch: {
+	webSourcesEnabled?: boolean;
+	musicbrainzContact?: string;
+}) => ({
 	case: "updateCoverArt" as const,
 	value: create(WorkspaceSettingsRequest_UpdateCoverArtSchema, patch),
 });
@@ -35,5 +38,20 @@ describe("applyWorkspaceSettingsUpdate", () => {
 		);
 
 		expect(result.coverArt?.webSourcesEnabled).toBe(true);
+	});
+
+	it("stores the contact trimmed, and can clear it", () => {
+		const set = applyWorkspaceSettingsUpdate(
+			settingsWith(true),
+			updateCoverArt({ musicbrainzContact: "  me@example.org " }),
+		);
+		expect(set.coverArt?.musicbrainzContact).toBe("me@example.org");
+		expect(set.coverArt?.webSourcesEnabled).toBe(true);
+
+		const cleared = applyWorkspaceSettingsUpdate(
+			set,
+			updateCoverArt({ musicbrainzContact: "" }),
+		);
+		expect(cleared.coverArt?.musicbrainzContact).toBe("");
 	});
 });

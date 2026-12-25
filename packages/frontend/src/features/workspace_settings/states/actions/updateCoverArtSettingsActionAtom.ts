@@ -5,6 +5,7 @@ import type { CoverArtSettingsPatch } from "../../repositories/WorkspaceSettings
 import { workspaceSettingsAsyncAtom } from "../atoms/workspaceSettingsAtom";
 import { workspaceSettingsRepositoryAtom } from "../atoms/workspaceSettingsRepositoryAtom";
 
+/** Resolves whether the change was saved. */
 export const updateCoverArtSettingsActionAtom = atom(
 	null,
 	async (get, set, patch: CoverArtSettingsPatch) => {
@@ -13,6 +14,7 @@ export const updateCoverArtSettingsActionAtom = atom(
 				workspaceSettingsRepositoryAtom,
 			).updateCoverArt(patch);
 			set(workspaceSettingsAsyncAtom, settings);
+			return true;
 		} catch (error) {
 			console.error(error);
 			showNotification({
@@ -20,6 +22,7 @@ export const updateCoverArtSettingsActionAtom = atom(
 				description: error instanceof Error ? error.message : String(error),
 				status: "error",
 			});
+			return false;
 		}
 	},
 );

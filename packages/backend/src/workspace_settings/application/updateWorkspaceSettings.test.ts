@@ -53,4 +53,19 @@ describe("updateWorkspaceSettings", () => {
 		).toThrow("disk full");
 		expect(notifier.changed).not.toHaveBeenCalled();
 	});
+
+	it("rejects an invalid contact without saving or notifying", () => {
+		const { repository, notifier } = setup();
+
+		expect(() =>
+			updateWorkspaceSettings(repository, notifier, {
+				case: "updateCoverArt",
+				value: create(WorkspaceSettingsRequest_UpdateCoverArtSchema, {
+					musicbrainzContact: "not a contact",
+				}),
+			}),
+		).toThrow("e-mail address");
+		expect(repository.save).not.toHaveBeenCalled();
+		expect(notifier.changed).not.toHaveBeenCalled();
+	});
 });

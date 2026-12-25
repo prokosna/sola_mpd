@@ -14,6 +14,14 @@ export interface MpdClient {
 	executeBulk: (requests: MpdRequest[]) => Promise<void>;
 	/** The entry URIs of a playlist, leading ones only if it is huge. The queue is untouched. */
 	listPlaylistEntries: (profile: MpdProfile, uri: string) => Promise<string[]>;
+	/**
+	 * Every value of every tag of one song, by MPD's tag names. Undefined when
+	 * the database has no such song.
+	 */
+	readSongTags: (
+		profile: MpdProfile,
+		path: string,
+	) => Promise<Record<string, string[]> | undefined>;
 	/** The picture tagged in the song file (MPD 0.22+). */
 	readEmbeddedPicture: (
 		profile: MpdProfile,

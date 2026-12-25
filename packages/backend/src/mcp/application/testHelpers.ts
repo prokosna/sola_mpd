@@ -49,6 +49,7 @@ export function makeMpdClient(
 		listPlaylistEntries: vi.fn(),
 		readEmbeddedPicture: vi.fn(),
 		readFolderPicture: vi.fn(),
+		readSongTags: vi.fn(),
 	};
 }
 

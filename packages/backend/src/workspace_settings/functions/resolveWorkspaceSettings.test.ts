@@ -21,4 +21,20 @@ describe("resolveWorkspaceSettings", () => {
 		expect(resolved).toEqual(stored);
 		expect(resolved.coverArt).not.toBe(stored.coverArt);
 	});
+
+	it.each([
+		["  me@example.org ", "me@example.org"],
+		["me@example.org\r\n", "me@example.org"],
+		["   ", ""],
+		["not a contact", ""],
+		["me@example.org\r\nX-Header: 1", ""],
+	])("resolves the stored contact %j to %j", (stored, resolved) => {
+		const settings = resolveWorkspaceSettings(
+			create(WorkspaceSettingsSchema, {
+				coverArt: { musicbrainzContact: stored },
+			}),
+		);
+
+		expect(settings.coverArt?.musicbrainzContact).toBe(resolved);
+	});
 });

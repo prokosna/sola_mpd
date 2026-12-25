@@ -4,7 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 import { currentSongCoverArtUrlAtom } from "./currentSongCoverArtUrlAtom";
 
 const atoms = vi.hoisted(() => ({
-	settings: undefined as { webSourcesEnabled: boolean } | undefined,
+	settings: undefined as
+		| { webSourcesEnabled: boolean; musicbrainzContact: string }
+		| undefined,
 	stats: undefined as { lastUpdated?: { seconds: bigint } } | undefined,
 }));
 
@@ -23,7 +25,7 @@ const stats = { lastUpdated: { seconds: 12n } };
 
 describe("currentSongCoverArtUrlAtom", () => {
 	it.each([
-		["stats", undefined, { webSourcesEnabled: false }],
+		["stats", undefined, { webSourcesEnabled: false, musicbrainzContact: "" }],
 		["workspace settings", stats, undefined],
 	])("is undefined until %s are loaded", (_label, loaded, settings) => {
 		atoms.stats = loaded;
@@ -33,18 +35,20 @@ describe("currentSongCoverArtUrlAtom", () => {
 	});
 
 	it.each([
-		[false, "w0"],
-		[true, "w1"],
+		[false, "", "w0"],
+		[true, "", "w1"],
+		[true, "me@example.org", "w2"],
 	])(
-		"names the policy for web sources %s as %s",
-		(webSourcesEnabled, policy) => {
+		"names the policy for web sources %s and contact %j as %s",
+		(webSourcesEnabled, musicbrainzContact, policy) => {
 			atoms.stats = stats;
-			atoms.settings = { webSourcesEnabled };
+			atoms.settings = { webSourcesEnabled, musicbrainzContact };
 
 			const url = createStore().get(currentSongCoverArtUrlAtom) ?? "";
 
 			const params = new URL(url, "http://localhost").searchParams;
 			expect([params.get("v"), params.get("policy")]).toEqual(["12", policy]);
+			expect(url).not.toContain("example.org");
 		},
 	);
 });
