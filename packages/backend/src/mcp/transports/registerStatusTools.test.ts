@@ -11,7 +11,11 @@ import {
 	makeProfile,
 } from "../application/testHelpers.js";
 import { registerStatusTools } from "./registerStatusTools.js";
-import { createFakeMcpServer, parseToolJson } from "./testHelpers.js";
+import {
+	createFakeMcpServer,
+	makeRadioStationToolDeps,
+	parseToolJson,
+} from "./testHelpers.js";
 
 vi.mock("../application/currentMpdProfile.js", () => ({
 	NoCurrentMpdProfileError: class extends Error {
@@ -67,6 +71,7 @@ describe("registerStatusTools / mpd_status", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("mpd_status");
@@ -94,6 +99,7 @@ describe("registerStatusTools / mpd_status", () => {
 			mpdClient: makeMpdClient(() => makeMpdResponse({})),
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("mpd_status");
@@ -124,6 +130,7 @@ describe("registerStatusTools / mpd_stats", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("mpd_stats");
@@ -154,6 +161,7 @@ describe("registerStatusTools / mpd_stats", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("mpd_stats");

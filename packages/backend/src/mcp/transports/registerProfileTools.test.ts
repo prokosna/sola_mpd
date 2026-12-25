@@ -13,7 +13,11 @@ import {
 	makeMpdResponse,
 } from "../application/testHelpers.js";
 import { registerProfileTools } from "./registerProfileTools.js";
-import { createFakeMcpServer, parseToolJson } from "./testHelpers.js";
+import {
+	createFakeMcpServer,
+	makeRadioStationToolDeps,
+	parseToolJson,
+} from "./testHelpers.js";
 
 vi.mock("../application/currentMpdProfile.js", () => ({
 	NoCurrentMpdProfileError: class NoCurrentMpdProfileError extends Error {
@@ -57,6 +61,7 @@ describe("registerProfileTools / mpd_profiles", () => {
 			mpdClient: makeMpdClient(() => makeMpdResponse({})),
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("mpd_profiles");
@@ -79,6 +84,7 @@ describe("registerProfileTools / mpd_profiles", () => {
 			mpdClient: makeMpdClient(() => makeMpdResponse({})),
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("mpd_profiles");

@@ -1,4 +1,8 @@
+import { create } from "@bufbuild/protobuf";
 import type { CallToolResult } from "@modelcontextprotocol/server";
+import { RadioStationsSchema } from "@sola_mpd/shared/src/models/radio_station_pb.js";
+
+import type { RegisterMcpToolsDeps } from "./mcpToolHelpers.js";
 
 export type CapturedTool = {
 	name: string;
@@ -43,4 +47,19 @@ export function parseToolJson<T = unknown>(result: CallToolResult): T {
 		throw new Error("expected text content");
 	}
 	return JSON.parse(text.text) as T;
+}
+
+/** For tests of tools that never reach radio stations. */
+export function makeRadioStationToolDeps(): Pick<
+	RegisterMcpToolsDeps,
+	"radioStationRepository" | "radioStationsChangeNotifier" | "idGenerator"
+> {
+	return {
+		radioStationRepository: {
+			get: () => create(RadioStationsSchema),
+			update: () => {},
+		},
+		radioStationsChangeNotifier: { changed: () => {} },
+		idGenerator: { generate: () => "id" },
+	};
 }

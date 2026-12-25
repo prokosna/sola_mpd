@@ -8,7 +8,11 @@ import {
 	makeProfile,
 } from "../application/testHelpers.js";
 import { registerLibrarySqlTools } from "./registerLibrarySqlTools.js";
-import { createFakeMcpServer, parseToolJson } from "./testHelpers.js";
+import {
+	createFakeMcpServer,
+	makeRadioStationToolDeps,
+	parseToolJson,
+} from "./testHelpers.js";
 
 vi.mock("../application/currentMpdProfile.js", () => ({
 	NoCurrentMpdProfileError: class extends Error {},
@@ -50,6 +54,7 @@ describe("registerLibrarySqlTools / library_query_sql", () => {
 			mpdClient: makeMpdClientWithListAll(),
 			libraryIndexRegistry: makeLibraryIndexRegistry(libraryIndex),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 		const result = await server.call("library_query_sql", {
 			sql: "SELECT 1 AS c",
@@ -82,6 +87,7 @@ describe("registerLibrarySqlTools / library_query_sql", () => {
 			mpdClient,
 			libraryIndexRegistry: makeLibraryIndexRegistry(libraryIndex),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 		const result = await server.call("library_query_sql", {
 			sql: "DELETE FROM songs",
@@ -107,6 +113,7 @@ describe("registerLibrarySqlTools / library_index_stats", () => {
 			mpdClient: makeMpdClientWithListAll(),
 			libraryIndexRegistry: makeLibraryIndexRegistry(libraryIndex),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 		const result = await server.call("library_index_stats");
 		const body = parseToolJson<{ song_count: number }>(result);
