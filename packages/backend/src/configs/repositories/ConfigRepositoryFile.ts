@@ -59,7 +59,7 @@ import {
 	migrateConfigDocument,
 } from "../functions/migrateConfigDocument.js";
 import { preserveDeprecatedConfigFields } from "../functions/preserveDeprecatedConfigFields.js";
-import { backupDbDirectory } from "../utils/backupDbDirectory.js";
+import { backupDbDirectory, backupDbFile } from "../utils/backupDbDirectory.js";
 import type {
 	ConfigRepositories,
 	ConfigRepository,
@@ -78,18 +78,27 @@ function backupDbDirectoryOnce(dbDirectory: string) {
 	backupDbDirectory(dbDirectory);
 }
 
+/** Run on a document read from disk; each problem is logged with the file. */
+export type ConfigDocumentSanitizer<T> = (document: T) => {
+	document: T;
+	problems: string[];
+};
+
 export class ConfigRepositoryFile<T extends Message & { schemaVersion: number }>
 	implements ConfigRepository<T>
 {
 	private localCache: T;
 	private readonly localFilePath: string;
+	// Set while the file holds content that loading left out of the cache.
+	private isOriginalUnsaved = false;
 
 	constructor(
 		private readonly dbDirectory: string,
-		fileName: string,
+		private readonly fileName: string,
 		private schema: GenMessage<T>,
 		private configKey: ConfigKey,
 		defaultValue: T,
+		sanitize?: ConfigDocumentSanitizer<T>,
 	) {
 		this.localFilePath = path.join(dbDirectory, fileName);
 		const dirPath = path.dirname(this.localFilePath);
@@ -116,9 +125,11 @@ export class ConfigRepositoryFile<T extends Message & { schemaVersion: number }>
 			}
 			// Without this, a field the schema no longer knows rejects the whole
 			// document and the catch below fails startup.
-			this.localCache = fromJson(schema, fileContentJson, {
+			const parsed = fromJson(schema, fileContentJson, {
 				ignoreUnknownFields: true,
 			});
+			this.localCache =
+				sanitize === undefined ? parsed : this.applySanitizer(sanitize, parsed);
 		} catch (err) {
 			if ((err as NodeJS.ErrnoException).code === "ENOENT") {
 				this.localCache = defaultValue;
@@ -137,6 +148,15 @@ export class ConfigRepositoryFile<T extends Message & { schemaVersion: number }>
 		return this.localCache;
 	}
 
+	private applySanitizer(sanitize: ConfigDocumentSanitizer<T>, parsed: T): T {
+		const { document, problems } = sanitize(parsed);
+		for (const problem of problems) {
+			console.warn(`${path.resolve(this.localFilePath)}: ${problem}`);
+		}
+		this.isOriginalUnsaved = problems.length > 0;
+		return document;
+	}
+
 	update(value: T) {
 		const next = preserveDeprecatedConfigFields(
 			this.configKey,
@@ -149,6 +169,10 @@ export class ConfigRepositoryFile<T extends Message & { schemaVersion: number }>
 
 	private save(value: T) {
 		backupDbDirectoryOnce(this.dbDirectory);
+		if (this.isOriginalUnsaved) {
+			backupDbFile(this.dbDirectory, this.fileName);
+			this.isOriginalUnsaved = false;
+		}
 
 		value.schemaVersion = getConfigDocumentCurrentVersion(this.configKey);
 
