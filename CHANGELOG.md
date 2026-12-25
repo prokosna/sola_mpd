@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.19.0](https://github.com/prokosna/sola_mpd/compare/v4.18.0...v4.19.0) (2026-12-25)
+
+
+### Features
+
+* add radio stations ([#527](https://github.com/prokosna/sola_mpd/issues/527)) ([b2c6ac9](https://github.com/prokosna/sola_mpd/commit/b2c6ac9662fe90ce83c958ee0900773e6bcca8cd))
+* add server-side workspace settings ([#536](https://github.com/prokosna/sola_mpd/issues/536)) ([891ea91](https://github.com/prokosna/sola_mpd/commit/891ea914db028dad6af8e5334a6da935de5bc1ea))
+* **backend:** add MCP tools for radio stations ([#540](https://github.com/prokosna/sola_mpd/issues/540)) ([35ee4b1](https://github.com/prokosna/sola_mpd/commit/35ee4b15f545f970ce5e100c7ed606beb775eaec))
+* fetch missing cover art from the web when enabled ([#543](https://github.com/prokosna/sola_mpd/issues/543)) ([7a19b20](https://github.com/prokosna/sola_mpd/commit/7a19b20f47593e8b93d4351511acc2fa2cdd3b05))
+* name radio rows queued from a station's playlist URL ([#537](https://github.com/prokosna/sola_mpd/issues/537)) ([2c76112](https://github.com/prokosna/sola_mpd/commit/2c76112fe8187a4b5f8ee5f7396d527aebc56341))
+* show internet streams with their station name and live title ([#526](https://github.com/prokosna/sola_mpd/issues/526)) ([da57e1a](https://github.com/prokosna/sola_mpd/commit/da57e1a2245fdaa22c4dc8113ba2ab5918ce448a))
+* show the playing song's cover art ([#529](https://github.com/prokosna/sola_mpd/issues/529)) ([a76b34d](https://github.com/prokosna/sola_mpd/commit/a76b34dbde211085b0257c94e9045820139a8b23))
+
+
+### Bug Fixes
+
+* **backend:** skip invalid stored radio stations when loading them ([#539](https://github.com/prokosna/sola_mpd/issues/539)) ([b81d059](https://github.com/prokosna/sola_mpd/commit/b81d059a3bcc18d6d062f6d163ac5f641fc6382c))
+* **deps:** update engine.io and ws to fix denial-of-service vulnerabilities ([#546](https://github.com/prokosna/sola_mpd/issues/546)) ([d2a3b2e](https://github.com/prokosna/sola_mpd/commit/d2a3b2e72c954e9db5feb06640538baa28ab6f0d))
+* **frontend:** keep the song table from scrolling while a column is resized ([#531](https://github.com/prokosna/sola_mpd/issues/531)) ([5866848](https://github.com/prokosna/sola_mpd/commit/58668480641456ca003a24ffc8651a9618f6c20c))
+* **frontend:** show a stream's name in full-width song tables ([#535](https://github.com/prokosna/sola_mpd/issues/535)) ([c124f0d](https://github.com/prokosna/sola_mpd/commit/c124f0d35de0199b3badd53a8d622b28b1d9209e))
+* queue a radio station as exactly one entry ([#532](https://github.com/prokosna/sola_mpd/issues/532)) ([20cfadc](https://github.com/prokosna/sola_mpd/commit/20cfadc101b7a0ac63683a20f02c20231e576b4f))
+
 ## [4.18.0](https://github.com/prokosna/sola_mpd/compare/v4.17.0...v4.18.0) (2026-12-23)
 
 
