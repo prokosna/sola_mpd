@@ -1,4 +1,3 @@
-import { findMusicBrainzContactError } from "@sola_mpd/shared/src/functions/musicBrainzContact.js";
 import type { HttpClient } from "../../lib/http/HttpClient.js";
 import {
 	buildReleaseGroupQuery,
@@ -10,6 +9,8 @@ import type { ReleaseGroupCatalog } from "./ReleaseGroupCatalog.js";
 
 const HOST = "musicbrainz.org";
 const MAX_BYTES = 1024 * 1024;
+// MusicBrainz asks for a way to reach the application's maintainers.
+const PROJECT_URL = "https://github.com/prokosna/sola_mpd";
 
 export class ReleaseGroupCatalogMusicBrainz implements ReleaseGroupCatalog {
 	constructor(
@@ -19,17 +20,8 @@ export class ReleaseGroupCatalogMusicBrainz implements ReleaseGroupCatalog {
 
 	async findReleaseGroupIds(
 		album: AlbumName,
-		contact: string,
 		options: { isStillWanted?: () => boolean } = {},
 	): Promise<string[]> {
-		// A bad value would be echoed in the header error of the HTTP library.
-		if (
-			contact === "" ||
-			contact !== contact.trim() ||
-			findMusicBrainzContactError(contact) !== undefined
-		) {
-			throw new Error("The MusicBrainz contact is missing or invalid");
-		}
 		const params = new URLSearchParams({
 			query: buildReleaseGroupQuery(album),
 			fmt: "json",
@@ -40,7 +32,7 @@ export class ReleaseGroupCatalogMusicBrainz implements ReleaseGroupCatalog {
 			{
 				headers: {
 					Accept: "application/json",
-					"User-Agent": `sola_mpd/${this.appVersion} ( ${contact} )`,
+					"User-Agent": `sola_mpd/${this.appVersion} ( ${PROJECT_URL} )`,
 				},
 				maxBytes: MAX_BYTES,
 				allowedHosts: [HOST],

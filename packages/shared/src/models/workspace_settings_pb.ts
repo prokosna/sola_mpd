@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file workspace_settings.proto.
  */
 export const file_workspace_settings: GenFile = /*@__PURE__*/
-  fileDesc("Chh3b3Jrc3BhY2Vfc2V0dGluZ3MucHJvdG8iUQoRV29ya3NwYWNlU2V0dGluZ3MSFgoOc2NoZW1hX3ZlcnNpb24YASABKA0SJAoJY292ZXJfYXJ0GAIgASgLMhEuQ292ZXJBcnRTZXR0aW5ncyJMChBDb3ZlckFydFNldHRpbmdzEhsKE3dlYl9zb3VyY2VzX2VuYWJsZWQYASABKAgSGwoTbXVzaWNicmFpbnpfY29udGFjdBgCIAEoCSKnAgoYV29ya3NwYWNlU2V0dGluZ3NSZXF1ZXN0EiwKA2dldBgBIAEoCzIdLldvcmtzcGFjZVNldHRpbmdzUmVxdWVzdC5HZXRIABJEChB1cGRhdGVfY292ZXJfYXJ0GAIgASgLMiguV29ya3NwYWNlU2V0dGluZ3NSZXF1ZXN0LlVwZGF0ZUNvdmVyQXJ0SAAaBQoDR2V0GoQBCg5VcGRhdGVDb3ZlckFydBIgChN3ZWJfc291cmNlc19lbmFibGVkGAEgASgISACIAQESIAoTbXVzaWNicmFpbnpfY29udGFjdBgCIAEoCUgBiAEBQhYKFF93ZWJfc291cmNlc19lbmFibGVkQhYKFF9tdXNpY2JyYWluel9jb250YWN0QgkKB2NvbW1hbmQiKQoWV29ya3NwYWNlU2V0dGluZ3NFcnJvchIPCgdtZXNzYWdlGAEgASgJIncKGVdvcmtzcGFjZVNldHRpbmdzUmVzcG9uc2USJgoIc2V0dGluZ3MYASABKAsyEi5Xb3Jrc3BhY2VTZXR0aW5nc0gAEigKBWVycm9yGAIgASgLMhcuV29ya3NwYWNlU2V0dGluZ3NFcnJvckgAQggKBnJlc3VsdGIGcHJvdG8z");
+  fileDesc("Chh3b3Jrc3BhY2Vfc2V0dGluZ3MucHJvdG8iUQoRV29ya3NwYWNlU2V0dGluZ3MSFgoOc2NoZW1hX3ZlcnNpb24YASABKA0SJAoJY292ZXJfYXJ0GAIgASgLMhEuQ292ZXJBcnRTZXR0aW5ncyIvChBDb3ZlckFydFNldHRpbmdzEhsKE3dlYl9zb3VyY2VzX2VuYWJsZWQYASABKAgi7AEKGFdvcmtzcGFjZVNldHRpbmdzUmVxdWVzdBIsCgNnZXQYASABKAsyHS5Xb3Jrc3BhY2VTZXR0aW5nc1JlcXVlc3QuR2V0SAASRAoQdXBkYXRlX2NvdmVyX2FydBgCIAEoCzIoLldvcmtzcGFjZVNldHRpbmdzUmVxdWVzdC5VcGRhdGVDb3ZlckFydEgAGgUKA0dldBpKCg5VcGRhdGVDb3ZlckFydBIgChN3ZWJfc291cmNlc19lbmFibGVkGAEgASgISACIAQFCFgoUX3dlYl9zb3VyY2VzX2VuYWJsZWRCCQoHY29tbWFuZCIpChZXb3Jrc3BhY2VTZXR0aW5nc0Vycm9yEg8KB21lc3NhZ2UYASABKAkidwoZV29ya3NwYWNlU2V0dGluZ3NSZXNwb25zZRImCghzZXR0aW5ncxgBIAEoCzISLldvcmtzcGFjZVNldHRpbmdzSAASKAoFZXJyb3IYAiABKAsyFy5Xb3Jrc3BhY2VTZXR0aW5nc0Vycm9ySABCCAoGcmVzdWx0YgZwcm90bzM");
 
 /**
  * Persisted. Lightweight settings shared by every device: flags, choices,
@@ -46,13 +46,6 @@ export type CoverArtSettings = Message<"CoverArtSettings"> & {
    * @generated from field: bool web_sources_enabled = 1;
    */
   webSourcesEnabled: boolean;
-
-  /**
-   * Sent to MusicBrainz in the User-Agent. Empty = MusicBrainz is not used.
-   *
-   * @generated from field: string musicbrainz_contact = 2;
-   */
-  musicbrainzContact: string;
 };
 
 /**
@@ -114,11 +107,6 @@ export type WorkspaceSettingsRequest_UpdateCoverArt = Message<"WorkspaceSettings
    * @generated from field: optional bool web_sources_enabled = 1;
    */
   webSourcesEnabled?: boolean | undefined;
-
-  /**
-   * @generated from field: optional string musicbrainz_contact = 2;
-   */
-  musicbrainzContact?: string | undefined;
 };
 
 /**

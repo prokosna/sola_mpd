@@ -83,17 +83,12 @@ export async function findWebCoverArt({
 		}
 		return undefined;
 	};
-	const search = async (name: AlbumName, contact: string) => {
-		const isStillWanted = () =>
-			isEnabled() &&
-			workspaceSettings.get().coverArt?.musicbrainzContact === contact;
+	const search = async (name: AlbumName) => {
 		const ids = await attempt(() =>
 			releaseGroupIdsCache.getOrLoad(albumNameKey(name), async () => {
-				const value = await releaseGroupCatalog.findReleaseGroupIds(
-					name,
-					contact,
-					{ isStillWanted },
-				);
+				const value = await releaseGroupCatalog.findReleaseGroupIds(name, {
+					isStillWanted: isEnabled,
+				});
 				return { value, maxAgeMs: webLookupMaxAgeMs(value.length > 0) };
 			}),
 		);
@@ -103,9 +98,8 @@ export async function findWebCoverArt({
 	let coverArt = await findFirst(taggedAlbumRefs(identity));
 	if (coverArt === undefined) {
 		const name = searchableAlbumName(identity);
-		const contact = workspaceSettings.get().coverArt?.musicbrainzContact;
-		if (name !== undefined && contact && isEnabled()) {
-			coverArt = await findFirst(await search(name, contact));
+		if (name !== undefined && isEnabled()) {
+			coverArt = await findFirst(await search(name));
 		}
 	}
 	// Switching web sources off mid-way is an answer, not a failure.

@@ -8,34 +8,49 @@ import {
 } from "./HttpClient.js";
 
 const MAX_WAITING = 3;
+const MAX_RETRY_WAIT_MS = 5000;
+const MIN_RETRY_WAIT_MS = 1000;
+const RETRY_BUDGET_MS = 20_000;
 const COOLDOWN_MS = 30_000;
 const MAX_COOLDOWN_MS = 5 * 60_000;
 
 type Waiting = {
+	/** Arrival order, which a retry keeps. */
+	order: number;
+	/** A retry may not start later than this. */
+	retryDeadline: number;
+	/** The last answer of a request that is waiting to be retried. */
+	busyResponse?: HttpResponse;
 	isStillWanted?: () => boolean;
 	start: () => void;
+	resolve: (response: HttpResponse) => void;
 	reject: (error: unknown) => void;
 };
 
-function cooldownMs(retryAfter: string | undefined, now: number): number {
-	const value = retryAfter?.trim() ?? "";
+/** How long a Retry-After header asks to wait; undefined when it does not say. */
+function retryAfterMs(
+	header: string | undefined,
+	now: number,
+): number | undefined {
+	const value = header?.trim() ?? "";
 	const ms = /^\d+$/.test(value)
 		? Number(value) * 1000
 		: Date.parse(value) - now;
-	return Number.isFinite(ms) && ms >= 0
-		? Math.min(ms, MAX_COOLDOWN_MS)
-		: COOLDOWN_MS;
+	return ms >= 0 ? ms : undefined;
 }
 
 /**
- * Spaces out request starts and backs off from a server that is busy or out of
- * reach. A request beyond the waiting limit displaces the oldest waiting one.
+ * Spaces out request starts. The newest waiting request, the likeliest still to
+ * be wanted, goes first; beyond the limit the oldest is displaced. A short 503 or
+ * 429 is retried within a time budget, else returned; a long or unstated wait,
+ * or a failure, rejects everything for a while.
  */
 export class HttpClientThrottled implements HttpClient {
 	private readonly waiting: Waiting[] = [];
 	private nextStartAt = 0;
 	private cooldownUntil = 0;
 	private isDraining = false;
+	private requestCount = 0;
 
 	constructor(
 		private readonly httpClient: HttpClient,
@@ -48,20 +63,42 @@ export class HttpClientThrottled implements HttpClient {
 				reject(this.coolingDownError());
 				return;
 			}
-			this.waiting.push({
+			const request: Waiting = {
+				order: this.requestCount++,
+				retryDeadline: this.options.clock.now() + RETRY_BUDGET_MS,
 				isStillWanted: options.isStillWanted,
 				start: () => {
-					this.send(url, options).then(resolve, reject);
+					this.send(url, options).then(({ response, isRetryable }) => {
+						// Checked here, in the same turn as the enqueueing: another request may
+						// have started a cooldown. `nextStartAt` is the earliest retry start.
+						if (
+							isRetryable &&
+							this.options.clock.now() >= this.cooldownUntil &&
+							this.nextStartAt <= request.retryDeadline
+						) {
+							request.busyResponse = response;
+							this.enqueue(request);
+						} else {
+							resolve(response);
+						}
+					}, reject);
 				},
+				resolve,
 				reject,
-			});
-			void this.drain();
-			while (this.waiting.length > MAX_WAITING) {
-				this.waiting
-					.shift()
-					?.reject(new HttpRequestSkippedError("Too many waiting requests"));
-			}
+			};
+			this.enqueue(request);
 		});
+	}
+
+	private enqueue(request: Waiting): void {
+		const newer = this.waiting.findIndex(({ order }) => order > request.order);
+		this.waiting.splice(newer === -1 ? this.waiting.length : newer, 0, request);
+		void this.drain();
+		while (this.waiting.length > MAX_WAITING) {
+			this.waiting
+				.shift()
+				?.reject(new HttpRequestSkippedError("Too many waiting requests"));
+		}
 	}
 
 	/** Starts every request that is due before its first suspension. */
@@ -77,8 +114,12 @@ export class HttpClientThrottled implements HttpClient {
 				await clock.sleep(delay);
 				continue;
 			}
-			const next = this.waiting.shift() as Waiting;
+			const next = this.waiting.pop() as Waiting;
 			try {
+				if (next.busyResponse && clock.now() > next.retryDeadline) {
+					next.resolve(next.busyResponse);
+					continue;
+				}
 				if (next.isStillWanted?.() === false) {
 					next.reject(new HttpRequestSkippedError("No longer wanted"));
 					continue;
@@ -95,15 +136,14 @@ export class HttpClientThrottled implements HttpClient {
 	private async send(
 		url: string,
 		options: HttpRequestOptions,
-	): Promise<HttpResponse> {
+	): Promise<{ response: HttpResponse; isRetryable: boolean }> {
 		try {
 			const response = await this.httpClient.get(url, options);
-			if (response.status === 503 || response.status === 429) {
-				this.coolDown(
-					cooldownMs(response.headers.retryAfter, this.options.clock.now()),
-				);
-			}
-			return response;
+			const isBusy = response.status === 503 || response.status === 429;
+			return {
+				response,
+				isRetryable: isBusy && this.backOff(response.headers.retryAfter),
+			};
 		} catch (error) {
 			if (!(error instanceof HttpPolicyError)) {
 				this.coolDown(COOLDOWN_MS);
@@ -112,13 +152,31 @@ export class HttpClientThrottled implements HttpClient {
 		}
 	}
 
+	/** True when the wait is short enough to try the request again. */
+	private backOff(retryAfter: string | undefined): boolean {
+		const now = this.options.clock.now();
+		const ms = retryAfterMs(retryAfter, now);
+		if (ms === undefined || ms > MAX_RETRY_WAIT_MS) {
+			this.coolDown(Math.min(ms ?? COOLDOWN_MS, MAX_COOLDOWN_MS));
+			return false;
+		}
+		// The floor keeps a client without an interval from retrying in a loop.
+		this.nextStartAt = Math.max(
+			this.nextStartAt,
+			now + Math.max(ms, MIN_RETRY_WAIT_MS),
+		);
+		return true;
+	}
+
 	private coolDown(ms: number): void {
 		this.cooldownUntil = Math.max(
 			this.cooldownUntil,
 			this.options.clock.now() + ms,
 		);
-		if (ms > 0) {
-			for (const waiting of this.waiting.splice(0)) {
+		for (const waiting of this.waiting.splice(0)) {
+			if (waiting.busyResponse) {
+				waiting.resolve(waiting.busyResponse);
+			} else {
 				waiting.reject(this.coolingDownError());
 			}
 		}

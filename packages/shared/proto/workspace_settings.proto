@@ -10,8 +10,6 @@ message WorkspaceSettings {
 
 message CoverArtSettings {
   bool web_sources_enabled = 1;
-  // Sent to MusicBrainz in the User-Agent. Empty = MusicBrainz is not used.
-  string musicbrainz_contact = 2;
 }
 
 message WorkspaceSettingsRequest {
@@ -19,7 +17,6 @@ message WorkspaceSettingsRequest {
   // Only the fields that are set are changed.
   message UpdateCoverArt {
     optional bool web_sources_enabled = 1;
-    optional string musicbrainz_contact = 2;
   }
   oneof command {
     Get get = 1;

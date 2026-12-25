@@ -10,7 +10,6 @@ import { findWebCoverArt } from "./findWebCoverArt.js";
 const RELEASE = "0000000a-1111-2222-3333-444444444444";
 const GROUP = "0000000b-1111-2222-3333-444444444444";
 const FOUND = "0000000c-1111-2222-3333-444444444444";
-const CONTACT = "me@example.org";
 const DAY_MS = 86_400_000;
 
 const web: CoverArt = { data: new Uint8Array([2]), mimeType: "image/jpeg" };
@@ -25,7 +24,7 @@ const tags = {
 
 function setup() {
 	const { clock, advance } = createFakeClock();
-	const settings = { webSourcesEnabled: true, musicbrainzContact: "" };
+	const settings = { webSourcesEnabled: true };
 	const createCache = <V>() =>
 		new LoadingCacheMemory<V>({ maxBytes: 100_000, sizeOf: () => 1, clock });
 	const mpdClient = {
@@ -42,7 +41,6 @@ function setup() {
 		findReleaseGroupIds: vi.fn(
 			async (
 				_album: AlbumName,
-				_contact: string,
 				_options?: { isStillWanted?: () => boolean },
 			): Promise<string[]> => [FOUND],
 		),
@@ -71,7 +69,6 @@ describe("findWebCoverArt", () => {
 	it("reads and sends nothing while web sources are off", async () => {
 		const test = setup();
 		test.settings.webSourcesEnabled = false;
-		test.settings.musicbrainzContact = CONTACT;
 
 		await expect(test.lookUp()).resolves.toBeUndefined();
 		expect(test.mpdClient.readSongTags).not.toHaveBeenCalled();
@@ -87,14 +84,13 @@ describe("findWebCoverArt", () => {
 		expect(test.requested()).toEqual([]);
 	});
 
-	it("unwants a waiting search once the contact changes", async () => {
+	it("unwants a waiting search once web sources are switched off", async () => {
 		const test = setup();
-		test.settings.musicbrainzContact = CONTACT;
 		const wanted: (boolean | undefined)[] = [];
 		test.releaseGroupCatalog.findReleaseGroupIds.mockImplementation(
-			async (_album, _contact, options) => {
+			async (_album, options) => {
 				wanted.push(options?.isStillWanted?.());
-				test.settings.musicbrainzContact = "";
+				test.settings.webSourcesEnabled = false;
 				wanted.push(options?.isStillWanted?.());
 				return [];
 			},
@@ -115,16 +111,8 @@ describe("findWebCoverArt", () => {
 		expect(test.requested()).toEqual([RELEASE, GROUP]);
 	});
 
-	it("never searches by name without a contact", async () => {
+	it("searches by name after the IDs, with only the switch on", async () => {
 		const test = setup();
-
-		await expect(test.lookUp()).resolves.toBeUndefined();
-		expect(test.releaseGroupCatalog.findReleaseGroupIds).not.toHaveBeenCalled();
-	});
-
-	it("searches by name after the IDs, with a contact", async () => {
-		const test = setup();
-		test.settings.musicbrainzContact = CONTACT;
 		test.albumCoverSource.findFrontCover.mockImplementation(async (album) =>
 			album.id === FOUND ? web : undefined,
 		);
@@ -134,7 +122,6 @@ describe("findWebCoverArt", () => {
 			test.releaseGroupCatalog.findReleaseGroupIds,
 		).toHaveBeenCalledExactlyOnceWith(
 			{ album: "Blue", artists: ["A"] },
-			CONTACT,
 			expect.anything(),
 		);
 		expect(test.requested()).toEqual([RELEASE, GROUP, FOUND]);
@@ -142,7 +129,6 @@ describe("findWebCoverArt", () => {
 
 	it("keeps misses for a day and hits for a week", async () => {
 		const test = setup();
-		test.settings.musicbrainzContact = CONTACT;
 		test.releaseGroupCatalog.findReleaseGroupIds.mockResolvedValue([]);
 
 		await test.lookUp();
@@ -177,7 +163,6 @@ describe("findWebCoverArt", () => {
 		"rejects and asks again later when %s fails and nothing is found",
 		async (failing) => {
 			const test = setup();
-			test.settings.musicbrainzContact = CONTACT;
 			const fail = async () => {
 				throw new Error("boom");
 			};
@@ -196,7 +181,6 @@ describe("findWebCoverArt", () => {
 
 	it("stops asking once web sources are switched off", async () => {
 		const test = setup();
-		test.settings.musicbrainzContact = CONTACT;
 		test.albumCoverSource.findFrontCover.mockImplementationOnce(async () => {
 			test.settings.webSourcesEnabled = false;
 			return web;

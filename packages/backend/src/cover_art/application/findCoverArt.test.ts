@@ -12,7 +12,6 @@ import type { AlbumRef, CoverArt } from "../types/coverArt.js";
 import { findCoverArt, UnknownCoverArtProfileError } from "./findCoverArt.js";
 
 const RELEASE = "0000000a-1111-2222-3333-444444444444";
-const CONTACT = "me@example.org";
 
 const local: CoverArt = { data: new Uint8Array([1]), mimeType: "image/png" };
 const web: CoverArt = { data: new Uint8Array([2]), mimeType: "image/jpeg" };
@@ -25,7 +24,7 @@ const tags = { MUSICBRAINZ_ALBUMID: [RELEASE], Album: ["Blue"], Artist: ["A"] };
 
 function setup() {
 	const { clock } = createFakeClock();
-	const settings = { webSourcesEnabled: true, musicbrainzContact: "" };
+	const settings = { webSourcesEnabled: true };
 	const createCache = <V>() =>
 		new LoadingCacheMemory<V>({ maxBytes: 100_000, sizeOf: () => 1, clock });
 	const songCoverArtSource = {
@@ -102,7 +101,6 @@ describe("findCoverArt", () => {
 	it("sends nothing to the web while web sources are off", async () => {
 		const test = setup();
 		test.settings.webSourcesEnabled = false;
-		test.settings.musicbrainzContact = CONTACT;
 
 		await expect(test.lookUp({ expectedPolicyTag: "w0" })).resolves.toEqual({
 			isPolicyCurrent: true,

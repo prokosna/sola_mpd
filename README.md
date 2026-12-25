@@ -20,7 +20,7 @@ This client has the following features:
 - [x] Intuitive song table editing (powered by [AG Grid](https://www.ag-grid.com/))
 - [x] Multiple MPD servers
 - [x] Cover art
-  - From your music files and folders. Optionally (off by default), missing covers are fetched from the [Cover Art Archive](https://coverartarchive.org/), by MusicBrainz tags, or by album name once you enter your contact for MusicBrainz in the shared settings
+  - From your music files and folders. Optionally (off by default), missing covers are fetched from the [Cover Art Archive](https://coverartarchive.org/), by the album IDs in your MusicBrainz tags, or by artist and album name through [MusicBrainz](https://musicbrainz.org/). Turn it on in the shared settings
 - [x] Dark theme
 - [x] All songs (Simple full-text search)
 - [x] Responsive layout for tablets

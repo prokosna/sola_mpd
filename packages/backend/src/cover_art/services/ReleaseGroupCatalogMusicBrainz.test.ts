@@ -24,7 +24,7 @@ function setup(body: string, status = 200) {
 }
 
 describe("ReleaseGroupCatalogMusicBrainz", () => {
-	it("searches with the contact in the User-Agent only", async () => {
+	it("identifies the application and searches by name", async () => {
 		const { get, catalog } = setup(
 			JSON.stringify({
 				"release-groups": [
@@ -37,9 +37,7 @@ describe("ReleaseGroupCatalogMusicBrainz", () => {
 			}),
 		);
 
-		await expect(
-			catalog.findReleaseGroupIds(album, "me@example.org"),
-		).resolves.toEqual([id]);
+		await expect(catalog.findReleaseGroupIds(album)).resolves.toEqual([id]);
 
 		const [url, options] = get.mock.calls[0];
 		const parsed = new URL(url);
@@ -51,29 +49,13 @@ describe("ReleaseGroupCatalogMusicBrainz", () => {
 			fmt: "json",
 			limit: "10",
 		});
-		expect(url).not.toContain("example.org");
 		expect(options).toMatchObject({
-			headers: { "User-Agent": "sola_mpd/1.2.3 ( me@example.org )" },
+			headers: {
+				"User-Agent": "sola_mpd/1.2.3 ( https://github.com/prokosna/sola_mpd )",
+			},
 			maxBytes: 1024 * 1024,
 			allowedHosts: ["musicbrainz.org"],
 		});
-	});
-
-	it.each([
-		"",
-		"   ",
-		" me@example.org",
-		"me@example.org\r\n",
-		"a\nb@example.org",
-		"not a contact",
-	])("does not send anything with the contact %j", async (contact) => {
-		const { get, catalog } = setup("{}");
-
-		await expect(catalog.findReleaseGroupIds(album, contact)).rejects.toThrow(
-			// The whole message: it must not repeat the contact.
-			/^The MusicBrainz contact is missing or invalid$/,
-		);
-		expect(get).not.toHaveBeenCalled();
 	});
 
 	it.each([
@@ -83,8 +65,6 @@ describe("ReleaseGroupCatalogMusicBrainz", () => {
 	])("rejects %s", async (_label, body, status) => {
 		const { catalog } = setup(body, status);
 
-		await expect(
-			catalog.findReleaseGroupIds(album, "me@example.org"),
-		).rejects.toThrow();
+		await expect(catalog.findReleaseGroupIds(album)).rejects.toThrow();
 	});
 });
