@@ -1,12 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import {
-	addUrisToQueueUseCase,
-	addUriToQueueUseCase,
-	clearQueueUseCase,
-	getQueueUseCase,
-} from "../application/queueUseCases.js";
+import { addUrisToQueueUseCase } from "../application/addUrisToQueueUseCase.js";
+import { addUriToQueueUseCase } from "../application/addUriToQueueUseCase.js";
+import { clearQueueUseCase } from "../application/clearQueueUseCase.js";
+import { getQueueUseCase } from "../application/getQueueUseCase.js";
 import { songToOutput } from "../functions/songToOutput.js";
 import {
 	toolError,

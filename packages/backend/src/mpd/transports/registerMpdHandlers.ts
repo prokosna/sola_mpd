@@ -13,10 +13,8 @@ import {
 import { MpdProfileSchema } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import type { MessagingServer } from "../../lib/messaging/MessagingServer.js";
 import { createMpdErrorBuffer } from "../../utils/errorBufferUtils.js";
-import {
-	executeMpdCommandBulkUseCase,
-	executeMpdCommandUseCase,
-} from "../application/mpdUseCases.js";
+import { executeMpdCommandBulkUseCase } from "../application/executeMpdCommandBulkUseCase.js";
+import { executeMpdCommandUseCase } from "../application/executeMpdCommandUseCase.js";
 import type { MpdClient } from "../services/MpdClient.js";
 import { MpdEventSubscriptions } from "./MpdEventSubscriptions.js";
 

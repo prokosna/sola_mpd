@@ -108,9 +108,11 @@ folders may be used at the package level.
 
 ### Backend
 
-- `application`: One function per use case. These functions hold no logic themselves — they
-  orchestrate models and ports to realize a single use case. They take and return domain
-  models, never wire bytes, and receive ports as arguments instead of importing adapters.
+- `application`: One use case per file, named after its function (`getQueueUseCase.ts`); an
+  orchestration helper shared by use cases gets its own file the same way. Use cases hold no
+  logic themselves — they orchestrate models and ports to realize a single use case. They
+  take and return domain models, never wire bytes, and receive ports as arguments instead of
+  importing adapters.
 - Application files must not declare port interfaces. Import port contracts from the feature's
   `services` or `repositories` folder. `application` never imports from `transports`: inbound
   code depends on use cases, not the other way round.
@@ -143,8 +145,8 @@ To add a setting:
 
 ## Enforced invariants
 
-`pnpm lint_architecture` (part of `pnpm lint`, an error gate) enforces these import rules
-on non-test source:
+`pnpm lint_architecture` (part of `pnpm lint`, an error gate) enforces these import and
+export rules on non-test source:
 
 - `socket.io` is imported only by `MessagingServerSocketIo.ts` and the backend `index.ts`;
   `socket.io-client` only by `MessagingClientSocketIo.ts`; `electron` only under
@@ -160,6 +162,8 @@ on non-test source:
   `createBackendDependencies.ts`, `registerMessagingHandlers.ts` and
   `registerResourceHandlers.ts`, which desktop bundles, never reaches `socket.io`, `express`,
   `better-sqlite3` or `@modelcontextprotocol/*`.
+- A file in `application/` exports at most one function, and is named after it. Re-exported
+  functions count; classes, types and constants do not.
 - Pure code (`functions/`) declares no `async` function, uses no `await`, does not reference
   `Promise` or call `.then`, `.catch` or `.finally`, and imports nothing from `services/`,
   `repositories/`, `states/`, `application/`, `transports/`, `lib/messaging`, `lib/mantine` or

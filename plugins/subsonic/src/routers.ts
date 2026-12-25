@@ -13,7 +13,7 @@ import {
 
 import { PluginService } from "@sola_mpd/shared/src/models/plugin/plugin_service_pb.js";
 
-import { syncWithSubsonic } from "./application/subsonicUseCases.js";
+import { syncWithSubsonic } from "./application/syncWithSubsonic.js";
 import {
 	SUBSONIC_PLUGIN_PARAMETER_KEYS,
 	SUBSONIC_REQUEST_PARAMETER_KEYS,

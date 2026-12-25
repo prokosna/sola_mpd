@@ -3,10 +3,8 @@ import {
 	SOCKETIO_VIEW_STATE_BLOB_SAVE,
 } from "@sola_mpd/shared/src/const/socketio.js";
 import type { MessagingServer } from "../../lib/messaging/MessagingServer.js";
-import {
-	readViewStateBlobUseCase,
-	saveViewStateBlobUseCase,
-} from "../application/viewStateBlobUseCases.js";
+import { readViewStateBlobUseCase } from "../application/readViewStateBlobUseCase.js";
+import { saveViewStateBlobUseCase } from "../application/saveViewStateBlobUseCase.js";
 import type { ViewStateBlobRepository } from "../repositories/ViewStateBlobRepository.js";
 
 export function registerViewStateBlobHandlers(

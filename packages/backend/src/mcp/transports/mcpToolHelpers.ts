@@ -6,7 +6,7 @@ import type { MpdClient } from "../../mpd/services/MpdClient.js";
 import {
 	MpdProfileNotFoundError,
 	NoCurrentMpdProfileError,
-} from "../application/currentMpdProfile.js";
+} from "../application/resolveCurrentMpdProfile.js";
 import { toolError } from "../functions/toolResult.js";
 import type { LibraryIndexRegistry } from "../services/LibraryIndexRegistry.js";
 

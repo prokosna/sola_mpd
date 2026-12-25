@@ -1,6 +1,5 @@
-// Enforces the import rules in docs/architecture.md. Biome cannot express
-// path-dependent import rules, so this reads the import lists oxc-parser
-// extracts.
+// Enforces the import and export rules in docs/architecture.md. Biome cannot
+// express path-dependent rules, so this reads what oxc-parser extracts.
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { dirname, join, relative, resolve, sep } from "node:path";
@@ -654,6 +653,126 @@ function findImpurities(file) {
 	return found;
 }
 
+const FUNCTION_VALUES = new Set([
+	"ArrowFunctionExpression",
+	"FunctionExpression",
+]);
+const VALUE_WRAPPERS = new Set([
+	"ParenthesizedExpression",
+	"TSAsExpression",
+	"TSSatisfiesExpression",
+	"TSNonNullExpression",
+]);
+
+function unwrapValue(node) {
+	let value = node;
+	while (VALUE_WRAPPERS.has(value?.type)) {
+		value = value.expression;
+	}
+	return value;
+}
+
+const nameOf = (node) => node.name ?? node.value;
+
+/**
+ * The functions a file exports, as a map from export name to function name,
+ * following re-exports so that a barrel cannot bundle several.
+ */
+function exportedFunctions(file, seen = new Set()) {
+	const found = new Map();
+	if (seen.has(file)) {
+		return found;
+	}
+	seen.add(file);
+	const { program } = parseSync(file, readFileSync(file, "utf8"));
+	const locals = new Set();
+	const imported = new Map();
+
+	const from = (specifier) => {
+		const target = rawTarget(file, specifier);
+		const next = target && resolveSourceFile(target);
+		return next ? exportedFunctions(next, new Set(seen)) : new Map();
+	};
+	const isFunction = (value) =>
+		FUNCTION_VALUES.has(value?.type) ||
+		(value?.type === "Identifier" &&
+			(locals.has(value.name) || (imported.get(value.name)?.() ?? false)));
+	/** The function names a declaration binds. */
+	const declared = (node) => {
+		if (node?.type === "FunctionDeclaration") {
+			return node.id ? [node.id.name] : [];
+		}
+		if (node?.type === "VariableDeclaration") {
+			return node.declarations
+				.filter((d) => isFunction(unwrapValue(d.init)))
+				.map((d) => d.id.name);
+		}
+		return [];
+	};
+
+	for (const statement of program.body) {
+		if (statement.type === "ImportDeclaration") {
+			for (const s of statement.specifiers) {
+				if (s.type === "ImportNamespaceSpecifier") {
+					continue;
+				}
+				const name = s.imported ? nameOf(s.imported) : "default";
+				imported.set(s.local.name, () =>
+					from(statement.source.value).has(name),
+				);
+			}
+		}
+	}
+	// Declarations are hoisted and aliases chain, so repeat until nothing is new.
+	let known;
+	do {
+		known = locals.size;
+		for (const statement of program.body) {
+			for (const name of declared(statement.declaration ?? statement)) {
+				locals.add(name);
+			}
+		}
+	} while (locals.size > known);
+
+	for (const statement of program.body) {
+		if (statement.exportKind === "type") {
+			continue;
+		}
+		if (statement.type === "ExportNamedDeclaration") {
+			for (const name of declared(statement.declaration)) {
+				found.set(name, name);
+			}
+			const source = statement.source && from(statement.source.value);
+			for (const s of statement.specifiers) {
+				const local = nameOf(s.local);
+				const exported = nameOf(s.exported);
+				const matches = source
+					? source.has(local)
+					: isFunction({ type: "Identifier", name: local });
+				if (s.exportKind !== "type" && matches) {
+					const real = source ? source.get(local) : local;
+					found.set(exported, exported === "default" ? real : exported);
+				}
+			}
+		} else if (statement.type === "ExportDefaultDeclaration") {
+			const value = unwrapValue(statement.declaration);
+			if (value.type === "FunctionDeclaration" || isFunction(value)) {
+				found.set("default", value.id?.name ?? value.name ?? "default");
+			}
+		} else if (
+			statement.type === "ExportAllDeclaration" &&
+			!statement.exported
+		) {
+			for (const [exported, name] of from(statement.source.value)) {
+				if (exported !== "default") {
+					found.set(exported, name);
+				}
+			}
+		}
+	}
+	return found;
+}
+
 const findings = [];
 const report = (file, line, message) =>
 	findings.push({ file: toPosix(relative(ROOT, file)), line, message });
@@ -692,6 +811,28 @@ for (const file of files) {
 				file,
 				line,
 				"do not call .broadcast() here; announce a change from the use case through a <Feature>ChangeNotifier port",
+			);
+		}
+	}
+
+	if (inApplication) {
+		const functions = [...new Set(exportedFunctions(abs).values())];
+		const baseName = file
+			.slice(file.lastIndexOf("/") + 1)
+			.replace(/\.tsx?$/, "");
+		if (functions.length > 1) {
+			report(
+				file,
+				1,
+				`application/ files export at most one function, not ${functions.join(", ")}`,
+			);
+		} else if (functions.length === 1 && functions[0] !== baseName) {
+			report(
+				file,
+				1,
+				functions[0] === "default"
+					? `name the exported function after the file: ${baseName}`
+					: `name the file after its exported function: ${functions[0]}.ts`,
 			);
 		}
 	}
