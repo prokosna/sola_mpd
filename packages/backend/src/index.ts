@@ -51,6 +51,9 @@ const mcpHandler = new McpMessageHandlerStreamableHttp({
 	mpdClient: deps.mpdClient,
 	libraryIndexRegistry: new LibraryIndexRegistrySqlite(),
 	mpdProfileStateRepository: deps.configRepositories.mpdProfileState,
+	radioStationRepository: deps.radioStationRepository,
+	radioStationsChangeNotifier: deps.radioStationsChangeNotifier,
+	idGenerator: deps.idGenerator,
 });
 
 app.use("/mcp", createMcpRouter(mcpHandler, allowedOrigins));

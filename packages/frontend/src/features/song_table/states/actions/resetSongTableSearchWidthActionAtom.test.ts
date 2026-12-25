@@ -8,6 +8,7 @@ import type { SongTableStateRepository } from "../../repositories/SongTableState
 import { songTableDeviceLayoutAtom } from "../atoms/songTableDeviceLayoutAtom";
 import { songTableStateRepositoryAtom } from "../atoms/songTableStateRepositoryAtom";
 import { resetSongTableSearchWidthActionAtom } from "./resetSongTableSearchWidthActionAtom";
+import { setSongTableDeviceLayoutActionAtom } from "./setSongTableDeviceLayoutActionAtom";
 
 function createFakeDeviceSettingsRepository(): DeviceSettingsRepository {
 	const backing = new Map<string, unknown>();
@@ -52,7 +53,7 @@ async function createReadyStore() {
 describe("resetSongTableSearchWidthActionAtom", () => {
 	it("drops one search's width map, leaving the shared map and other searches' widths untouched", async () => {
 		const store = await createReadyStore();
-		store.set(songTableDeviceLayoutAtom, {
+		store.set(setSongTableDeviceLayoutActionAtom, {
 			widthFlexByTag: { [Song_MetadataTag.ARTIST]: 100 },
 			sort: [{ tag: Song_MetadataTag.ARTIST, isDesc: false }],
 			widthFlexByTagBySearchName: {
@@ -79,7 +80,7 @@ describe("resetSongTableSearchWidthActionAtom", () => {
 			widthFlexByTag: { [Song_MetadataTag.ARTIST]: 100 },
 			sort: [],
 		};
-		store.set(songTableDeviceLayoutAtom, layout);
+		store.set(setSongTableDeviceLayoutActionAtom, layout);
 
 		store.set(resetSongTableSearchWidthActionAtom, "Rock");
 

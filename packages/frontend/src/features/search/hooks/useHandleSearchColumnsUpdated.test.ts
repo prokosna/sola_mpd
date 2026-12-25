@@ -12,6 +12,7 @@ import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { DeviceSettingsRepository } from "../../common";
 import { deviceSettingsRepositoryAtom } from "../../common";
+import { setSongTableDeviceLayoutActionAtom } from "../../song_table/states/actions/setSongTableDeviceLayoutActionAtom";
 import {
 	songTableServerStateAtom,
 	songTableStateAsyncAtom,
@@ -181,7 +182,7 @@ describe("useHandleSearchColumnsUpdated", () => {
 	// sort from, so a width drag in Search must not touch it.
 	it("does not write the search's sort into the device layout on a width change", async () => {
 		const store = await createReadyStore();
-		store.set(songTableDeviceLayoutAtom, {
+		store.set(setSongTableDeviceLayoutActionAtom, {
 			widthFlexByTag: { [Song_MetadataTag.TITLE]: 1 },
 			sort: [],
 		});
@@ -208,7 +209,7 @@ describe("useHandleSearchColumnsUpdated", () => {
 
 	it("materializes the currently shown tags and sort on the first edit of an untouched search", async () => {
 		const store = await createReadyStore();
-		store.set(songTableDeviceLayoutAtom, {
+		store.set(setSongTableDeviceLayoutActionAtom, {
 			widthFlexByTag: {},
 			sort: [{ tag: Song_MetadataTag.TITLE, isDesc: true }],
 		});
@@ -238,7 +239,7 @@ describe("useHandleSearchColumnsUpdated", () => {
 	it("writes a width change into the open saved search's own map, leaving the shared map untouched", async () => {
 		const store = await createReadyStore(["Rock"]);
 		store.set(editingSearchNameAtom, "Rock");
-		store.set(songTableDeviceLayoutAtom, {
+		store.set(setSongTableDeviceLayoutActionAtom, {
 			widthFlexByTag: { [Song_MetadataTag.ARTIST]: 1 },
 			sort: [],
 		});
@@ -267,7 +268,10 @@ describe("useHandleSearchColumnsUpdated", () => {
 
 	it("writes a width change to the shared map when no saved search is open", async () => {
 		const store = await createReadyStore();
-		store.set(songTableDeviceLayoutAtom, { widthFlexByTag: {}, sort: [] });
+		store.set(setSongTableDeviceLayoutActionAtom, {
+			widthFlexByTag: {},
+			sort: [],
+		});
 		store.set(searchEditColumnsAtom, {
 			columnTags: [Song_MetadataTag.TITLE],
 			sort: [],

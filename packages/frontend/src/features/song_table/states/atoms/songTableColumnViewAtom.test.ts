@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { DeviceSettingsRepository } from "../../../common";
 import { deviceSettingsRepositoryAtom } from "../../../common";
 import type { SongTableStateRepository } from "../../repositories/SongTableStateRepository";
+import { setSongTableDeviceLayoutActionAtom } from "../actions/setSongTableDeviceLayoutActionAtom";
 import { songTableStateAsyncAtom } from "./songTableAtom";
 import { songTableColumnViewAtom } from "./songTableColumnViewAtom";
 import { songTableDeviceLayoutAtom } from "./songTableDeviceLayoutAtom";
@@ -78,7 +79,7 @@ describe("songTableColumnViewAtom", () => {
 		);
 		store.get(songTableDeviceLayoutAtom); // primes device layout hydration
 		await flush();
-		store.set(songTableDeviceLayoutAtom, {
+		store.set(setSongTableDeviceLayoutActionAtom, {
 			widthFlexByTag: { [Song_MetadataTag.TITLE]: 250 },
 			sort: [{ tag: Song_MetadataTag.TITLE, isDesc: true }],
 		});
@@ -128,7 +129,7 @@ describe("songTableColumnViewAtom", () => {
 
 		expect(store.get(songTableColumnViewAtom)?.[0].widthFlex).toBe(1);
 
-		store.set(songTableDeviceLayoutAtom, {
+		store.set(setSongTableDeviceLayoutActionAtom, {
 			widthFlexByTag: { [Song_MetadataTag.TITLE]: 400 },
 			sort: [],
 		});

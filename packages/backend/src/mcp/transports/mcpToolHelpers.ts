@@ -1,8 +1,11 @@
 import type { MpdProfileState } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
+import type { RadioStations } from "@sola_mpd/shared/src/models/radio_station_pb.js";
 import { z } from "zod";
 
 import type { ConfigRepository } from "../../configs/repositories/ConfigRepository.js";
+import type { IdGenerator } from "../../lib/id_generator/IdGenerator.js";
 import type { MpdClient } from "../../mpd/services/MpdClient.js";
+import type { RadioStationsChangeNotifier } from "../../radio_stations/services/RadioStationsChangeNotifier.js";
 import {
 	MpdProfileNotFoundError,
 	NoCurrentMpdProfileError,
@@ -21,6 +24,9 @@ export type RegisterMcpToolsDeps = {
 	mpdClient: MpdClient;
 	libraryIndexRegistry: LibraryIndexRegistry;
 	mpdProfileStateRepository: ConfigRepository<MpdProfileState>;
+	radioStationRepository: ConfigRepository<RadioStations>;
+	radioStationsChangeNotifier: RadioStationsChangeNotifier;
+	idGenerator: IdGenerator;
 };
 
 export function errorMessage(err: unknown): string {

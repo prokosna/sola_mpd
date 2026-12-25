@@ -9,7 +9,11 @@ import {
 	makeProfile,
 } from "../application/testHelpers.js";
 import { registerQueueTools } from "./registerQueueTools.js";
-import { createFakeMcpServer, parseToolJson } from "./testHelpers.js";
+import {
+	createFakeMcpServer,
+	makeRadioStationToolDeps,
+	parseToolJson,
+} from "./testHelpers.js";
 
 vi.mock("../application/resolveCurrentMpdProfile.js", () => ({
 	NoCurrentMpdProfileError: class extends Error {},
@@ -42,6 +46,7 @@ describe("registerQueueTools / queue_get", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("queue_get", { limit: 2 });
@@ -65,6 +70,7 @@ describe("registerQueueTools / queue_get", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 		const result = await server.call("queue_get");
 		expect(result.isError).toBe(true);
@@ -79,6 +85,7 @@ describe("registerQueueTools / queue_add", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("queue_add", { uri: "songs/foo.flac" });
@@ -98,6 +105,7 @@ describe("registerQueueTools / queue_add", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("queue_add", {
@@ -133,6 +141,7 @@ describe("registerQueueTools / queue_add", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("queue_add", {
@@ -153,6 +162,7 @@ describe("registerQueueTools / queue_add", () => {
 			mpdClient: makeMpdClient(() => makeMpdResponse({})),
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 		const schema = server.tools.get("queue_add")?.config.inputSchema as {
 			safeParse: (v: unknown) => {
@@ -179,6 +189,7 @@ describe("registerQueueTools / queue_add", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("queue_add", {});
@@ -194,6 +205,7 @@ describe("registerQueueTools / queue_add", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("queue_add", { uri: "a", uris: ["b"] });
@@ -212,6 +224,7 @@ describe("registerQueueTools / queue_clear", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 		const result = await server.call("queue_clear");
 		expect(result.isError).toBeUndefined();

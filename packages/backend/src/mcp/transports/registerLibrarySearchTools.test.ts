@@ -9,7 +9,11 @@ import {
 	makeProfile,
 } from "../application/testHelpers.js";
 import { registerLibrarySearchTools } from "./registerLibrarySearchTools.js";
-import { createFakeMcpServer, parseToolJson } from "./testHelpers.js";
+import {
+	createFakeMcpServer,
+	makeRadioStationToolDeps,
+	parseToolJson,
+} from "./testHelpers.js";
 
 vi.mock("../application/resolveCurrentMpdProfile.js", () => ({
 	NoCurrentMpdProfileError: class extends Error {},
@@ -40,6 +44,7 @@ describe("registerLibrarySearchTools / library_list_tag_values", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("library_list_tag_values", {
@@ -65,6 +70,7 @@ describe("registerLibrarySearchTools / library_search", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("library_search", { filter: {} });
@@ -85,6 +91,7 @@ describe("registerLibrarySearchTools / library_search", () => {
 			mpdClient: client,
 			libraryIndexRegistry: makeLibraryIndexRegistry(),
 			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
 		});
 
 		const result = await server.call("library_search", {

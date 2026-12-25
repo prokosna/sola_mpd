@@ -3,6 +3,7 @@ import { atom } from "jotai";
 import { showNotification } from "../../../../lib/mantine/showNotification";
 import { resetPaneLayout } from "../../../../lib/resizablePanels/resetPaneLayout";
 import { songTableDeviceLayoutAtom } from "../atoms/songTableDeviceLayoutAtom";
+import { setSongTableDeviceLayoutActionAtom } from "./setSongTableDeviceLayoutActionAtom";
 
 /**
  * Writes an empty layout rather than deleting the device key — deleting it
@@ -16,7 +17,11 @@ export const resetSongTableLayoutActionAtom = atom(null, (get, set) => {
 		return;
 	}
 	// Preserves per-search widths: this reset is scoped to the shared map only.
-	set(songTableDeviceLayoutAtom, { ...current, widthFlexByTag: {}, sort: [] });
+	set(setSongTableDeviceLayoutActionAtom, {
+		...current,
+		widthFlexByTag: {},
+		sort: [],
+	});
 	resetPaneLayout();
 	showNotification({
 		status: "success",

@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { DeviceSettingsRepository } from "../../../common";
 import { deviceSettingsRepositoryAtom } from "../../../common";
 import type { SongTableStateRepository } from "../../../song_table/repositories/SongTableStateRepository";
+import { setSongTableDeviceLayoutActionAtom } from "../../../song_table/states/actions/setSongTableDeviceLayoutActionAtom";
 import { songTableDeviceLayoutAtom } from "../../../song_table/states/atoms/songTableDeviceLayoutAtom";
 import { songTableStateRepositoryAtom } from "../../../song_table/states/atoms/songTableStateRepositoryAtom";
 import type { SongTableDeviceLayout } from "../../../song_table/types/songTableTypes";
@@ -91,7 +92,7 @@ describe("resetSearchLayoutActionAtom", () => {
 				Rock: { [Song_MetadataTag.TITLE]: 250 },
 			},
 		};
-		store.set(songTableDeviceLayoutAtom, sharedLayout);
+		store.set(setSongTableDeviceLayoutActionAtom, sharedLayout);
 		store.set(searchEditColumnsAtom, {
 			columnTags: [Song_MetadataTag.TITLE],
 			sort: [{ tag: Song_MetadataTag.TITLE, isDesc: true }],
@@ -118,7 +119,7 @@ describe("resetSearchLayoutActionAtom", () => {
 
 	it("with no saved search open: behaves like a library reset — clears the shared map, the shared sort, and every pane key", async () => {
 		const store = await createReadyStore();
-		store.set(songTableDeviceLayoutAtom, {
+		store.set(setSongTableDeviceLayoutActionAtom, {
 			widthFlexByTag: { [Song_MetadataTag.ARTIST]: 100 },
 			sort: [{ tag: Song_MetadataTag.ARTIST, isDesc: false }],
 		});

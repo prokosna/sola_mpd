@@ -11,6 +11,7 @@ import { showNotification } from "../../../lib/mantine/showNotification";
 import type { DeviceSettingsRepository } from "../../common";
 import { deviceSettingsRepositoryAtom } from "../../common";
 import type { SongTableStateRepository } from "../../song_table/repositories/SongTableStateRepository";
+import { setSongTableDeviceLayoutActionAtom } from "../../song_table/states/actions/setSongTableDeviceLayoutActionAtom";
 import {
 	songTableServerStateAtom,
 	songTableStateAsyncAtom,
@@ -88,7 +89,7 @@ describe("useRawSongTableStateEditorProps", () => {
 			// The device layout overrides TITLE's width — this is what
 			// songTableColumnViewAtom (the composed view) would show, and must
 			// NOT be what the raw editor shows.
-			store.set(songTableDeviceLayoutAtom, {
+			store.set(setSongTableDeviceLayoutActionAtom, {
 				widthFlexByTag: { [Song_MetadataTag.TITLE]: 250 },
 				sort: [{ tag: Song_MetadataTag.TITLE, isDesc: true }],
 			});

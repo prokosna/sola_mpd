@@ -3,10 +3,14 @@ import os from "node:os";
 import path from "node:path";
 
 import { create, type JsonObject } from "@bufbuild/protobuf";
+import { CONFIG_KEY_SAVED_SEARCHES } from "@sola_mpd/shared/src/const/socketio.js";
 import { BrowserStateSchema } from "@sola_mpd/shared/src/models/browser_pb.js";
 import { MpdProfileStateSchema } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import { RecentlyAddedStateSchema } from "@sola_mpd/shared/src/models/recently_added_pb.js";
-import { SavedSearchesSchema } from "@sola_mpd/shared/src/models/search_pb.js";
+import {
+	type SavedSearches,
+	SavedSearchesSchema,
+} from "@sola_mpd/shared/src/models/search_pb.js";
 import { Song_MetadataTag } from "@sola_mpd/shared/src/models/song_pb.js";
 import { SongTableStateSchema } from "@sola_mpd/shared/src/models/song_table_pb.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -460,5 +464,157 @@ describe("ConfigRepositoryFile default documents", () => {
 
 		const dbFiles = fs.readdirSync(path.join(tempDir, "db"));
 		expect(dbFiles.filter((f) => f.endsWith(".tmp"))).toEqual([]);
+	});
+});
+
+describe("ConfigRepositoryFile load-time sanitizer", () => {
+	let tempDir: string;
+	let filePath: string;
+	const original = JSON.stringify({
+		schemaVersion: 1,
+		searches: [{ name: "keep" }, { name: "drop" }],
+	});
+
+	beforeEach(() => {
+		tempDir = fs.mkdtempSync(
+			path.join(os.tmpdir(), "sola-mpd-config-repo-sanitize-test-"),
+		);
+		filePath = path.join(tempDir, "document.json");
+		vi.resetModules();
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+		fs.rmSync(tempDir, { recursive: true, force: true });
+	});
+
+	const sanitize = vi.fn((document: SavedSearches) => ({
+		document: {
+			...document,
+			searches: document.searches.filter((search) => search.name !== "drop"),
+		},
+		problems: ["dropped a search"],
+	}));
+
+	const load = async () => {
+		const { ConfigRepositoryFile } = await import("./ConfigRepositoryFile.js");
+		return new ConfigRepositoryFile<SavedSearches>(
+			tempDir,
+			"document.json",
+			SavedSearchesSchema,
+			CONFIG_KEY_SAVED_SEARCHES,
+			create(SavedSearchesSchema, { searches: [{ name: "drop" }] }),
+			sanitize,
+		);
+	};
+
+	it("serves the sanitized document and logs each problem without writing", async () => {
+		fs.writeFileSync(filePath, original);
+		const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+		const repository = await load();
+		repository.get();
+
+		expect(repository.get().searches.map((search) => search.name)).toEqual([
+			"keep",
+		]);
+		expect(warnSpy.mock.calls).toEqual([
+			[`${path.resolve(filePath)}: dropped a search`],
+		]);
+		expect(fs.readFileSync(filePath, "utf-8")).toBe(original);
+		expect(fs.readdirSync(tempDir)).toEqual(["document.json"]);
+	});
+
+	const readBackups = () => {
+		const backups = path.join(tempDir, "backups");
+		if (!fs.existsSync(backups)) {
+			return [];
+		}
+		return fs
+			.readdirSync(backups)
+			.map((name) =>
+				fs.readFileSync(path.join(backups, name, "document.json"), "utf-8"),
+			);
+	};
+
+	const writeDocument = (content: string, { backedUpBefore = true } = {}) => {
+		fs.writeFileSync(filePath, content);
+		if (backedUpBefore) {
+			fs.writeFileSync(path.join(tempDir, ".backup-v1-done"), "");
+		}
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+	};
+
+	it("copies the original aside once, despite an earlier directory backup", async () => {
+		writeDocument(original);
+		const repository = await load();
+
+		repository.update(repository.get());
+		repository.update(repository.get());
+
+		expect(readBackups()).toEqual([original]);
+		expect(fs.readFileSync(filePath, "utf-8")).not.toContain("drop");
+	});
+
+	it("fails the save while the original cannot be copied, then retries", async () => {
+		writeDocument(original);
+		const backups = path.join(tempDir, "backups");
+		fs.writeFileSync(backups, "not a directory");
+		const repository = await load();
+
+		expect(() => repository.update(repository.get())).toThrow();
+		expect(fs.readFileSync(filePath, "utf-8")).toBe(original);
+
+		fs.rmSync(backups);
+		repository.update(repository.get());
+
+		expect(readBackups()).toEqual([original]);
+	});
+
+	it("leaves no partial backup when the copy fails midway", async () => {
+		writeDocument(original);
+		const repository = await load();
+		vi.spyOn(fs, "copyFileSync").mockImplementationOnce((_, destination) => {
+			fs.writeFileSync(destination, original.slice(0, 5));
+			throw new Error("disk full");
+		});
+
+		expect(() => repository.update(repository.get())).toThrow("disk full");
+
+		expect(fs.readdirSync(path.join(tempDir, "backups"))).toEqual([]);
+		expect(fs.readFileSync(filePath, "utf-8")).toBe(original);
+	});
+
+	it("does not collide with a directory backup taken at the same instant", async () => {
+		vi.useFakeTimers({ now: new Date("2026-01-02T03:04:05.006Z") });
+		writeDocument(original, { backedUpBefore: false });
+		const repository = await load();
+
+		repository.update(repository.get());
+		vi.useRealTimers();
+
+		expect(readBackups()).toEqual([original, original]);
+	});
+
+	it("makes no copy when nothing was dropped", async () => {
+		writeDocument(JSON.stringify({ searches: [{ name: "keep" }] }));
+		sanitize.mockImplementationOnce((document) => ({
+			document,
+			problems: [],
+		}));
+		const repository = await load();
+
+		repository.update(repository.get());
+
+		expect(readBackups()).toEqual([]);
+	});
+
+	it("does not sanitize the default document", async () => {
+		sanitize.mockClear();
+
+		const repository = await load();
+
+		expect(sanitize).not.toHaveBeenCalled();
+		expect(repository.get().searches).toHaveLength(1);
 	});
 });
