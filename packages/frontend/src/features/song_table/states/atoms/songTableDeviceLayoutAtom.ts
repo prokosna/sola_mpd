@@ -1,4 +1,3 @@
-import { atom } from "jotai";
 import { atomWithDefault } from "jotai/utils";
 import { atomWithSync } from "../../../../lib/jotai/atomWithSync";
 import {
@@ -13,7 +12,7 @@ import type { LegacySongTableColumnLayout } from "../../functions/songTableDevic
 import type { SongTableDeviceLayout } from "../../types/songTableTypes";
 import { songTableStateRepositoryAtom } from "./songTableStateRepositoryAtom";
 
-const songTableLayoutKey = buildDeviceSettingKey(
+export const songTableLayoutKey = buildDeviceSettingKey(
 	DEVICE_SETTING_KEY_SONG_TABLE_LAYOUT,
 );
 const legacySongTableColumnLayoutKey = buildDeviceSettingKey(
@@ -29,7 +28,7 @@ const legacySongTableColumnLayoutKey = buildDeviceSettingKey(
  * workspace fetch resolves to the defaults for this session only —
  * `repository.set` below is skipped, so the next load retries.
  */
-const songTableDeviceLayoutAsyncAtom = atomWithDefault<
+export const songTableDeviceLayoutAsyncAtom = atomWithDefault<
 	Promise<SongTableDeviceLayout> | SongTableDeviceLayout
 >(async (get) => {
 	const repository = get(deviceSettingsRepositoryAtom);
@@ -56,19 +55,6 @@ const songTableDeviceLayoutAsyncAtom = atomWithDefault<
 // `unwrap` resolves to `undefined` until the underlying promise first
 // settles, which is exactly the "pending" signal consumers must see instead
 // of a painted-in-defaults `{}`.
-const songTableDeviceLayoutUnwrappedAtom = atomWithSync(
+export const songTableDeviceLayoutAtom = atomWithSync(
 	songTableDeviceLayoutAsyncAtom,
-);
-
-export const songTableDeviceLayoutAtom = atom(
-	(get) => get(songTableDeviceLayoutUnwrappedAtom),
-	(get, set, layout: SongTableDeviceLayout) => {
-		// Migration still pending: refuse the write rather than commit a value
-		// derived from a state that has not resolved yet.
-		if (get(songTableDeviceLayoutUnwrappedAtom) === undefined) {
-			return;
-		}
-		set(songTableDeviceLayoutAsyncAtom, layout);
-		get(deviceSettingsRepositoryAtom).set(songTableLayoutKey, layout);
-	},
 );

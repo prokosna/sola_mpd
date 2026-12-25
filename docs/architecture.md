@@ -105,6 +105,9 @@ folders may be used at the package level.
     operation, fetch, or call a service. Mount it from the feature's hook with
     `useAtomValue()`. If the state can instead be derived from its inputs, derive it and do
     not add an effect.
+  - Reading an atom never touches the UI. A failed load is wrapped in a `LoadError`
+    (`error_notification`) through `atomWithSync`'s `toError`; `atomWithSync` re-raises it
+    unhandled and `useErrorNotification` shows it.
 
 ### Backend
 
@@ -168,6 +171,8 @@ on non-test source:
   `XMLHttpRequest`, `WebSocket`, `document` or `window`.
 - Frontend use cases (`application/`) do not import from `components/`, `hooks/` or `states/`,
   and are imported only by `states/` and `application/`.
+- `states/atoms/` does not import `lib/mantine` or `@mantine/notifications`, directly or
+  through a re-export.
 - Outside `workspace_settings/` and the composition roots (`createBackendDependencies.ts`,
   `useJotaiStore.tsx`), imports from a `workspace_settings/` folder are type-only. The
   exceptions are the frontend's public read atoms and the handler registration in

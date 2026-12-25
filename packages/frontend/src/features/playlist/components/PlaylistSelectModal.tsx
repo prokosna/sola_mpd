@@ -1,4 +1,3 @@
-import { create } from "@bufbuild/protobuf";
 import {
 	Button,
 	Checkbox,
@@ -7,14 +6,9 @@ import {
 	Select,
 	TextInput,
 } from "@mantine/core";
-import { useForm } from "@mantine/form";
-import {
-	type Playlist,
-	PlaylistSchema,
-} from "@sola_mpd/shared/src/models/playlist_pb.js";
-import { useAtomValue } from "jotai";
-import { useCallback } from "react";
-import { playlistsAtom } from "../states/atoms/playlistAtom";
+import type { Playlist } from "@sola_mpd/shared/src/models/playlist_pb.js";
+
+import { usePlaylistSelectModalForm } from "../hooks/usePlaylistSelectModalForm";
 
 export type PlaylistSelectModalProps = {
 	isOpen: boolean;
@@ -23,51 +17,8 @@ export type PlaylistSelectModalProps = {
 };
 
 export function PlaylistSelectModal(props: PlaylistSelectModalProps) {
-	const playlists = useAtomValue(playlistsAtom);
-
-	const form = useForm({
-		mode: "uncontrolled",
-		initialValues: {
-			playlistName: "",
-			isNewPlaylist: false,
-		},
-		validate: {
-			playlistName: (value, values) => {
-				if (values.isNewPlaylist) {
-					if (value === "") {
-						return "Playlist name can't be empty.";
-					}
-					if (playlists?.find((playlist) => playlist.name === value)) {
-						return "Playlist name already exists.";
-					}
-				} else {
-					if (!value) {
-						return "Please select a playlist.";
-					}
-					if (!playlists?.find((playlist) => playlist.name === value)) {
-						return "Selected playlist doesn't exist.";
-					}
-				}
-			},
-		},
-	});
-
-	const handleSubmit = useCallback(
-		async (values: typeof form.values) => {
-			const playlist = create(PlaylistSchema, {
-				name: values.playlistName,
-			});
-			// A new name needs no separate creation: `playlistadd` creates it.
-			props.onOk(playlist);
-			form.reset();
-		},
-		[props, form],
-	);
-
-	const handleClose = useCallback(() => {
-		props.onCancel();
-		form.reset();
-	}, [props, form]);
+	const { form, playlistNames, onSubmit, handleClose } =
+		usePlaylistSelectModalForm(props);
 
 	return (
 		<Modal
@@ -76,7 +27,7 @@ export function PlaylistSelectModal(props: PlaylistSelectModalProps) {
 			onClose={handleClose}
 			title="Select a playlist"
 		>
-			<form onSubmit={form.onSubmit(handleSubmit)}>
+			<form onSubmit={onSubmit}>
 				{form.getValues().isNewPlaylist ? (
 					<TextInput
 						withAsterisk
@@ -88,7 +39,7 @@ export function PlaylistSelectModal(props: PlaylistSelectModalProps) {
 				) : (
 					<Select
 						placeholder="Select a playlist"
-						data={playlists?.map((playlist) => playlist.name) || []}
+						data={playlistNames}
 						key={form.key("playlistName")}
 						{...form.getInputProps("playlistName")}
 					/>
