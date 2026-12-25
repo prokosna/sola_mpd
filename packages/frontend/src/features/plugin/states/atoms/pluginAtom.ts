@@ -5,7 +5,7 @@ import type { Getter } from "jotai";
 import { atomWithDefault } from "jotai/utils";
 
 import { atomWithSync } from "../../../../lib/jotai/atomWithSync";
-import { showNotification } from "../../../../lib/mantine/showNotification";
+import { LoadError } from "../../../error_notification/types/LoadError";
 import { registerAllPluginsAndCheckAvailability } from "../../application/registerAllPluginsAndCheckAvailability";
 
 import { pluginServiceAtom } from "./pluginServiceAtom";
@@ -22,11 +22,14 @@ export async function loadPluginState(get: Getter): Promise<PluginState> {
 		pluginState.plugins,
 		pluginService,
 		({ host, port, error }) => {
-			showNotification({
-				title: "Plugin unavailable",
-				description: `Could not reach plugin ${host}:${port}: ${error instanceof Error ? error.message : String(error)}`,
-				status: "error",
-			});
+			// Raised unhandled: one unreachable plugin must not fail the load.
+			void Promise.reject(
+				new LoadError({
+					title: "Plugin unavailable",
+					message: `Could not reach plugin ${host}:${port}: ${error instanceof Error ? error.message : String(error)}`,
+					cause: error,
+				}),
+			);
 		},
 	);
 

@@ -88,6 +88,10 @@ const IO_GLOBALS = new Set([
 	"window",
 ]);
 const PROMISE_METHODS = new Set(["then", "catch", "finally"]);
+// Reading state must not touch the UI library.
+const STATE_ATOMS_FOLDER = "states/atoms";
+const UI_NOTIFICATION_FOLDER = "lib/mantine";
+const UI_NOTIFICATION_PACKAGE = "@mantine/notifications";
 const FRONTEND_APPLICATION_FORBIDDEN_FOLDERS = [
 	"components",
 	"hooks",
@@ -309,9 +313,10 @@ function localImport(module, localName) {
 /**
  * The files an imported name can come from, following re-exports so that no
  * intermediate file can hide the folder a name lives in. With `valuesOnly`,
- * type-only re-exports are not followed.
+ * type-only re-exports are not followed. Packages the name can come from are
+ * added to `reached`.
  */
-function originFiles(file, name, valuesOnly, seen = new Set()) {
+function originFiles(file, name, valuesOnly, reached = [], seen = new Set()) {
 	const key = `${file}:${name}`;
 	if (seen.has(key)) {
 		return [];
@@ -338,30 +343,61 @@ function originFiles(file, name, valuesOnly, seen = new Set()) {
 		if (!source || (valuesOnly && (entry.isType || source.isType))) {
 			continue;
 		}
-		const target = rawTarget(file, source.moduleRequest.value);
-		const next = target && resolveSourceFile(target);
-		if (next) {
-			const { kind, name: sourceName } = source.importName;
-			let imported = sourceName ?? "*";
-			if (exported === undefined) {
-				imported = name;
-			} else if (kind === "Default") {
-				imported = "default";
+		const { kind, name: sourceName } = source.importName;
+		let imported = sourceName ?? "*";
+		if (exported === undefined) {
+			imported = name;
+		} else if (kind === "Default") {
+			imported = "default";
+		}
+		const specifier = source.moduleRequest.value;
+		const target = rawTarget(file, specifier);
+		if (target === undefined) {
+			// A local declaration shadows `export *`.
+			if (exported !== undefined || !declares || name === "*") {
+				reached.push({
+					lib: packageName(specifier),
+					isBuiltin: specifier.startsWith("node:"),
+					name: imported,
+				});
 			}
-			origins.push(...originFiles(next, imported, valuesOnly, seen));
+			continue;
+		}
+		const next = resolveSourceFile(target);
+		if (next) {
+			origins.push(
+				...originFiles(next, imported, valuesOnly, reached, seen),
+			);
 		}
 	}
 	return origins;
 }
 
 /** The files the given names of an import can come from. */
-function importOrigins(fromFile, imp, names = imp.names, valuesOnly = false) {
+function importOrigins(
+	fromFile,
+	imp,
+	names = imp.names,
+	valuesOnly = false,
+	reached = [],
+) {
 	const target = rawTarget(fromFile, imp.specifier);
 	const resolved = target && resolveSourceFile(target);
 	if (!resolved) {
 		return [];
 	}
-	return names.flatMap((name) => originFiles(resolved, name, valuesOnly));
+	return names.flatMap((name) =>
+		originFiles(resolved, name, valuesOnly, reached),
+	);
+}
+
+/** The package exports an import reaches through re-exporting files. */
+function reexportedPackages(fromFile, imp) {
+	const reached = [];
+	// A dynamic import has no names and takes the whole module.
+	const names = imp.names.length > 0 ? imp.names : ["*"];
+	importOrigins(fromFile, imp, names, false, reached);
+	return reached;
 }
 
 /**
@@ -738,6 +774,21 @@ for (const file of files) {
 			);
 		}
 
+		const hidden =
+			inFunctions &&
+			reexportedPackages(abs, imp).find(
+				(r) =>
+					(r.isBuiltin || FUNCTIONS_FORBIDDEN_PACKAGES.has(r.lib)) &&
+					!PURE_BUILTIN_EXPORTS[r.lib]?.has(r.name),
+			);
+		if (hidden) {
+			report(
+				file,
+				imp.line,
+				`functions/ must be pure: "${imp.specifier}" re-exports from "${hidden.lib}"`,
+			);
+		}
+
 		if (
 			inFrontendApplication &&
 			importsFromFolder(abs, imp, FRONTEND_APPLICATION_FORBIDDEN_FOLDERS)
@@ -746,6 +797,21 @@ for (const file of files) {
 				file,
 				imp.line,
 				`frontend use cases must not import from components, hooks or states: "${imp.specifier}"`,
+			);
+		}
+
+		if (
+			hasSegment(abs, STATE_ATOMS_FOLDER) &&
+			(lib === UI_NOTIFICATION_PACKAGE ||
+				importsFromFolder(abs, imp, [UI_NOTIFICATION_FOLDER]) ||
+				reexportedPackages(abs, imp).some(
+					(r) => r.lib === UI_NOTIFICATION_PACKAGE,
+				))
+		) {
+			report(
+				file,
+				imp.line,
+				`states/atoms must not import ${UI_NOTIFICATION_FOLDER} or ${UI_NOTIFICATION_PACKAGE}; notify from an action or raise a LoadError: "${imp.specifier}"`,
 			);
 		}
 

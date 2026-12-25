@@ -2,7 +2,6 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback } from "react";
 
 import { COMPONENT_ID_PLAYLIST_SIDE_PANE } from "../../../const/component";
-import { useNotification } from "../../../lib/mantine/hooks/useNotification";
 import type { ContextMenuSection } from "../../context_menu";
 import type { SelectListContextMenuItemParams } from "../../select_list";
 import { deletePlaylistActionAtom } from "../states/actions/deletePlaylistActionAtom";
@@ -13,8 +12,6 @@ import {
 } from "../states/atoms/playlistAtom";
 
 export function usePlaylistNavigationSelectListProps() {
-	const notify = useNotification();
-
 	const playlists = useAtomValue(playlistsAtom);
 	const selectedPlaylist = useAtomValue(selectedPlaylistAtom);
 	const setSelectedPlaylist = useSetAtom(setSelectedPlaylistActionAtom);
@@ -38,16 +35,7 @@ export function usePlaylistNavigationSelectListProps() {
 								return;
 							}
 
-							if (params.clickedValue === selectedPlaylist?.name) {
-								setSelectedPlaylist(undefined);
-							}
-
 							await deletePlaylist(params.clickedValue);
-							notify({
-								status: "success",
-								title: "Playlist successfully deleted",
-								description: `Playlist "${params.clickedValue}" has been deleted.`,
-							});
 						},
 					},
 				],

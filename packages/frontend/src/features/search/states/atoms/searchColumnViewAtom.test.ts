@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import type { DeviceSettingsRepository } from "../../../common";
 import { deviceSettingsRepositoryAtom } from "../../../common";
 import type { SongTableStateRepository } from "../../../song_table/repositories/SongTableStateRepository";
+import { setSongTableDeviceLayoutActionAtom } from "../../../song_table/states/actions/setSongTableDeviceLayoutActionAtom";
 import { songTableDeviceLayoutAtom } from "../../../song_table/states/atoms/songTableDeviceLayoutAtom";
 import { songTableStateRepositoryAtom } from "../../../song_table/states/atoms/songTableStateRepositoryAtom";
 import { savedSearchesAsyncAtom } from "./savedSearchesAtom";
@@ -74,7 +75,7 @@ describe("searchColumnViewAtom", () => {
 	it("resolves width through the fallback chain for the open saved search: its own width, else the shared width, else the default", async () => {
 		const store = await createReadyStore(["Rock"]);
 		store.set(editingSearchNameAtom, "Rock");
-		store.set(songTableDeviceLayoutAtom, {
+		store.set(setSongTableDeviceLayoutActionAtom, {
 			widthFlexByTag: { [Song_MetadataTag.ARTIST]: 300 },
 			sort: [],
 			widthFlexByTagBySearchName: {
@@ -98,7 +99,7 @@ describe("searchColumnViewAtom", () => {
 	it("falls back to the shared width for every tag when a stored device layout has no per-search map", async () => {
 		const store = await createReadyStore(["Rock"]);
 		store.set(editingSearchNameAtom, "Rock");
-		store.set(songTableDeviceLayoutAtom, {
+		store.set(setSongTableDeviceLayoutActionAtom, {
 			widthFlexByTag: { [Song_MetadataTag.TITLE]: 250 },
 			sort: [],
 		});
@@ -121,7 +122,7 @@ describe("searchColumnViewAtom", () => {
 
 	it("ignores another search's per-search widths when no saved search is open", async () => {
 		const store = await createReadyStore([]);
-		store.set(songTableDeviceLayoutAtom, {
+		store.set(setSongTableDeviceLayoutActionAtom, {
 			widthFlexByTag: { [Song_MetadataTag.TITLE]: 300 },
 			sort: [],
 			widthFlexByTagBySearchName: {

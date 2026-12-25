@@ -9,6 +9,7 @@ import { deviceSettingsRepositoryAtom } from "../../../common";
 import type { SongTableStateRepository } from "../../repositories/SongTableStateRepository";
 import { songTableDeviceLayoutAtom } from "../atoms/songTableDeviceLayoutAtom";
 import { songTableStateRepositoryAtom } from "../atoms/songTableStateRepositoryAtom";
+import { setSongTableDeviceLayoutActionAtom } from "./setSongTableDeviceLayoutActionAtom";
 import { updateSongTableDeviceLayoutActionAtom } from "./updateSongTableDeviceLayoutActionAtom";
 
 function createFakeDeviceSettingsRepository(
@@ -54,7 +55,7 @@ async function createReadyStore() {
 describe("updateSongTableDeviceLayoutActionAtom", () => {
 	it("merges a width patch over the current widths without dropping other tags", async () => {
 		const store = await createReadyStore();
-		store.set(songTableDeviceLayoutAtom, {
+		store.set(setSongTableDeviceLayoutActionAtom, {
 			widthFlexByTag: { [Song_MetadataTag.ARTIST]: 100 },
 			sort: [],
 		});
@@ -71,7 +72,7 @@ describe("updateSongTableDeviceLayoutActionAtom", () => {
 
 	it("replaces the sort list wholesale, without touching widths", async () => {
 		const store = await createReadyStore();
-		store.set(songTableDeviceLayoutAtom, {
+		store.set(setSongTableDeviceLayoutActionAtom, {
 			widthFlexByTag: { [Song_MetadataTag.TITLE]: 250 },
 			sort: [{ tag: Song_MetadataTag.ARTIST, isDesc: false }],
 		});
@@ -89,7 +90,7 @@ describe("updateSongTableDeviceLayoutActionAtom", () => {
 
 	it("merges a width patch into a named search's own map, leaving the shared map untouched", async () => {
 		const store = await createReadyStore();
-		store.set(songTableDeviceLayoutAtom, {
+		store.set(setSongTableDeviceLayoutActionAtom, {
 			widthFlexByTag: { [Song_MetadataTag.ARTIST]: 100 },
 			sort: [],
 		});
@@ -110,7 +111,7 @@ describe("updateSongTableDeviceLayoutActionAtom", () => {
 
 	it("merges a search-scoped width patch over that search's existing map without dropping its other tags", async () => {
 		const store = await createReadyStore();
-		store.set(songTableDeviceLayoutAtom, {
+		store.set(setSongTableDeviceLayoutActionAtom, {
 			widthFlexByTag: {},
 			sort: [],
 			widthFlexByTagBySearchName: {
