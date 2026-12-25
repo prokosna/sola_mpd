@@ -1,14 +1,12 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import {
-	getArtistSummaryUseCase,
-	getDecadeBreakdownUseCase,
-	getFormatDistributionUseCase,
-	getRecentlyAddedByArtistUseCase,
-	getTagBreakdownUseCase,
-	getTopByTagUseCase,
-} from "../application/libraryAnalyticsUseCases.js";
+import { getArtistSummaryUseCase } from "../application/getArtistSummaryUseCase.js";
+import { getDecadeBreakdownUseCase } from "../application/getDecadeBreakdownUseCase.js";
+import { getFormatDistributionUseCase } from "../application/getFormatDistributionUseCase.js";
+import { getRecentlyAddedByArtistUseCase } from "../application/getRecentlyAddedByArtistUseCase.js";
+import { getTagBreakdownUseCase } from "../application/getTagBreakdownUseCase.js";
+import { getTopByTagUseCase } from "../application/getTopByTagUseCase.js";
 import { toolResultJson } from "../functions/toolResult.js";
 import {
 	errorToToolResult,

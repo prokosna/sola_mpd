@@ -1,11 +1,9 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import {
-	controlPlaybackUseCase,
-	setPlaybackModesUseCase,
-	setVolumeUseCase,
-} from "../application/playbackUseCases.js";
+import { controlPlaybackUseCase } from "../application/controlPlaybackUseCase.js";
+import { setPlaybackModesUseCase } from "../application/setPlaybackModesUseCase.js";
+import { setVolumeUseCase } from "../application/setVolumeUseCase.js";
 import { toolResultText } from "../functions/toolResult.js";
 import {
 	errorToToolResult,

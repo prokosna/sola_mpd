@@ -1,10 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import {
-	listTagValuesUseCase,
-	searchLibraryUseCase,
-} from "../application/librarySearchUseCases.js";
+import { listTagValuesUseCase } from "../application/listTagValuesUseCase.js";
+import { searchLibraryUseCase } from "../application/searchLibraryUseCase.js";
 import type { SimpleFilter } from "../functions/buildSearchConditions.js";
 import { songToOutput } from "../functions/songToOutput.js";
 import { toolResultJson } from "../functions/toolResult.js";

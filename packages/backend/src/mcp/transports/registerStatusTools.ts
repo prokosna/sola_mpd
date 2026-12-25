@@ -1,10 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import {
-	getMpdStatsUseCase,
-	getMpdStatusUseCase,
-} from "../application/statusUseCases.js";
+import { getMpdStatsUseCase } from "../application/getMpdStatsUseCase.js";
+import { getMpdStatusUseCase } from "../application/getMpdStatusUseCase.js";
 import { buildMpdStatsResponse } from "../functions/buildMpdStatsResponse.js";
 import { buildMpdStatusResponse } from "../functions/buildMpdStatusResponse.js";
 import { toolResultJson } from "../functions/toolResult.js";

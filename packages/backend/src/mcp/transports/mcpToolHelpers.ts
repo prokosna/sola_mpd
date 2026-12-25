@@ -9,7 +9,7 @@ import type { RadioStationsChangeNotifier } from "../../radio_stations/services/
 import {
 	MpdProfileNotFoundError,
 	NoCurrentMpdProfileError,
-} from "../application/currentMpdProfile.js";
+} from "../application/resolveCurrentMpdProfile.js";
 import { toolError } from "../functions/toolResult.js";
 import type { LibraryIndexRegistry } from "../services/LibraryIndexRegistry.js";
 

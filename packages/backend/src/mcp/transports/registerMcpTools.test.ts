@@ -11,11 +11,10 @@ import {
 	makeRadioStationToolDeps,
 } from "./testHelpers.js";
 
-vi.mock("../application/currentMpdProfile.js", () => ({
+vi.mock("../application/resolveCurrentMpdProfile.js", () => ({
 	NoCurrentMpdProfileError: class extends Error {},
 	MpdProfileNotFoundError: class extends Error {},
 	resolveCurrentMpdProfile: vi.fn(),
-	listMpdProfiles: vi.fn(() => []),
 }));
 
 describe("registerMcpTools", () => {

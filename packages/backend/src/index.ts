@@ -20,7 +20,7 @@ import {
 	isAllowedRequestOrigin,
 	parseAllowedOrigins,
 } from "./utils/isAllowedRequestOrigin.js";
-import { sweepViewStateBlobsUseCase } from "./view_state_blobs/application/viewStateBlobUseCases.js";
+import { sweepViewStateBlobsUseCase } from "./view_state_blobs/application/sweepViewStateBlobsUseCase.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

@@ -12,10 +12,8 @@ import {
 import type { MessagingServer } from "../../lib/messaging/MessagingServer.js";
 import { createPluginRegisterErrorBuffer } from "../../utils/errorBufferUtils.js";
 import { toErrorMessage } from "../../utils/errorUtils.js";
-import {
-	executePluginUseCase,
-	registerPluginUseCase,
-} from "../application/pluginUseCases.js";
+import { executePluginUseCase } from "../application/executePluginUseCase.js";
+import { registerPluginUseCase } from "../application/registerPluginUseCase.js";
 import type { PluginClient } from "../services/PluginClient.js";
 
 export function registerPluginHandlers(

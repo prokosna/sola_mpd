@@ -9,7 +9,7 @@ import { moveRadioStationUseCase } from "../../radio_stations/application/moveRa
 import { playRadioStationUseCase } from "../../radio_stations/application/playRadioStationUseCase.js";
 import { removeRadioStationUseCase } from "../../radio_stations/application/removeRadioStationUseCase.js";
 import { updateRadioStationUseCase } from "../../radio_stations/application/updateRadioStationUseCase.js";
-import { resolveCurrentMpdProfile } from "../application/currentMpdProfile.js";
+import { resolveCurrentMpdProfile } from "../application/resolveCurrentMpdProfile.js";
 import { radioStationToOutput } from "../functions/radioStationToOutput.js";
 import {
 	toolError,

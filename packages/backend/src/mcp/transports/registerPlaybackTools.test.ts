@@ -14,15 +14,14 @@ import {
 	makeRadioStationToolDeps,
 } from "./testHelpers.js";
 
-vi.mock("../application/currentMpdProfile.js", () => ({
+vi.mock("../application/resolveCurrentMpdProfile.js", () => ({
 	NoCurrentMpdProfileError: class extends Error {},
 	MpdProfileNotFoundError: class extends Error {},
 	resolveCurrentMpdProfile: vi.fn(),
-	listMpdProfiles: vi.fn(),
 }));
 
 const { resolveCurrentMpdProfile } = await import(
-	"../application/currentMpdProfile.js"
+	"../application/resolveCurrentMpdProfile.js"
 );
 const resolveMock = vi.mocked(resolveCurrentMpdProfile);
 

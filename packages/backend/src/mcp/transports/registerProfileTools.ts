@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { listMpdProfilesUseCase } from "../application/profileUseCases.js";
+import { listMpdProfilesUseCase } from "../application/listMpdProfilesUseCase.js";
 import { toolResultJson } from "../functions/toolResult.js";
 import type { RegisterMcpToolsDeps } from "./mcpToolHelpers.js";
 
