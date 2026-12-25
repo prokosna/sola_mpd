@@ -19,6 +19,8 @@ This client has the following features:
 - [x] Plugin for integration with other services
 - [x] Intuitive song table editing (powered by [AG Grid](https://www.ag-grid.com/))
 - [x] Multiple MPD servers
+- [x] Internet radio
+  - Save your stations on the server, add them to the play queue, and see the live title while playing
 - [x] Cover art
   - From your music files and folders. Optionally (off by default), missing covers are fetched from the [Cover Art Archive](https://coverartarchive.org/), by the album IDs in your MusicBrainz tags, or by artist and album name through [MusicBrainz](https://musicbrainz.org/). Turn it on in the shared settings
 - [x] Dark theme
