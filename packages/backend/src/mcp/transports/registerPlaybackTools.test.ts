@@ -9,7 +9,10 @@ import {
 	makeProfile,
 } from "../application/testHelpers.js";
 import { registerPlaybackTools } from "./registerPlaybackTools.js";
-import { createFakeMcpServer } from "./testHelpers.js";
+import {
+	createFakeMcpServer,
+	makeRadioStationToolDeps,
+} from "./testHelpers.js";
 
 vi.mock("../application/currentMpdProfile.js", () => ({
 	NoCurrentMpdProfileError: class extends Error {},
@@ -35,6 +38,7 @@ function setupServer() {
 		mpdClient: client,
 		libraryIndexRegistry: makeLibraryIndexRegistry(),
 		mpdProfileStateRepository: makeMpdProfileStateRepository(),
+		...makeRadioStationToolDeps(),
 	});
 	return { server, client };
 }
