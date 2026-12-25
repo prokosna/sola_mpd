@@ -33,6 +33,9 @@ const logRejectedSocketOrigin = createOriginRejectionLogger();
 const io = new SocketIOServer(server, {
 	path: "/io/",
 	maxHttpBufferSize: 1.024e9,
+	// A plugin run can send a whole library, tens of MB, in chunks as small as a
+	// network packet. The default of 10,000 closes the connection at about 14 MB.
+	maxBufferedChunks: 256 * 1024,
 	allowRequest: (req, callback) => {
 		const allowed = isAllowedRequestOrigin(req.headers, allowedOrigins);
 		if (!allowed) {
