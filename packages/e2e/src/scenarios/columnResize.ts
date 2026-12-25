@@ -52,6 +52,8 @@ export async function resizesColumnWithoutScrolling(
 		await expect
 			.poll(() => viewport.evaluate((element) => element.scrollHeight), TIMEOUT)
 			.toBeGreaterThan(SCROLL_TOP * 3);
+		// The columns shrink to make room for the scrollbar just before it shows.
+		await expect(page.locator(".ag-body-vertical-scroll")).toBeVisible(TIMEOUT);
 
 		for (const distance of [40, -40]) {
 			await viewport.evaluate((element, top) => {
