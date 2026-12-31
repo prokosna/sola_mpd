@@ -1,3 +1,4 @@
+import type { Message } from "@bufbuild/protobuf";
 import { createStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,7 +19,9 @@ import type { StateRepository } from "./StateRepository";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-function failingRepository<T>(cause: Error): StateRepository<T> {
+function failingRepository<T extends Message>(
+	cause: Error,
+): StateRepository<T> {
 	return {
 		fetch: async () => {
 			throw cause;
