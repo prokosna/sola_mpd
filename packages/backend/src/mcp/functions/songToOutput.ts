@@ -62,14 +62,22 @@ function metadataFormatString(song: Song, tag: Song_MetadataTag): string {
 
 /**
  * Converts a Song protobuf message into a flat, LLM-friendly object.
- * Tag values come back as plain strings/numbers rather than the nested
- * MetadataValue oneof so that tool output is directly inspectable.
+ * Emit `queue_position` / `queue_id` only when requested because `parseSong`
+ * sets protobuf-default `0` for `POSITION` and `ID` on non-queue songs.
  */
-export function songToOutput(song: Song): SongOutput {
+export function songToOutput(
+	song: Song,
+	options?: { includeQueuePosition?: boolean },
+): SongOutput {
 	const s = (tag: Song_MetadataTag) => getSongMetadataAsString(song, tag);
 	const duration = metadataNumber(song, Song_MetadataTag.DURATION);
-	const queuePosition = metadataNonNegativeInt(song, Song_MetadataTag.POSITION);
-	const queueId = metadataNonNegativeInt(song, Song_MetadataTag.ID);
+	const includeQueuePosition = options?.includeQueuePosition ?? false;
+	const queuePosition = includeQueuePosition
+		? metadataNonNegativeInt(song, Song_MetadataTag.POSITION)
+		: undefined;
+	const queueId = includeQueuePosition
+		? metadataNonNegativeInt(song, Song_MetadataTag.ID)
+		: undefined;
 	return {
 		path: song.path,
 		title: s(Song_MetadataTag.TITLE),

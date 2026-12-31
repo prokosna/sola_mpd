@@ -57,7 +57,9 @@ export function registerQueueTools(
 				return toolResultJson({
 					total,
 					returned: songs.length,
-					songs: songs.map(songToOutput),
+					songs: songs.map((song) =>
+						songToOutput(song, { includeQueuePosition: true }),
+					),
 				});
 			} catch (err) {
 				return errorToToolResult(err);

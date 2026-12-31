@@ -15,6 +15,7 @@ import {
 } from "@sola_mpd/shared/src/models/song_pb.js";
 import { describe, expect, it } from "vitest";
 
+import { parseSong } from "../../mpd/functions/mpdParsers.js";
 import { songToOutput } from "./songToOutput.js";
 
 function stringMetadata(value: string) {
@@ -161,19 +162,30 @@ describe("songToOutput", () => {
 		expect(songToOutput(song).format).toBe("");
 	});
 
-	it("omits queue_position and queue_id when POSITION and ID are absent", () => {
-		const out = songToOutput(makeSong());
+	it("omits queue_position and queue_id by default even when POSITION and ID are present", () => {
+		const song = makeSong();
+		song.metadata[Song_MetadataTag.POSITION] = intMetadata(0);
+		song.metadata[Song_MetadataTag.ID] = intMetadata(42);
+		const out = songToOutput(song);
 		expect(out.queue_position).toBeUndefined();
 		expect(out.queue_id).toBeUndefined();
 		expect("queue_position" in out).toBe(false);
 		expect("queue_id" in out).toBe(false);
 	});
 
-	it("includes queue_position and queue_id when POSITION and ID are non-negative integers", () => {
+	it("omits queue_position and queue_id when POSITION and ID are absent even with includeQueuePosition", () => {
+		const out = songToOutput(makeSong(), { includeQueuePosition: true });
+		expect(out.queue_position).toBeUndefined();
+		expect(out.queue_id).toBeUndefined();
+		expect("queue_position" in out).toBe(false);
+		expect("queue_id" in out).toBe(false);
+	});
+
+	it("includes queue_position and queue_id when includeQueuePosition is true and POSITION/ID are non-negative integers", () => {
 		const song = makeSong();
 		song.metadata[Song_MetadataTag.POSITION] = intMetadata(0);
 		song.metadata[Song_MetadataTag.ID] = intMetadata(42);
-		const out = songToOutput(song);
+		const out = songToOutput(song, { includeQueuePosition: true });
 		expect(out.queue_position).toBe(0);
 		expect(out.queue_id).toBe(42);
 	});
@@ -182,8 +194,36 @@ describe("songToOutput", () => {
 		const song = makeSong();
 		song.metadata[Song_MetadataTag.POSITION] = intMetadata(-1);
 		song.metadata[Song_MetadataTag.ID] = floatMetadata(1.5);
+		const out = songToOutput(song, { includeQueuePosition: true });
+		expect(out.queue_position).toBeUndefined();
+		expect(out.queue_id).toBeUndefined();
+	});
+
+	it("omits queue_position and queue_id on library songs parsed via parseSong without Pos/Id", () => {
+		const song = parseSong({
+			file: "library/album/track.flac",
+			Title: "Library Track",
+		});
+		expect(song).toBeDefined();
+		if (song === undefined) throw new Error("expected parsed song");
 		const out = songToOutput(song);
 		expect(out.queue_position).toBeUndefined();
 		expect(out.queue_id).toBeUndefined();
+		expect("queue_position" in out).toBe(false);
+		expect("queue_id" in out).toBe(false);
+	});
+
+	it("emits queue_position and queue_id on queue songs parsed via parseSong with Pos and Id", () => {
+		const song = parseSong({
+			file: "queue/album/track.flac",
+			Title: "Queue Track",
+			Pos: "0",
+			Id: "42",
+		});
+		expect(song).toBeDefined();
+		if (song === undefined) throw new Error("expected parsed song");
+		const out = songToOutput(song, { includeQueuePosition: true });
+		expect(out.queue_position).toBe(0);
+		expect(out.queue_id).toBe(42);
 	});
 });

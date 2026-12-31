@@ -115,20 +115,23 @@ describe("songToRow", () => {
 	it("parses leading 4-digit year from DATE", () => {
 		expect(songToRow(makeSong({})).year).toBe(2024);
 		const songWithYearOnly = makeSong();
-		songWithYearOnly.metadata[Song_MetadataTag.DATE] = stringMetadata("1999");
-		expect(songToRow(songWithYearOnly).year).toBe(1999);
+		songWithYearOnly.metadata[Song_MetadataTag.DATE] = stringMetadata("2024");
+		expect(songToRow(songWithYearOnly).year).toBe(2024);
+		const songWithCompactDate = makeSong();
+		songWithCompactDate.metadata[Song_MetadataTag.DATE] =
+			stringMetadata("20040512");
+		expect(songToRow(songWithCompactDate).year).toBe(2004);
 		const songWithLeadingSlash = makeSong();
 		songWithLeadingSlash.metadata[Song_MetadataTag.DATE] =
 			stringMetadata(" 1999/01");
 		expect(songToRow(songWithLeadingSlash).year).toBe(1999);
 		const songWithNonLeading = makeSong();
 		songWithNonLeading.metadata[Song_MetadataTag.DATE] =
-			stringMetadata("circa 1999");
+			stringMetadata("Recorded in 1999");
 		expect(songToRow(songWithNonLeading).year).toBeNull();
-		const songWithEightDigits = makeSong();
-		songWithEightDigits.metadata[Song_MetadataTag.DATE] =
-			stringMetadata("20240512");
-		expect(songToRow(songWithEightDigits).year).toBeNull();
+		const songWithTwoDigits = makeSong();
+		songWithTwoDigits.metadata[Song_MetadataTag.DATE] = stringMetadata("99");
+		expect(songToRow(songWithTwoDigits).year).toBeNull();
 		const songWithJunk = makeSong();
 		songWithJunk.metadata[Song_MetadataTag.DATE] = stringMetadata("unknown");
 		expect(songToRow(songWithJunk).year).toBeNull();

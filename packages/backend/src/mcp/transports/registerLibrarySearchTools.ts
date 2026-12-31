@@ -135,7 +135,7 @@ export function registerLibrarySearchTools(
 					mpdClient,
 					mpdProfileStateRepository,
 				});
-				const output = songs.map(songToOutput);
+				const output = songs.map((song) => songToOutput(song));
 				return toolResultJson({
 					returned: output.length,
 					offset,

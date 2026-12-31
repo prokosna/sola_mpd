@@ -43,6 +43,8 @@ export function buildMpdStatusResponse(
 		is_single: status?.isSingle ?? false,
 		is_consume: status?.isConsume ?? false,
 		is_database_updating: status?.isDatabaseUpdating ?? false,
-		current_song: currentSong ? songToOutput(currentSong) : undefined,
+		current_song: currentSong
+			? songToOutput(currentSong, { includeQueuePosition: true })
+			: undefined,
 	};
 }

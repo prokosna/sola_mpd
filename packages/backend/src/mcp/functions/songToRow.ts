@@ -71,7 +71,7 @@ function readYear(date: string): number | undefined {
 	if (date === "") {
 		return undefined;
 	}
-	const match = date.match(/^\s*(\d{4})(?:\D|$)/);
+	const match = date.match(/^\s*(\d{4})/);
 	if (match === null) {
 		return undefined;
 	}
