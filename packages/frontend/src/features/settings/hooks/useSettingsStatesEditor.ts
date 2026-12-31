@@ -31,8 +31,9 @@ export function useSettingsStatesEditor<T extends Message>({
 	}, [baseJsonText]);
 
 	useEffect(() => {
-		void isOpen;
-		reset();
+		if (isOpen) {
+			reset();
+		}
 	}, [isOpen, reset]);
 
 	const handleInput = useCallback(
@@ -55,24 +56,19 @@ export function useSettingsStatesEditor<T extends Message>({
 		[schema, baseJsonText],
 	);
 
-	const handleClose = useCallback(() => {
-		reset();
-		onClose();
-	}, [reset, onClose]);
-
 	const handleSave = useCallback(async () => {
 		if (parsedState === undefined) return;
 		if (await onSave(parsedState)) {
-			handleClose();
+			onClose();
 		}
-	}, [parsedState, onSave, handleClose]);
+	}, [parsedState, onSave, onClose]);
 
 	return {
 		stateJsonText,
 		errorMessage,
 		canSave: parsedState !== undefined && errorMessage === "",
 		handleInput,
-		handleClose,
+		handleClose: onClose,
 		handleSave,
 	};
 }
