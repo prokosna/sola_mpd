@@ -10,25 +10,38 @@ import {
 	type PluginRegisterResponse,
 	PluginRegisterResponseSchema,
 } from "@sola_mpd/shared/src/models/plugin/plugin_pb.js";
-
 import { PluginService } from "@sola_mpd/shared/src/models/plugin/plugin_service_pb.js";
 
-import { syncWithSubsonic } from "./application/syncWithSubsonic.js";
+import { syncWithSubsonic } from "../application/syncWithSubsonic.js";
 import {
 	SUBSONIC_PLUGIN_PARAMETER_KEYS,
 	SUBSONIC_REQUEST_PARAMETER_KEYS,
 	SUBSONIC_REQUIRED_PLUGIN_PARAMETERS,
 	SUBSONIC_REQUIRED_REQUEST_PARAMETERS,
-} from "./const/parameters.js";
-import { SubsonicApiHttp } from "./services/SubsonicApiHttp.js";
+} from "../const/parameters.js";
+import type { SubsonicApi } from "../services/SubsonicApi.js";
 
-export function routes(router: ConnectRouter) {
+export type SubsonicRoutesDeps = {
+	appVersion: string;
+	createSubsonicApi: (params: {
+		url: string;
+		user: string;
+		password: string;
+	}) => SubsonicApi;
+};
+
+export function registerSubsonicRoutes(
+	router: ConnectRouter,
+	deps: SubsonicRoutesDeps,
+): void {
+	const { appVersion, createSubsonicApi } = deps;
+
 	router.service(PluginService, {
 		register(_req: PluginRegisterRequest): PluginRegisterResponse {
 			return create(PluginRegisterResponseSchema, {
 				info: create(PluginInfoSchema, {
 					name: "Subsonic",
-					version: process.env.npm_package_version,
+					version: appVersion,
 					description: "Plugin to synchronize songs with a Subsonic playlist.",
 					contextMenuTitle: "Sync with Subsonic",
 					contextMenuDescription:
@@ -71,12 +84,11 @@ export function routes(router: ConnectRouter) {
 						Code.InvalidArgument,
 					);
 				}
-				const songs = req.songs;
-				const client = new SubsonicApiHttp(url, user, password);
+				const client = createSubsonicApi({ url, user, password });
 				for await (const resp of syncWithSubsonic(
 					client,
 					playlistName,
-					songs,
+					req.songs,
 				)) {
 					yield resp;
 				}

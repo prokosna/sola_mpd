@@ -4,7 +4,7 @@ import {
 	Song_MetadataTag,
 } from "@sola_mpd/shared/src/models/song_pb.js";
 
-import type { SubsonicSong } from "../types.js";
+import type { SubsonicSong } from "../types/subsonicTypes.js";
 
 export const matchesSubsonicSong = (
 	song: Song,
@@ -21,8 +21,18 @@ export const matchesSubsonicSong = (
 			candidateTitle === "" && candidateArtist === "" && candidateAlbum === ""
 		);
 	}
+	if (title === "") {
+		return false;
+	}
+	if (artist === "" && album === "") {
+		return (
+			candidateTitle === title &&
+			candidateArtist === "" &&
+			candidateAlbum === ""
+		);
+	}
 	return (
-		(title === "" || candidateTitle === title) &&
+		candidateTitle === title &&
 		(artist === "" || candidateArtist === artist) &&
 		(album === "" || candidateAlbum === album)
 	);
