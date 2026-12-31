@@ -8,6 +8,7 @@ import {
 	refreshRecentlyAddedSongsActionAtom,
 } from "../../browsing";
 import { refreshFileExploreActionAtom } from "../../file_explore";
+import { refreshOutputDevicesActionAtom } from "../../output_devices";
 import { refreshPlayQueueSongsActionAtom } from "../../play_queue";
 import {
 	refreshCurrentSongActionAtom,
@@ -41,6 +42,7 @@ export function MpdEventObserver() {
 	const refreshBrowserLibrary = useSetAtom(refreshBrowserLibraryActionAtom);
 	const refreshSearchSongs = useSetAtom(refreshSearchSongsActionAtom);
 	const refreshFileExplore = useSetAtom(refreshFileExploreActionAtom);
+	const refreshOutputDevices = useSetAtom(refreshOutputDevicesActionAtom);
 
 	useEffect(() => {
 		const refreshLibraryViews = () => {
@@ -102,6 +104,7 @@ export function MpdEventObserver() {
 			refreshPlaylists();
 			refreshPlaylistSongs();
 			refreshPlayerVolume();
+			refreshOutputDevices();
 			refreshLibraryViews();
 		});
 		mpdListener.subscribe(profile);
@@ -116,6 +119,7 @@ export function MpdEventObserver() {
 		refreshAllSongs,
 		refreshBrowserLibrary,
 		refreshFileExplore,
+		refreshOutputDevices,
 		refreshSearchSongs,
 		refreshCurrentSong,
 		refreshPlayQueueSongs,

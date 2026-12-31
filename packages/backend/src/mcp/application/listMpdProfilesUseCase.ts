@@ -3,7 +3,6 @@ import type {
 	MpdProfileState,
 } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import type { ConfigRepository } from "../../configs/repositories/ConfigRepository.js";
-import { listMpdProfiles } from "./listMpdProfiles.js";
 import { resolveCurrentMpdProfile } from "./resolveCurrentMpdProfile.js";
 
 export type ListMpdProfilesResult = {
@@ -15,7 +14,7 @@ export function listMpdProfilesUseCase(input: {
 	mpdProfileStateRepository: ConfigRepository<MpdProfileState>;
 }): ListMpdProfilesResult {
 	const { mpdProfileStateRepository } = input;
-	const profiles = listMpdProfiles(mpdProfileStateRepository);
+	const profiles = mpdProfileStateRepository.get().profiles;
 	let defaultProfile: MpdProfile | undefined;
 	try {
 		defaultProfile = resolveCurrentMpdProfile(mpdProfileStateRepository);

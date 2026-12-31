@@ -4,6 +4,7 @@ import {
 } from "@sola_mpd/shared/src/const/socketio.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeMessagingServer } from "../../lib/messaging/fakeMessagingServer.js";
+import { MAX_VIEW_STATE_BLOB_BYTES } from "../const/viewStateBlobs.js";
 import type { ViewStateBlobRepository } from "../repositories/ViewStateBlobRepository.js";
 import { registerViewStateBlobHandlers } from "./registerViewStateBlobHandlers.js";
 
@@ -60,5 +61,14 @@ describe("registerViewStateBlobHandlers", () => {
 		await expect(
 			fake.call(SOCKETIO_VIEW_STATE_BLOB_SAVE, utf8("body")),
 		).rejects.toThrow("disk full");
+	});
+
+	it("rejects oversized save payloads without touching the repository", async () => {
+		const oversized = new Uint8Array(MAX_VIEW_STATE_BLOB_BYTES + 1).fill(0x61);
+
+		await expect(
+			fake.call(SOCKETIO_VIEW_STATE_BLOB_SAVE, oversized),
+		).rejects.toThrow(/exceeds maximum size/);
+		expect(repository.put).not.toHaveBeenCalled();
 	});
 });

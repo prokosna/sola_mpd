@@ -1,4 +1,4 @@
-import { Box, RingProgress, Text } from "@mantine/core";
+import { RingProgress, Text, UnstyledButton } from "@mantine/core";
 import { useAtomValue, useSetAtom } from "jotai";
 import { showPluginExecutionProgressActionAtom } from "../states/actions/showPluginExecutionProgressActionAtom";
 import {
@@ -18,8 +18,8 @@ export function PluginExecutionIndicator() {
 	}
 
 	return (
-		<Box
-			style={{ cursor: "pointer" }}
+		<UnstyledButton
+			aria-label="Show plugin execution progress"
 			onClick={() => showPluginExecutionProgress()}
 		>
 			{latestResponse === undefined ? null : latestResponse instanceof Error ? (
@@ -55,6 +55,6 @@ export function PluginExecutionIndicator() {
 					}
 				/>
 			)}
-		</Box>
+		</UnstyledButton>
 	);
 }

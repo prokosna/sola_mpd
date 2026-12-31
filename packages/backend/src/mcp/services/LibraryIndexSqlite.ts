@@ -1,6 +1,7 @@
 import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 import Database from "better-sqlite3";
 
+import { MAX_SQL_ROW_LIMIT } from "../const/mcpLimits.js";
 import { songToRow } from "../functions/songToRow.js";
 import type { LibraryGroupableTag } from "../functions/tagNameToMetadataTag.js";
 import {
@@ -37,6 +38,8 @@ const SCHEMA_DESCRIPTION = `CREATE TABLE songs (
   genre TEXT NOT NULL DEFAULT '',
   composer TEXT NOT NULL DEFAULT '',
   label TEXT NOT NULL DEFAULT '',
+  track INTEGER,                         -- parsed leading track number, NULL when missing
+  disc INTEGER,                          -- parsed leading disc number, NULL when missing
   date TEXT NOT NULL DEFAULT '',         -- raw release-date string from MPD ("YYYY" or "YYYY-MM-DD")
   year INTEGER,                          -- parsed leading 4-digit year, NULL when missing
   format TEXT NOT NULL DEFAULT '',       -- e.g. "PCM: 2ch 16bits 44100Hz"
@@ -55,8 +58,6 @@ export const LIBRARY_INDEX_SQL_DESCRIPTION = {
 	sql_schema: SCHEMA_DESCRIPTION,
 	notes: SQL_NOTES,
 } as const;
-
-const MAX_SQL_ROW_LIMIT = 10_000;
 
 function hasSameSongRefs(
 	prev: readonly WeakRef<Song>[] | undefined,
@@ -100,8 +101,8 @@ export class LibraryIndexSqlite implements LibraryIndex {
 		);
 
 		this.insertStmt = this.db.prepare(
-			`INSERT INTO songs (path, title, artist, album_artist, album, genre, composer, label, date, year, format, duration_seconds, added_at_ms, updated_at_ms)
-       VALUES (@path, @title, @artist, @album_artist, @album, @genre, @composer, @label, @date, @year, @format, @duration_seconds, @added_at_ms, @updated_at_ms)`,
+			`INSERT INTO songs (path, title, artist, album_artist, album, genre, composer, label, track, disc, date, year, format, duration_seconds, added_at_ms, updated_at_ms)
+       VALUES (@path, @title, @artist, @album_artist, @album, @genre, @composer, @label, @track, @disc, @date, @year, @format, @duration_seconds, @added_at_ms, @updated_at_ms)`,
 		);
 		this.deleteAllStmt = this.db.prepare("DELETE FROM songs");
 

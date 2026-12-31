@@ -2,6 +2,7 @@ import type { RecentlyAddedState } from "@sola_mpd/shared/src/models/recently_ad
 import { atomWithDefault } from "jotai/utils";
 
 import { atomWithSync } from "../../../../../lib/jotai/atomWithSync";
+import { LoadError } from "../../../../error_notification/types/LoadError";
 
 import { recentlyAddedStateRepositoryAtom } from "./recentlyAddedStateRepositoryAtom";
 
@@ -12,4 +13,14 @@ export const recentlyAddedStateAsyncAtom = atomWithDefault<
 	return await repository.fetch();
 });
 
-export const recentlyAddedStateAtom = atomWithSync(recentlyAddedStateAsyncAtom);
+export const recentlyAddedStateAtom = atomWithSync(
+	recentlyAddedStateAsyncAtom,
+	{
+		toError: (cause) =>
+			new LoadError({
+				title: "Could not load Recently Added settings",
+				notificationId: "recently-added-state-load-error",
+				cause,
+			}),
+	},
+);

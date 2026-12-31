@@ -15,7 +15,7 @@ import {
 	diffSongs,
 } from "../functions/subsonicFunctions.js";
 import type { SubsonicApi } from "../services/SubsonicApi.js";
-import type { SubsonicSong } from "../types.js";
+import type { SubsonicSong } from "../types/subsonicTypes.js";
 
 export async function* syncWithSubsonic(
 	client: SubsonicApi,

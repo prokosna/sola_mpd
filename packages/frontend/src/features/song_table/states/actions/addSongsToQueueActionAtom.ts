@@ -11,9 +11,14 @@ export const addSongsToQueueActionAtom = atom(
 	async (get, _set, songs: Song[]) => {
 		const mpdClient = get(mpdClientAtom);
 		const profile = get(currentMpdProfileAtom);
-		if (mpdClient !== undefined && profile !== undefined) {
-			await addSongsToQueue(mpdClient, songs, profile);
+		if (
+			mpdClient === undefined ||
+			profile === undefined ||
+			songs.length === 0
+		) {
+			return;
 		}
+		await addSongsToQueue(mpdClient, songs, profile);
 		showNotification({
 			status: "success",
 			title: "Added songs to queue",

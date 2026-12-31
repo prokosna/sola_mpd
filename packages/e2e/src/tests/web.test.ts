@@ -8,13 +8,21 @@ import {
 	reflectsDatabaseUpdatesOnLibraryPages,
 } from "../scenarios/databaseUpdates.js";
 import { findsAndQueuesSongsNeedingEscaping } from "../scenarios/escaping.js";
-import { excludesSongsAndClearsFromPill } from "../scenarios/globalFilter.js";
+import {
+	excludesSongsAndClearsFromPill,
+	includesSongsAndShowsCountOverlay,
+} from "../scenarios/globalFilter.js";
 import { connectAndBrowse, opensIntoHome } from "../scenarios/mpdProfile.js";
 import { createsAndDeletesPlaylist } from "../scenarios/playlist.js";
 import { queuesAndPlaysSong } from "../scenarios/playQueue.js";
 import { managesAndQueuesRadioStation } from "../scenarios/radioStations.js";
 import { facetsPanelsAndKeepsSongOrder } from "../scenarios/recentlyAdded.js";
 import { searchesAndSavesQuery } from "../scenarios/search.js";
+import {
+	persistsSharedCoverArtSetting,
+	showsAboutVersion,
+	switchesAndDeletesMpdProfile,
+} from "../scenarios/settings.js";
 import { startTestMpdServer, type TestMpdServer } from "../support/mpd.js";
 import type { TargetSession } from "../targets/session.js";
 import { launchWebApp } from "../targets/web.js";
@@ -77,6 +85,10 @@ test.describe
 				excludesSongsAndClearsFromPill,
 			],
 			[
+				"filters songs with the global include input and shows the count overlay",
+				includesSongsAndShowsCountOverlay,
+			],
+			[
 				"facets Recently Added panels and keeps its fixed song order",
 				facetsPanelsAndKeepsSongOrder,
 			],
@@ -101,6 +113,15 @@ test.describe
 				"finds and queues songs whose tags and file names need escaping",
 				findsAndQueuesSongsNeedingEscaping,
 			],
+			[
+				"persists the shared cover art toggle across reload",
+				persistsSharedCoverArtSetting,
+			],
+			[
+				"adds, switches, and deletes an MPD profile in Settings",
+				switchesAndDeletesMpdProfile,
+			],
+			["shows the semantic app version on Settings About", showsAboutVersion],
 		] as const) {
 			test(title, async () => {
 				test.skip(

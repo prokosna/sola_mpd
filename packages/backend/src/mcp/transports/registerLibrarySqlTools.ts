@@ -4,6 +4,7 @@ import { z } from "zod";
 import { describeLibraryIndexUseCase } from "../application/describeLibraryIndexUseCase.js";
 import { getLibraryIndexStatsUseCase } from "../application/getLibraryIndexStatsUseCase.js";
 import { queryLibrarySqlUseCase } from "../application/queryLibrarySqlUseCase.js";
+import { MAX_SQL_ROW_LIMIT } from "../const/mcpLimits.js";
 import { toolResultJson } from "../functions/toolResult.js";
 import {
 	errorToToolResult,
@@ -33,7 +34,7 @@ ${sql_schema}
 
 ${notes}
 
-Behaviour: rows beyond row_limit (default ${DEFAULT_SQL_ROWS}, capped at 10,000) are dropped and the response sets truncated=true. Use LIMIT in your SQL or raise row_limit up to 10,000 when you really need more — large result sets may exceed your context window.
+Behaviour: rows beyond row_limit (default ${DEFAULT_SQL_ROWS}, capped at ${MAX_SQL_ROW_LIMIT.toLocaleString("en-US")}) are dropped and the response sets truncated=true. Use LIMIT in your SQL or raise row_limit up to ${MAX_SQL_ROW_LIMIT.toLocaleString("en-US")} when you really need more — large result sets may exceed your context window.
 
 Omitting profile uses the workspace default profile.`,
 			inputSchema: z.object({
@@ -52,7 +53,7 @@ Omitting profile uses the workspace default profile.`,
 					.positive()
 					.optional()
 					.describe(
-						`Maximum rows to materialize. Default ${DEFAULT_SQL_ROWS}, capped at 10,000. Large result sets may exceed your context window.`,
+						`Maximum rows to materialize. Default ${DEFAULT_SQL_ROWS}, capped at ${MAX_SQL_ROW_LIMIT.toLocaleString("en-US")}. Large result sets may exceed your context window.`,
 					),
 				profile: mcpProfileNameSchema,
 			}),

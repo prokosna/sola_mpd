@@ -14,8 +14,10 @@ import { PluginStateSchema } from "@sola_mpd/shared/src/models/plugin/plugin_pb.
 import { RecentlyAddedStateSchema } from "@sola_mpd/shared/src/models/recently_added_pb.js";
 import { SavedSearchesSchema } from "@sola_mpd/shared/src/models/search_pb.js";
 import { SongTableStateSchema } from "@sola_mpd/shared/src/models/song_table_pb.js";
+import type { MpdClient } from "../../mpd/services/MpdClient.js";
 import { readConfigUseCase } from "../application/readConfigUseCase.js";
 import { updateConfigUseCase } from "../application/updateConfigUseCase.js";
+import { updateMpdProfileStateUseCase } from "../application/updateMpdProfileStateUseCase.js";
 import type {
 	ConfigRepositories,
 	ConfigRepository,
@@ -23,7 +25,7 @@ import type {
 
 export type ConfigBinding = {
 	read: () => Buffer;
-	update: (data: Buffer) => void;
+	update: (data: Buffer) => Promise<void> | void;
 };
 
 function bind<T extends Message>(
@@ -39,6 +41,7 @@ function bind<T extends Message>(
 
 export function createConfigBindings(
 	repositories: ConfigRepositories,
+	mpdClient: MpdClient,
 ): Record<string, ConfigBinding> {
 	return {
 		[CONFIG_KEY_BROWSER_STATE]: bind(
@@ -49,10 +52,21 @@ export function createConfigBindings(
 			SongTableStateSchema,
 			repositories.commonSongTableState,
 		),
-		[CONFIG_KEY_MPD_PROFILE_STATE]: bind(
-			MpdProfileStateSchema,
-			repositories.mpdProfileState,
-		),
+		[CONFIG_KEY_MPD_PROFILE_STATE]: {
+			read: () =>
+				Buffer.from(
+					toBinary(
+						MpdProfileStateSchema,
+						readConfigUseCase(repositories.mpdProfileState),
+					),
+				),
+			update: (data) =>
+				updateMpdProfileStateUseCase(
+					repositories.mpdProfileState,
+					fromBinary(MpdProfileStateSchema, new Uint8Array(data)),
+					mpdClient,
+				),
+		},
 		[CONFIG_KEY_PLUGIN_STATE]: bind(
 			PluginStateSchema,
 			repositories.pluginState,

@@ -28,6 +28,17 @@ describe("validateSelectSql", () => {
 		).not.toThrow();
 	});
 
+	it("accepts tab and CRLF whitespace after permitted keywords", () => {
+		expect(() => validateSelectSql("SELECT\t* FROM songs")).not.toThrow();
+		expect(() => validateSelectSql("SELECT\r\n* FROM songs")).not.toThrow();
+		expect(() =>
+			validateSelectSql("WITH\tt AS (SELECT 1) SELECT * FROM t"),
+		).not.toThrow();
+		expect(() =>
+			validateSelectSql("EXPLAIN\r\nSELECT * FROM songs"),
+		).not.toThrow();
+	});
+
 	it("ignores leading whitespace, comments, and semicolons inside quotes", () => {
 		expect(() =>
 			validateSelectSql("   -- pick everything\n  SELECT 1"),

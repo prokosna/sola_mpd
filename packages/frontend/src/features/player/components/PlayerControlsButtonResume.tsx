@@ -1,36 +1,20 @@
-import { MpdPlayerStatus_PlaybackState } from "@sola_mpd/shared/src/models/mpd/mpd_player_pb.js";
 import { IconPlayerPause, IconPlayerPlay } from "@tabler/icons-react";
-import { useAtomValue, useSetAtom } from "jotai";
-import { useCallback } from "react";
-import { togglePauseActionAtom } from "../states/actions/togglePauseActionAtom";
-import { currentSongAtom } from "../states/atoms/currentSongAtom";
-import { playerStatusPlaybackStateAtom } from "../states/atoms/playerStatusAtom";
+import { usePlayerResumeButton } from "../hooks/usePlayerResumeButton";
 import { PlayerControlsButton } from "./PlayerControlsButton";
 
 export function PlayerControlsButtonResume() {
-	const currentSong = useAtomValue(currentSongAtom);
-	const playerStatusPlaybackState = useAtomValue(playerStatusPlaybackStateAtom);
-	const togglePause = useSetAtom(togglePauseActionAtom);
+	const { isPlaying, ...buttonProps } = usePlayerResumeButton();
 
-	const onButtonClicked = useCallback(() => {
-		togglePause();
-	}, [togglePause]);
-
-	const props = {
-		label:
-			playerStatusPlaybackState === MpdPlayerStatus_PlaybackState.PLAY
-				? "Pause"
-				: "Resume",
-		isDisabled: currentSong === undefined,
-		onButtonClicked,
-		icon:
-			playerStatusPlaybackState === MpdPlayerStatus_PlaybackState.PLAY ? (
-				<IconPlayerPause size={"24"} />
-			) : (
-				<IconPlayerPlay size={"24"} />
-			),
-		variant: "transparent",
-	};
-
-	return <PlayerControlsButton {...props} />;
+	return (
+		<PlayerControlsButton
+			{...buttonProps}
+			icon={
+				isPlaying ? (
+					<IconPlayerPause size={"24"} />
+				) : (
+					<IconPlayerPlay size={"24"} />
+				)
+			}
+		/>
+	);
 }

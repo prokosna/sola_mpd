@@ -75,6 +75,11 @@ export type BackendDependencies = {
 const MIB = 1024 * 1024;
 // MusicBrainz allows one request a second; the margin absorbs network jitter.
 const MUSICBRAINZ_MIN_INTERVAL_MS = 1100;
+const COVER_ART_MAX_CONCURRENT = 4;
+const COVER_ART_MAX_WAITING = 32;
+const COVER_ART_TIMEOUT_MS = 10_000;
+const COVER_ART_NETWORK_FAILURE_THRESHOLD = 3;
+const COVER_ART_NETWORK_FAILURE_COOLDOWN_MS = 10_000;
 
 export function createBackendDependencies(options: {
 	dbDirectory: string;
@@ -133,7 +138,17 @@ export function createBackendDependencies(options: {
 		songCoverArtSource: new SongCoverArtSourceMpdClient(mpdClient),
 		songCoverArtCache: createCoverCache(64 * MIB),
 		albumCoverSource: new AlbumCoverSourceCoverArtArchive(
-			new HttpClientThrottled(httpClient, { minIntervalMs: 0, clock }),
+			new HttpClientThrottled(
+				new HttpClientFetch(undefined, { timeoutMs: COVER_ART_TIMEOUT_MS }),
+				{
+					minIntervalMs: 0,
+					maxConcurrent: COVER_ART_MAX_CONCURRENT,
+					maxWaiting: COVER_ART_MAX_WAITING,
+					networkFailureThreshold: COVER_ART_NETWORK_FAILURE_THRESHOLD,
+					networkFailureCooldownMs: COVER_ART_NETWORK_FAILURE_COOLDOWN_MS,
+					clock,
+				},
+			),
 		),
 		albumCoverCache: createCoverCache(32 * MIB),
 		releaseGroupCatalog: new ReleaseGroupCatalogMusicBrainz(

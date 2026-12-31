@@ -160,4 +160,97 @@ describe("ViewStateBlobRepositoryFile", () => {
 		expect(() => viewStateBlobRepository.put("token-a", "data")).toThrow();
 		expect(fs.readFileSync(filePath, "utf-8")).toBe("{corrupt json");
 	});
+
+	it("evicts expired entries before least-recently-accessed entries when exceeding maxEntries", async () => {
+		const { ViewStateBlobRepositoryFile } = await import(
+			"./ViewStateBlobRepositoryFile.js"
+		);
+		const viewStateBlobRepository = new ViewStateBlobRepositoryFile(
+			path.join(tempDir, "db"),
+			{ maxEntries: 3, maxAgeMs: 5_000 },
+		);
+
+		vi.setSystemTime(1_000);
+		viewStateBlobRepository.put("expired-token", "expired-data");
+
+		vi.setSystemTime(8_000);
+		viewStateBlobRepository.put("fresh-older", "fresh-older-data");
+
+		vi.setSystemTime(9_000);
+		viewStateBlobRepository.put("fresh-newer", "fresh-newer-data");
+
+		vi.setSystemTime(10_000);
+		viewStateBlobRepository.put("latest-token", "latest-data");
+
+		expect(viewStateBlobRepository.get("expired-token")).toBeUndefined();
+		expect(viewStateBlobRepository.get("fresh-older")?.data).toBe(
+			"fresh-older-data",
+		);
+		expect(viewStateBlobRepository.get("fresh-newer")?.data).toBe(
+			"fresh-newer-data",
+		);
+		expect(viewStateBlobRepository.get("latest-token")?.data).toBe(
+			"latest-data",
+		);
+
+		vi.useRealTimers();
+	});
+
+	it("evicts least-recently-accessed entries when all entries are fresh and cap is exceeded", async () => {
+		const { ViewStateBlobRepositoryFile } = await import(
+			"./ViewStateBlobRepositoryFile.js"
+		);
+		const viewStateBlobRepository = new ViewStateBlobRepositoryFile(
+			path.join(tempDir, "db"),
+			{ maxEntries: 2, maxAgeMs: 100_000 },
+		);
+
+		vi.setSystemTime(1_000);
+		viewStateBlobRepository.put("token-1", "data-1");
+
+		vi.setSystemTime(2_000);
+		viewStateBlobRepository.put("token-2", "data-2");
+
+		// Refresh token-1 so token-2 becomes the least recently accessed.
+		vi.setSystemTime(3_000);
+		expect(viewStateBlobRepository.get("token-1")?.data).toBe("data-1");
+
+		vi.setSystemTime(4_000);
+		viewStateBlobRepository.put("token-3", "data-3");
+
+		expect(viewStateBlobRepository.get("token-2")).toBeUndefined();
+		expect(viewStateBlobRepository.get("token-1")?.data).toBe("data-1");
+		expect(viewStateBlobRepository.get("token-3")?.data).toBe("data-3");
+
+		vi.useRealTimers();
+	});
+
+	it("refreshes lastAccessedAt when re-saving an existing token so LRU eviction keeps it", async () => {
+		const { ViewStateBlobRepositoryFile } = await import(
+			"./ViewStateBlobRepositoryFile.js"
+		);
+		const viewStateBlobRepository = new ViewStateBlobRepositoryFile(
+			path.join(tempDir, "db"),
+			{ maxEntries: 2, maxAgeMs: 100_000 },
+		);
+
+		vi.setSystemTime(1_000);
+		viewStateBlobRepository.put("token-a", "data-a");
+
+		vi.setSystemTime(2_000);
+		viewStateBlobRepository.put("token-b", "data-b");
+
+		// Re-saving token-a refreshes its lastAccessedAt, making token-b the LRU entry.
+		vi.setSystemTime(3_000);
+		viewStateBlobRepository.put("token-a", "data-a");
+
+		vi.setSystemTime(4_000);
+		viewStateBlobRepository.put("token-c", "data-c");
+
+		expect(viewStateBlobRepository.get("token-b")).toBeUndefined();
+		expect(viewStateBlobRepository.get("token-a")?.data).toBe("data-a");
+		expect(viewStateBlobRepository.get("token-c")?.data).toBe("data-c");
+
+		vi.useRealTimers();
+	});
 });
