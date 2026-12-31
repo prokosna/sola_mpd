@@ -12,16 +12,21 @@ const recentlyAddedSongsLoadStateAtom = atomLoadState(
 	() => recentlyAddedSongsAsyncAtom,
 );
 
-export const syncRecentlyAddedLoadingEffectAtom = atomEffect((get, set) => {
+const raiseRecentlyAddedLoadingEffectAtom = atomEffect((get, set) => {
 	get(recentlyAddedFiltersAtom);
+	set(isRecentlyAddedLoadingAtom, true);
+});
+
+const clearRecentlyAddedLoadingOnErrorEffectAtom = atomEffect((get, set) => {
 	if (get(mpdCapabilitiesAtom)?.isMpd024OrLater !== false) {
-		set(isRecentlyAddedLoadingAtom, true);
 		return;
 	}
-	const loadState = get(recentlyAddedSongsLoadStateAtom);
-	if (loadState === "error") {
+	if (get(recentlyAddedSongsLoadStateAtom) === "error") {
 		set(isRecentlyAddedLoadingAtom, false);
-	} else if (loadState === "loading") {
-		set(isRecentlyAddedLoadingAtom, true);
 	}
+});
+
+export const syncRecentlyAddedLoadingEffectAtom = atomEffect((get) => {
+	get(raiseRecentlyAddedLoadingEffectAtom);
+	get(clearRecentlyAddedLoadingOnErrorEffectAtom);
 });

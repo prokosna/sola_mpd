@@ -11,16 +11,22 @@ export const isAllSongsLoadingAtom = atom(true);
 
 const allSongsLoadStateAtom = atomLoadState(() => allSongsAsyncAtom);
 
-export const syncAllSongsLoadingEffectAtom = atomEffect((get, set) => {
+const raiseAllSongsLoadingEffectAtom = atomEffect((get, set) => {
 	get(mpdClientAtom);
 	get(currentMpdProfileAtom);
+	set(isAllSongsLoadingAtom, true);
+});
+
+const clearAllSongsLoadingOnErrorEffectAtom = atomEffect((get, set) => {
 	if (get(mpdCapabilitiesAtom)?.isMpd024OrLater !== false) {
 		return;
 	}
-	const loadState = get(allSongsLoadStateAtom);
-	if (loadState === "error") {
+	if (get(allSongsLoadStateAtom) === "error") {
 		set(isAllSongsLoadingAtom, false);
-	} else if (loadState === "loading") {
-		set(isAllSongsLoadingAtom, true);
 	}
+});
+
+export const syncAllSongsLoadingEffectAtom = atomEffect((get) => {
+	get(raiseAllSongsLoadingEffectAtom);
+	get(clearAllSongsLoadingOnErrorEffectAtom);
 });

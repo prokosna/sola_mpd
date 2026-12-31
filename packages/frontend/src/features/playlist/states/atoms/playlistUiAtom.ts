@@ -9,12 +9,18 @@ export const isPlaylistLoadingAtom = atom(true);
 
 const playlistSongsLoadStateAtom = atomLoadState(() => playlistSongsAsyncAtom);
 
-export const syncPlaylistLoadingEffectAtom = atomEffect((get, set) => {
+const raisePlaylistLoadingEffectAtom = atomEffect((get, set) => {
 	get(selectedPlaylistAtom);
-	const loadState = get(playlistSongsLoadStateAtom);
-	if (loadState === "error") {
+	set(isPlaylistLoadingAtom, true);
+});
+
+const clearPlaylistLoadingOnErrorEffectAtom = atomEffect((get, set) => {
+	if (get(playlistSongsLoadStateAtom) === "error") {
 		set(isPlaylistLoadingAtom, false);
-	} else if (loadState === "loading") {
-		set(isPlaylistLoadingAtom, true);
 	}
+});
+
+export const syncPlaylistLoadingEffectAtom = atomEffect((get) => {
+	get(raisePlaylistLoadingEffectAtom);
+	get(clearPlaylistLoadingOnErrorEffectAtom);
 });

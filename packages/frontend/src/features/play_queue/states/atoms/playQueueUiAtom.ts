@@ -12,13 +12,19 @@ const playQueueSongsLoadStateAtom = atomLoadState(
 	() => playQueueSongsAsyncAtom,
 );
 
-export const syncPlayQueueLoadingEffectAtom = atomEffect((get, set) => {
+const raisePlayQueueLoadingEffectAtom = atomEffect((get, set) => {
 	get(mpdClientAtom);
 	get(currentMpdProfileAtom);
-	const loadState = get(playQueueSongsLoadStateAtom);
-	if (loadState === "error") {
+	set(isPlayQueueLoadingAtom, true);
+});
+
+const clearPlayQueueLoadingOnErrorEffectAtom = atomEffect((get, set) => {
+	if (get(playQueueSongsLoadStateAtom) === "error") {
 		set(isPlayQueueLoadingAtom, false);
-	} else if (loadState === "loading") {
-		set(isPlayQueueLoadingAtom, true);
 	}
+});
+
+export const syncPlayQueueLoadingEffectAtom = atomEffect((get) => {
+	get(raisePlayQueueLoadingEffectAtom);
+	get(clearPlayQueueLoadingOnErrorEffectAtom);
 });

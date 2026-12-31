@@ -9,12 +9,18 @@ export const isBrowserLoadingAtom = atom(true);
 
 const browserSongsLoadStateAtom = atomLoadState(() => browserSongsAsyncAtom);
 
-export const syncBrowserLoadingEffectAtom = atomEffect((get, set) => {
+const raiseBrowserLoadingEffectAtom = atomEffect((get, set) => {
 	get(browserFiltersAtom);
-	const loadState = get(browserSongsLoadStateAtom);
-	if (loadState === "error") {
+	set(isBrowserLoadingAtom, true);
+});
+
+const clearBrowserLoadingOnErrorEffectAtom = atomEffect((get, set) => {
+	if (get(browserSongsLoadStateAtom) === "error") {
 		set(isBrowserLoadingAtom, false);
-	} else if (loadState === "loading") {
-		set(isBrowserLoadingAtom, true);
 	}
+});
+
+export const syncBrowserLoadingEffectAtom = atomEffect((get) => {
+	get(raiseBrowserLoadingEffectAtom);
+	get(clearBrowserLoadingOnErrorEffectAtom);
 });

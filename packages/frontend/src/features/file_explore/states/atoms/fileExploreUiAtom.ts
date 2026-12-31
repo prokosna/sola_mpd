@@ -11,12 +11,18 @@ const fileExploreSongsLoadStateAtom = atomLoadState(
 	() => fileExploreSongsAsyncAtom,
 );
 
-export const syncFileExploreLoadingEffectAtom = atomEffect((get, set) => {
+const raiseFileExploreLoadingEffectAtom = atomEffect((get, set) => {
 	get(selectedFileExploreFolderAtom);
-	const loadState = get(fileExploreSongsLoadStateAtom);
-	if (loadState === "error") {
+	set(isFileExploreLoadingAtom, true);
+});
+
+const clearFileExploreLoadingOnErrorEffectAtom = atomEffect((get, set) => {
+	if (get(fileExploreSongsLoadStateAtom) === "error") {
 		set(isFileExploreLoadingAtom, false);
-	} else if (loadState === "loading") {
-		set(isFileExploreLoadingAtom, true);
 	}
+});
+
+export const syncFileExploreLoadingEffectAtom = atomEffect((get) => {
+	get(raiseFileExploreLoadingEffectAtom);
+	get(clearFileExploreLoadingOnErrorEffectAtom);
 });
