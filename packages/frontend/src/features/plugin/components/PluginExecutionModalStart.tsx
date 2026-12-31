@@ -24,6 +24,7 @@ export function PluginExecutionModalStart(
 	const {
 		isPreviousPluginStillRunning,
 		parameterValues,
+		errorMessage,
 		onParameterChanged,
 		onExecuted,
 		onCanceled,
@@ -51,6 +52,7 @@ export function PluginExecutionModalStart(
 								onChange={(e) => onParameterChanged(key, e.target.value)}
 							/>
 						))}
+						{errorMessage !== "" && <Text c="red">{errorMessage}</Text>}
 					</>
 				)}
 

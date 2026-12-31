@@ -4,13 +4,10 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { type MutableRefObject, useCallback } from "react";
 
 import { COMPONENT_ID_PLAY_QUEUE } from "../../../const/component";
-import { useNotification } from "../../../lib/mantine/hooks/useNotification";
 import { useSimilarSongsContextMenuItems } from "../../advanced_search";
 import { isGlobalFilterActiveAtom } from "../../global_filter";
 import { usePluginContextMenuItems } from "../../plugin";
 import {
-	getTargetSongsForContextMenu,
-	type SongTableContextMenuItemParams,
 	SongTableKeyType,
 	type SongTableProps,
 	setSelectedSongsActionAtom,
@@ -18,6 +15,10 @@ import {
 	useHandleLibraryColumnsUpdated,
 	useSongTableContextMenuSections,
 } from "../../song_table";
+import {
+	getPlayQueueContextMenuClear,
+	getPlayQueueContextMenuRemove,
+} from "../functions/playQueueContextMenuItems";
 import { clearQueueActionAtom } from "../states/actions/clearQueueActionAtom";
 import { playSongByIdActionAtom } from "../states/actions/playSongByIdActionAtom";
 import { removeQueueSongsActionAtom } from "../states/actions/removeQueueSongsActionAtom";
@@ -38,8 +39,6 @@ export function usePlayQueueSongTableProps(
 	setIsColumnEditModalOpen: (open: boolean) => void,
 ): SongTableProps | undefined {
 	const songTableKeyType = SongTableKeyType.ID;
-
-	const notify = useNotification();
 
 	useAtomValue(syncPlayQueueLoadingEffectAtom);
 	const isLoading = useAtomValue(isPlayQueueLoadingAtom);
@@ -72,41 +71,8 @@ export function usePlayQueueSongTableProps(
 		hasQueueItems: false,
 		sourceSections: [
 			[
-				{
-					name: "Remove",
-					onClick: async (params?: SongTableContextMenuItemParams) => {
-						if (params === undefined) {
-							return;
-						}
-						const targetSongs = getTargetSongsForContextMenu(
-							params,
-							songTableKeyType,
-						);
-						if (targetSongs.length === 0) {
-							return;
-						}
-						await removeQueueSongs(targetSongs);
-						notify({
-							status: "success",
-							title: "Songs successfully removed",
-							description: `${targetSongs.length} songs have been removed from the play queue.`,
-						});
-					},
-				},
-				{
-					name: "Clear",
-					onClick: async (params?: SongTableContextMenuItemParams) => {
-						if (params === undefined) {
-							return;
-						}
-						await clearQueue();
-						notify({
-							status: "success",
-							title: "Songs successfully cleared",
-							description: "All songs have been removed from the play queue.",
-						});
-					},
-				},
+				getPlayQueueContextMenuRemove(songTableKeyType, removeQueueSongs),
+				getPlayQueueContextMenuClear(clearQueue),
 			],
 		],
 		extraSections: [similarSongsContextMenuItems, pluginContextMenuItems],

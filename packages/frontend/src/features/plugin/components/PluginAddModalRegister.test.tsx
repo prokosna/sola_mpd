@@ -79,4 +79,78 @@ describe("PluginAddModalRegister", () => {
 		);
 		expect(pluginToAdd.pluginParameters).toEqual({});
 	});
+
+	it("shows a validation error and does not save when a required parameter is blank", async () => {
+		const save = vi.fn(async () => {});
+		const store = getDefaultStore();
+		store.set(pluginStateRepositoryAtom, { fetch: vi.fn(), save });
+		store.set(pluginAsyncAtom, create(PluginStateSchema, {}));
+		const pluginToAdd = create(PluginSchema, {
+			host: "localhost",
+			port: 1234,
+			info: create(PluginInfoSchema, {
+				name: "p",
+				requiredPluginParameters: ["token"],
+			}),
+		});
+		const handleModalClosed = vi.fn();
+		render(
+			<MantineProvider>
+				<PluginAddModalRegister
+					pluginToAdd={pluginToAdd}
+					handleModalClosed={handleModalClosed}
+				/>
+			</MantineProvider>,
+		);
+
+		fireEvent.change(screen.getByLabelText("token"), {
+			target: { value: "   " },
+		});
+		fireEvent.click(screen.getByText("Add"));
+
+		expect(
+			await screen.findByText(/Required parameter\(s\) cannot be empty: token/),
+		).toBeDefined();
+		expect(save).not.toHaveBeenCalled();
+		expect(handleModalClosed).not.toHaveBeenCalled();
+	});
+
+	it("shows an error and does not save when the endpoint is already registered", async () => {
+		const save = vi.fn(async () => {});
+		const existing = create(PluginSchema, { host: "localhost", port: 1234 });
+		const store = getDefaultStore();
+		store.set(pluginStateRepositoryAtom, { fetch: vi.fn(), save });
+		store.set(
+			pluginAsyncAtom,
+			create(PluginStateSchema, { plugins: [existing] }),
+		);
+		const pluginToAdd = create(PluginSchema, {
+			host: "localhost",
+			port: 1234,
+			info: create(PluginInfoSchema, {
+				name: "p",
+				requiredPluginParameters: ["token"],
+			}),
+		});
+		const handleModalClosed = vi.fn();
+		render(
+			<MantineProvider>
+				<PluginAddModalRegister
+					pluginToAdd={pluginToAdd}
+					handleModalClosed={handleModalClosed}
+				/>
+			</MantineProvider>,
+		);
+
+		fireEvent.change(screen.getByLabelText("token"), {
+			target: { value: "secret" },
+		});
+		fireEvent.click(screen.getByText("Add"));
+
+		expect(
+			await screen.findByText("This plugin endpoint is already registered."),
+		).toBeDefined();
+		expect(save).not.toHaveBeenCalled();
+		expect(handleModalClosed).not.toHaveBeenCalled();
+	});
 });
