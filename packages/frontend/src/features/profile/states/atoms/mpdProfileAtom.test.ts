@@ -14,11 +14,11 @@ import {
 	deviceSettingsRepositoryAtom,
 } from "../../../common";
 
+import { setSelectedProfileNameActionAtom } from "../actions/setSelectedProfileNameActionAtom";
 import {
 	currentMpdProfileAtom,
 	mpdProfileStateAsyncAtom,
 } from "./mpdProfileAtom";
-import { selectedProfileNameAtom } from "./selectedProfileNameAtom";
 
 const selectedProfileNameKey = buildDeviceSettingKey(
 	DEVICE_SETTING_KEY_SELECTED_PROFILE_NAME,
@@ -88,7 +88,7 @@ describe("currentMpdProfileAtom", () => {
 
 		expect(store.get(currentMpdProfileAtom)?.name).toBe("A");
 
-		store.set(selectedProfileNameAtom, "B");
+		store.set(setSelectedProfileNameActionAtom, "B");
 
 		expect(store.get(currentMpdProfileAtom)?.name).toBe("B");
 	});

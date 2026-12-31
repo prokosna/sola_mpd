@@ -19,8 +19,8 @@ import { setGlobalFilterExcludeTextActionAtom } from "../../../global_filter/sta
 import { setGlobalFilterIncludeTextActionAtom } from "../../../global_filter/states/actions/setGlobalFilterIncludeTextActionAtom";
 import type { MpdClient } from "../../../mpd";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
+import { setSelectedProfileNameActionAtom } from "../../../profile/states/actions/setSelectedProfileNameActionAtom";
 import { mpdProfileStateAsyncAtom } from "../../../profile/states/atoms/mpdProfileAtom";
-import { selectedProfileNameAtom } from "../../../profile/states/atoms/selectedProfileNameAtom";
 import { playQueueSongsAtom } from "../atoms/playQueueSongsAtom";
 import { reorderQueueActionAtom } from "./reorderQueueActionAtom";
 
@@ -70,7 +70,7 @@ describe("reorderQueueActionAtom", () => {
 			remove: () => {},
 			listKeys: () => [],
 		});
-		store.set(selectedProfileNameAtom, "default");
+		store.set(setSelectedProfileNameActionAtom, "default");
 		store.set(
 			mpdProfileStateAsyncAtom,
 			create(MpdProfileStateSchema, {

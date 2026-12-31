@@ -54,30 +54,13 @@ describe("selectedProfileNameAtom", () => {
 		expect(store.get(selectedProfileNameAtom)).toBeUndefined();
 	});
 
-	it("persists a new value to the device settings repository on write", () => {
+	it("falls back to undefined when the stored value is not a string", () => {
 		const store = createStore();
-		const repository = createFakeDeviceSettingsRepository();
-		store.set(deviceSettingsRepositoryAtom, repository);
-
-		store.set(selectedProfileNameAtom, "Office");
-
-		expect(store.get(selectedProfileNameAtom)).toBe("Office");
-		expect(repository.set).toHaveBeenCalledWith(
-			selectedProfileNameKey,
-			"Office",
+		store.set(
+			deviceSettingsRepositoryAtom,
+			createFakeDeviceSettingsRepository({ [selectedProfileNameKey]: 123 }),
 		);
-	});
-
-	it("removes the stored value from the repository when set to undefined", () => {
-		const store = createStore();
-		const repository = createFakeDeviceSettingsRepository({
-			[selectedProfileNameKey]: "Office",
-		});
-		store.set(deviceSettingsRepositoryAtom, repository);
-
-		store.set(selectedProfileNameAtom, undefined);
 
 		expect(store.get(selectedProfileNameAtom)).toBeUndefined();
-		expect(repository.remove).toHaveBeenCalledWith(selectedProfileNameKey);
 	});
 });

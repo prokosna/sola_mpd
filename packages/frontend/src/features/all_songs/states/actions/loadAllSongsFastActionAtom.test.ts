@@ -14,11 +14,11 @@ import {
 } from "../../../common";
 import type { MpdClient } from "../../../mpd";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
+import { setSelectedProfileNameActionAtom } from "../../../profile/states/actions/setSelectedProfileNameActionAtom";
 import {
 	currentMpdProfileAtom,
 	mpdProfileStateAsyncAtom,
 } from "../../../profile/states/atoms/mpdProfileAtom";
-import { selectedProfileNameAtom } from "../../../profile/states/atoms/selectedProfileNameAtom";
 import { loadAllSongsFast } from "../../application/loadAllSongsFast";
 import type { AllSongsFastProgress } from "../../functions/allSongsFastLoading";
 import { allSongsFastStateAtom } from "../atoms/allSongsFastStateAtom";
@@ -95,7 +95,7 @@ async function createStoreWithProfiles() {
 	);
 	store.get(currentMpdProfileAtom);
 	await new Promise((resolve) => setTimeout(resolve, 0));
-	store.set(selectedProfileNameAtom, "A");
+	store.set(setSelectedProfileNameActionAtom, "A");
 	return store;
 }
 
@@ -125,7 +125,7 @@ describe("loadAllSongsFastActionAtom", () => {
 		const loadA = store.set(loadAllSongsFastActionAtom);
 		expect(store.get(allSongsFastStateAtom).isLoading).toBe(true);
 
-		store.set(selectedProfileNameAtom, "B");
+		store.set(setSelectedProfileNameActionAtom, "B");
 		expect(store.get(allSongsFastStateAtom)).toMatchObject({
 			songs: [],
 			isLoading: false,
@@ -160,7 +160,7 @@ describe("loadAllSongsFastActionAtom", () => {
 		pendingLoads[0].resolve(doneA);
 		await loadA;
 
-		store.set(selectedProfileNameAtom, "B");
+		store.set(setSelectedProfileNameActionAtom, "B");
 		expect(store.get(allSongsFastStateAtom).songs).toEqual([]);
 
 		const loadB = store.set(loadAllSongsFastActionAtom);
@@ -169,7 +169,7 @@ describe("loadAllSongsFastActionAtom", () => {
 		pendingLoads[1].resolve(doneB);
 		await loadB;
 
-		store.set(selectedProfileNameAtom, "A");
+		store.set(setSelectedProfileNameActionAtom, "A");
 		expect(store.get(allSongsFastStateAtom).songs).toEqual([]);
 	});
 
@@ -177,7 +177,7 @@ describe("loadAllSongsFastActionAtom", () => {
 		const store = await createStoreWithProfiles();
 
 		const loadA = store.set(loadAllSongsFastActionAtom);
-		store.set(selectedProfileNameAtom, "B");
+		store.set(setSelectedProfileNameActionAtom, "B");
 		pendingLoads[0].resolve({
 			songs: buildSongs(2, "a"),
 			offset: 2,
@@ -185,7 +185,7 @@ describe("loadAllSongsFastActionAtom", () => {
 		});
 		await loadA;
 
-		store.set(selectedProfileNameAtom, "A");
+		store.set(setSelectedProfileNameActionAtom, "A");
 		expect(store.get(allSongsFastStateAtom).isLoading).toBe(false);
 
 		void store.set(loadAllSongsFastActionAtom);
@@ -205,11 +205,11 @@ describe("loadAllSongsFastActionAtom", () => {
 
 		const loadA = store.set(loadAllSongsFastActionAtom);
 		const failure = expect(loadA).rejects.toThrow("boom");
-		store.set(selectedProfileNameAtom, "B");
+		store.set(setSelectedProfileNameActionAtom, "B");
 		rejectLoad(new Error("boom"));
 		await failure;
 
-		store.set(selectedProfileNameAtom, "A");
+		store.set(setSelectedProfileNameActionAtom, "A");
 		expect(store.get(allSongsFastStateAtom).isLoading).toBe(false);
 
 		void store.set(loadAllSongsFastActionAtom);
@@ -302,9 +302,9 @@ describe("loadAllSongsFastActionAtom", () => {
 			const oldLoad = store.set(loadAllSongsFastActionAtom);
 			store.set(refreshAllSongsActionAtom);
 
-			store.set(selectedProfileNameAtom, "B");
+			store.set(setSelectedProfileNameActionAtom, "B");
 			void store.set(loadAllSongsFastActionAtom);
-			store.set(selectedProfileNameAtom, "A");
+			store.set(setSelectedProfileNameActionAtom, "A");
 			expect(store.get(allSongsFastStateAtom).songs).toEqual([]);
 			pendingLoads[0].options.onProgress({
 				songs: buildSongs(3, "old"),
@@ -327,10 +327,10 @@ describe("loadAllSongsFastActionAtom", () => {
 			pendingLoads[1].resolve(done);
 			await newLoad;
 
-			store.set(selectedProfileNameAtom, "B");
+			store.set(setSelectedProfileNameActionAtom, "B");
 			pendingLoads[0].resolve({ songs: [], offset: 0, hasMore: false });
 			await oldLoad;
-			store.set(selectedProfileNameAtom, "A");
+			store.set(setSelectedProfileNameActionAtom, "A");
 
 			expect(store.get(allSongsFastStateAtom).songs).toHaveLength(2);
 		});

@@ -14,11 +14,11 @@ import {
 } from "../../../../common";
 import type { MpdClient } from "../../../../mpd";
 import { mpdClientAtom } from "../../../../mpd/states/atoms/mpdClientAtom";
+import { setSelectedProfileNameActionAtom } from "../../../../profile/states/actions/setSelectedProfileNameActionAtom";
 import {
 	currentMpdProfileAtom,
 	mpdProfileStateAsyncAtom,
 } from "../../../../profile/states/atoms/mpdProfileAtom";
-import { selectedProfileNameAtom } from "../../../../profile/states/atoms/selectedProfileNameAtom";
 import {
 	initialRecentlyAddedFastState,
 	recentlyAddedFastStateAtom,
@@ -93,7 +93,7 @@ async function createStoreWithProfiles() {
 	);
 	store.get(currentMpdProfileAtom);
 	await new Promise((resolve) => setTimeout(resolve, 0));
-	store.set(selectedProfileNameAtom, "A");
+	store.set(setSelectedProfileNameActionAtom, "A");
 	return store;
 }
 
@@ -132,7 +132,7 @@ describe("loadMoreRecentlyAddedFastStateActionAtom", () => {
 		const loadA = store.set(loadMoreRecentlyAddedFastStateActionAtom);
 		expect(store.get(recentlyAddedFastStateAtom).isLoading).toBe(true);
 
-		store.set(selectedProfileNameAtom, "B");
+		store.set(setSelectedProfileNameActionAtom, "B");
 		expect(store.get(recentlyAddedFastStateAtom)).toMatchObject({
 			songs: [],
 			isLoading: false,
@@ -160,7 +160,7 @@ describe("loadMoreRecentlyAddedFastStateActionAtom", () => {
 			buildSongs(2, "a"),
 		);
 
-		store.set(selectedProfileNameAtom, "B");
+		store.set(setSelectedProfileNameActionAtom, "B");
 		expect(store.get(recentlyAddedFastStateAtom).songs).toEqual([]);
 
 		await settle(
@@ -169,7 +169,7 @@ describe("loadMoreRecentlyAddedFastStateActionAtom", () => {
 			buildSongs(1, "b"),
 		);
 
-		store.set(selectedProfileNameAtom, "A");
+		store.set(setSelectedProfileNameActionAtom, "A");
 		expect(store.get(recentlyAddedFastStateAtom).songs).toEqual([]);
 	});
 
@@ -177,10 +177,10 @@ describe("loadMoreRecentlyAddedFastStateActionAtom", () => {
 		const store = await createStoreWithProfiles();
 
 		const loadA = store.set(loadMoreRecentlyAddedFastStateActionAtom);
-		store.set(selectedProfileNameAtom, "B");
+		store.set(setSelectedProfileNameActionAtom, "B");
 		await settle(loadA, 0, buildSongs(2, "a"));
 
-		store.set(selectedProfileNameAtom, "A");
+		store.set(setSelectedProfileNameActionAtom, "A");
 		expect(store.get(recentlyAddedFastStateAtom).isLoading).toBe(false);
 
 		void store.set(loadMoreRecentlyAddedFastStateActionAtom);
@@ -193,11 +193,11 @@ describe("loadMoreRecentlyAddedFastStateActionAtom", () => {
 
 		const loadA = store.set(loadMoreRecentlyAddedFastStateActionAtom);
 		const failure = expect(loadA).rejects.toThrow("boom");
-		store.set(selectedProfileNameAtom, "B");
+		store.set(setSelectedProfileNameActionAtom, "B");
 		pendingFetches[0].reject(new Error("boom"));
 		await failure;
 
-		store.set(selectedProfileNameAtom, "A");
+		store.set(setSelectedProfileNameActionAtom, "A");
 		expect(store.get(recentlyAddedFastStateAtom).isLoading).toBe(false);
 
 		void store.set(loadMoreRecentlyAddedFastStateActionAtom);

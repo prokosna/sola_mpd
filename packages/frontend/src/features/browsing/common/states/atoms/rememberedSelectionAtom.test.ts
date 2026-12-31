@@ -35,7 +35,8 @@ function createFakeDeviceSettingsRepository(
 
 describe("createRememberedSelectionAtom", () => {
 	it("reads its initial value from the device settings repository", () => {
-		const rememberedAtom = createRememberedSelectionAtom(DEVICE_SETTING_KEY);
+		const { atom: rememberedAtom } =
+			createRememberedSelectionAtom(DEVICE_SETTING_KEY);
 		const stored: SelectionQueryParam = { key: "bsel", value: "abc" };
 		const store = createStore();
 		store.set(
@@ -47,7 +48,8 @@ describe("createRememberedSelectionAtom", () => {
 	});
 
 	it("is undefined when the repository has no stored value", () => {
-		const rememberedAtom = createRememberedSelectionAtom(DEVICE_SETTING_KEY);
+		const { atom: rememberedAtom } =
+			createRememberedSelectionAtom(DEVICE_SETTING_KEY);
 		const store = createStore();
 		store.set(
 			deviceSettingsRepositoryAtom,
@@ -57,30 +59,15 @@ describe("createRememberedSelectionAtom", () => {
 		expect(store.get(rememberedAtom)).toBe(undefined);
 	});
 
-	it("persists a new value to the device settings repository on write", () => {
-		const rememberedAtom = createRememberedSelectionAtom(DEVICE_SETTING_KEY);
+	it("falls back to undefined when the stored value is malformed", () => {
+		const { atom: rememberedAtom } =
+			createRememberedSelectionAtom(DEVICE_SETTING_KEY);
 		const store = createStore();
-		const repository = createFakeDeviceSettingsRepository();
-		store.set(deviceSettingsRepositoryAtom, repository);
-
-		const value: SelectionQueryParam = { key: "bsel", value: "abc" };
-		store.set(rememberedAtom, value);
-
-		expect(store.get(rememberedAtom)).toEqual(value);
-		expect(repository.set).toHaveBeenCalledWith(key, value);
-	});
-
-	it("removes the stored value from the repository when set to undefined", () => {
-		const rememberedAtom = createRememberedSelectionAtom(DEVICE_SETTING_KEY);
-		const store = createStore();
-		const repository = createFakeDeviceSettingsRepository({
-			[key]: { key: "bsel", value: "abc" },
-		});
-		store.set(deviceSettingsRepositoryAtom, repository);
-
-		store.set(rememberedAtom, undefined);
+		store.set(
+			deviceSettingsRepositoryAtom,
+			createFakeDeviceSettingsRepository({ [key]: { key: 123 } }),
+		);
 
 		expect(store.get(rememberedAtom)).toBe(undefined);
-		expect(repository.remove).toHaveBeenCalledWith(key);
 	});
 });

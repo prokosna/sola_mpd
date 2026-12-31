@@ -15,11 +15,11 @@ import {
 import type { MpdClient } from "../../../../mpd";
 import { mpdCapabilitiesAtom } from "../../../../mpd/states/atoms/mpdCapabilitiesAtom";
 import { mpdClientAtom } from "../../../../mpd/states/atoms/mpdClientAtom";
+import { setSelectedProfileNameActionAtom } from "../../../../profile/states/actions/setSelectedProfileNameActionAtom";
 import {
 	currentMpdProfileAtom,
 	mpdProfileStateAsyncAtom,
 } from "../../../../profile/states/atoms/mpdProfileAtom";
-import { selectedProfileNameAtom } from "../../../../profile/states/atoms/selectedProfileNameAtom";
 import {
 	initialRecentlyAddedFastState,
 	recentlyAddedFastStateAtom,
@@ -125,7 +125,7 @@ async function createStoreWithProfiles() {
 	);
 	store.get(currentMpdProfileAtom);
 	await new Promise((resolve) => setTimeout(resolve, 0));
-	store.set(selectedProfileNameAtom, "A");
+	store.set(setSelectedProfileNameActionAtom, "A");
 	return store;
 }
 
@@ -197,9 +197,9 @@ describe("refreshRecentlyAddedSongsActionAtom (fast mode)", () => {
 		seedLoaded(store);
 
 		const run = store.set(refreshRecentlyAddedSongsActionAtom);
-		store.set(selectedProfileNameAtom, "B");
+		store.set(setSelectedProfileNameActionAtom, "B");
 		await settle(run, 0, buildSongs(1, "stale"));
-		store.set(selectedProfileNameAtom, "A");
+		store.set(setSelectedProfileNameActionAtom, "A");
 
 		expect(store.get(recentlyAddedFastStateAtom)).toEqual(
 			initialRecentlyAddedFastState,

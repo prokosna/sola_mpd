@@ -1,7 +1,7 @@
 import { atom } from "jotai";
 
 import { mpdProfileStateAtom } from "../atoms/mpdProfileAtom";
-import { selectedProfileNameAtom } from "../atoms/selectedProfileNameAtom";
+import { setSelectedProfileNameActionAtom } from "./setSelectedProfileNameActionAtom";
 
 /**
  * Switches the profile this device plays from. Writes the device-scoped
@@ -21,6 +21,6 @@ export const changeCurrentMpdProfileActionAtom = atom(
 		if (profile === undefined) {
 			return;
 		}
-		set(selectedProfileNameAtom, profile.name);
+		set(setSelectedProfileNameActionAtom, profile.name);
 	},
 );

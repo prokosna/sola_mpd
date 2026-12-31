@@ -1,10 +1,5 @@
-import { atom } from "jotai";
+import { createSetDeviceSettingActionAtom } from "../../../common";
+import { advancedSearchQueryLimitHandle } from "../atoms/advancedSearchAtom";
 
-import { advancedSearchQueryLimitAtom } from "../atoms/advancedSearchAtom";
-
-export const setAdvancedSearchQueryLimitActionAtom = atom(
-	null,
-	(_get, set, limit: number) => {
-		set(advancedSearchQueryLimitAtom, limit);
-	},
-);
+export const setAdvancedSearchQueryLimitActionAtom =
+	createSetDeviceSettingActionAtom(advancedSearchQueryLimitHandle);

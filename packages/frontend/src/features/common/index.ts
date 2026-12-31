@@ -17,6 +17,12 @@ export { DeviceSettingsRepositoryLocalStorage } from "./repositories/DeviceSetti
 export type { StateRepository } from "./repositories/StateRepository";
 export { StateRepositoryMessaging } from "./repositories/StateRepositoryMessaging";
 // States
+export { createSetDeviceSettingActionAtom } from "./states/actions/createSetDeviceSettingActionAtom";
+export {
+	createDeviceSettingAtom,
+	type DeviceSettingHandle,
+	type DeviceSettingOverride,
+} from "./states/atoms/deviceSettingAtom";
 export { deviceSettingsRepositoryAtom } from "./states/atoms/deviceSettingsRepositoryAtom";
 export { createStateRepositoryAtom } from "./states/atoms/stateRepositoryAtom";
 

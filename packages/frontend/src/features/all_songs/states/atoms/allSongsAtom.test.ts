@@ -12,8 +12,8 @@ import { describe, expect, it, vi } from "vitest";
 import { deviceSettingsRepositoryAtom } from "../../../common";
 import type { MpdClient } from "../../../mpd";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
+import { setSelectedProfileNameActionAtom } from "../../../profile/states/actions/setSelectedProfileNameActionAtom";
 import { mpdProfileStateAsyncAtom } from "../../../profile/states/atoms/mpdProfileAtom";
-import { selectedProfileNameAtom } from "../../../profile/states/atoms/selectedProfileNameAtom";
 import { allSongsAtom } from "./allSongsAtom";
 
 function setupStore(version: string) {
@@ -55,7 +55,7 @@ function setupStore(version: string) {
 		remove: () => {},
 		listKeys: () => [],
 	});
-	store.set(selectedProfileNameAtom, "default");
+	store.set(setSelectedProfileNameActionAtom, "default");
 	store.set(
 		mpdProfileStateAsyncAtom,
 		create(MpdProfileStateSchema, {
