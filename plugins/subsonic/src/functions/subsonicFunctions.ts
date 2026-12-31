@@ -6,6 +6,17 @@ import {
 
 import type { SubsonicSong } from "../types/subsonicTypes.js";
 
+const UNKNOWN_ARTIST_PLACEHOLDER = "[unknown artist]";
+const UNKNOWN_ALBUM_PLACEHOLDER = "[unknown album]";
+
+const normalizeCandidateTag = (
+	value: string | undefined,
+	unknownPlaceholder: string,
+): string => {
+	const raw = value ?? "";
+	return raw.toLowerCase() === unknownPlaceholder ? "" : raw;
+};
+
 export const matchesSubsonicSong = (
 	song: Song,
 	candidate: SubsonicSong,
@@ -14,8 +25,14 @@ export const matchesSubsonicSong = (
 	const artist = getSongMetadataAsString(song, Song_MetadataTag.ARTIST);
 	const album = getSongMetadataAsString(song, Song_MetadataTag.ALBUM);
 	const candidateTitle = candidate.title ?? "";
-	const candidateArtist = candidate.artist ?? "";
-	const candidateAlbum = candidate.album ?? "";
+	const candidateArtist = normalizeCandidateTag(
+		candidate.artist,
+		UNKNOWN_ARTIST_PLACEHOLDER,
+	);
+	const candidateAlbum = normalizeCandidateTag(
+		candidate.album,
+		UNKNOWN_ALBUM_PLACEHOLDER,
+	);
 	if (title === "" && artist === "" && album === "") {
 		return (
 			candidateTitle === "" && candidateArtist === "" && candidateAlbum === ""

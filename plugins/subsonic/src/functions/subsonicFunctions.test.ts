@@ -212,6 +212,17 @@ describe("diffSongs", () => {
 
 		expect(result).toBeUndefined();
 	});
+
+	it("treats Navidrome unknown placeholders as empty when diffing untagged MPD songs", () => {
+		const targets = [createSong("A", "", "")];
+		const existing = [
+			createSubsonicSong("A", "[Unknown Artist]", "[Unknown Album]"),
+		];
+
+		const result = diffSongs(targets, existing);
+
+		expect(result).toEqual([]);
+	});
 });
 
 describe("matchesSubsonicSong", () => {
@@ -234,5 +245,23 @@ describe("matchesSubsonicSong", () => {
 		const candidate = createSubsonicSong("A", "Artist1", "Compilation");
 
 		expect(matchesSubsonicSong(song, candidate)).toBe(true);
+	});
+
+	it("matches a title-only MPD song against Navidrome unknown placeholders", () => {
+		const song = createSong("A", "", "");
+		const candidate = createSubsonicSong(
+			"A",
+			"[Unknown Artist]",
+			"[Unknown Album]",
+		);
+
+		expect(matchesSubsonicSong(song, candidate)).toBe(true);
+	});
+
+	it("still rejects a title-only MPD song when candidate has a real artist", () => {
+		const song = createSong("A", "", "");
+		const candidate = createSubsonicSong("A", "Real Artist", "[Unknown Album]");
+
+		expect(matchesSubsonicSong(song, candidate)).toBe(false);
 	});
 });
