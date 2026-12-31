@@ -14,11 +14,11 @@ import {
 import type { MpdClient } from "../../../mpd";
 import { mpdCapabilitiesAtom } from "../../../mpd/states/atoms/mpdCapabilitiesAtom";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
+import { setSelectedProfileNameActionAtom } from "../../../profile/states/actions/setSelectedProfileNameActionAtom";
 import {
 	currentMpdProfileAtom,
 	mpdProfileStateAsyncAtom,
 } from "../../../profile/states/atoms/mpdProfileAtom";
-import { selectedProfileNameAtom } from "../../../profile/states/atoms/selectedProfileNameAtom";
 import {
 	allSongsFastLoadGenerationAtom,
 	allSongsFastStateAtom,
@@ -86,7 +86,7 @@ async function createStoreWithProfile() {
 	);
 	store.get(currentMpdProfileAtom);
 	await new Promise((resolve) => setTimeout(resolve, 0));
-	store.set(selectedProfileNameAtom, "A");
+	store.set(setSelectedProfileNameActionAtom, "A");
 	return store;
 }
 

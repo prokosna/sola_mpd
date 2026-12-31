@@ -1,9 +1,8 @@
 import { atom } from "jotai";
-import { atomWithStorage, createJSONStorage } from "jotai/utils";
 
 import { atomWithSync } from "../../../../lib/jotai/atomWithSync";
 import {
-	buildDeviceSettingKey,
+	createDeviceSettingAtom,
 	DEVICE_SETTING_KEY_ADVANCED_SEARCH_QUERY_LIMIT,
 } from "../../../common";
 import { advancedSearchSettingsAtom } from "../../../workspace_settings";
@@ -36,16 +35,11 @@ export const advancedSearchStatsAtom = atomWithSync(
 	advancedSearchStatsAsyncAtom,
 );
 
-const queryLimitStorage = createJSONStorage<number>();
-
-export const advancedSearchQueryLimitAtom = atomWithStorage<number>(
-	buildDeviceSettingKey(DEVICE_SETTING_KEY_ADVANCED_SEARCH_QUERY_LIMIT),
-	DEFAULT_QUERY_LIMIT,
-	{
-		...queryLimitStorage,
-		getItem: (key, initialValue) =>
-			parseQueryLimit(queryLimitStorage.getItem(key, initialValue)) ??
-			initialValue,
-	},
-	{ getOnInit: true },
-);
+export const {
+	atom: advancedSearchQueryLimitAtom,
+	handle: advancedSearchQueryLimitHandle,
+} = createDeviceSettingAtom<number>({
+	deviceSettingKey: DEVICE_SETTING_KEY_ADVANCED_SEARCH_QUERY_LIMIT,
+	parse: (stored) => parseQueryLimit(stored) ?? DEFAULT_QUERY_LIMIT,
+	syncAcrossTabs: true,
+});

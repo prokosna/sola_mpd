@@ -22,11 +22,11 @@ import {
 import { searchParamsAtom } from "../../../../location/states/atoms/locationAtom";
 import type { MpdClient } from "../../../../mpd";
 import { mpdClientAtom } from "../../../../mpd/states/atoms/mpdClientAtom";
+import { setSelectedProfileNameActionAtom } from "../../../../profile/states/actions/setSelectedProfileNameActionAtom";
 import {
 	currentMpdProfileAtom,
 	mpdProfileStateAsyncAtom,
 } from "../../../../profile/states/atoms/mpdProfileAtom";
-import { selectedProfileNameAtom } from "../../../../profile/states/atoms/selectedProfileNameAtom";
 import { BROWSER_SELECTION_QUERY_PARAM } from "../../../common/const/browsingSelectionQueryParams";
 import { encodeBrowserSelection } from "../../../common/functions/serializeBrowserSelection";
 import { refreshBrowserLibraryActionAtom } from "../actions/refreshBrowserLibraryActionAtom";
@@ -121,7 +121,7 @@ async function createBrowserStore(commandImpl: MpdClient["command"]) {
 	store.set(searchParamsAtom, encodeArtistSelection("Beatles"));
 	store.get(browserFiltersAtom);
 	await flush();
-	store.set(selectedProfileNameAtom, "A");
+	store.set(setSelectedProfileNameActionAtom, "A");
 	return store;
 }
 

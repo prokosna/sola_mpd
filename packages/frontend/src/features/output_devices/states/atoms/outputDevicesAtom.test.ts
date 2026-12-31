@@ -11,8 +11,8 @@ import type { DeviceSettingsRepository } from "../../../common";
 import { deviceSettingsRepositoryAtom } from "../../../common";
 import type { MpdClient } from "../../../mpd";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
+import { setSelectedProfileNameActionAtom } from "../../../profile/states/actions/setSelectedProfileNameActionAtom";
 import { mpdProfileStateAsyncAtom } from "../../../profile/states/atoms/mpdProfileAtom";
-import { selectedProfileNameAtom } from "../../../profile/states/atoms/selectedProfileNameAtom";
 import { outputDevicesAsyncAtom, outputDevicesAtom } from "./outputDevicesAtom";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -43,7 +43,7 @@ describe("outputDevicesAtom", () => {
 			remove: () => {},
 			listKeys: () => [],
 		} as DeviceSettingsRepository);
-		store.set(selectedProfileNameAtom, "default");
+		store.set(setSelectedProfileNameActionAtom, "default");
 		store.set(
 			mpdProfileStateAsyncAtom,
 			create(MpdProfileStateSchema, {

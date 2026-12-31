@@ -1,9 +1,10 @@
 import { createStore } from "jotai";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DeviceSettingsRepository } from "../../../../common";
 import {
 	buildDeviceSettingKey,
+	DeviceSettingsRepositoryLocalStorage,
 	deviceSettingsRepositoryAtom,
 } from "../../../../common";
 import type { SelectionQueryParam } from "../../types/browserSelection";
@@ -35,7 +36,8 @@ function createFakeDeviceSettingsRepository(
 
 describe("createRememberedSelectionAtom", () => {
 	it("reads its initial value from the device settings repository", () => {
-		const rememberedAtom = createRememberedSelectionAtom(DEVICE_SETTING_KEY);
+		const { atom: rememberedAtom } =
+			createRememberedSelectionAtom(DEVICE_SETTING_KEY);
 		const stored: SelectionQueryParam = { key: "bsel", value: "abc" };
 		const store = createStore();
 		store.set(
@@ -47,7 +49,8 @@ describe("createRememberedSelectionAtom", () => {
 	});
 
 	it("is undefined when the repository has no stored value", () => {
-		const rememberedAtom = createRememberedSelectionAtom(DEVICE_SETTING_KEY);
+		const { atom: rememberedAtom } =
+			createRememberedSelectionAtom(DEVICE_SETTING_KEY);
 		const store = createStore();
 		store.set(
 			deviceSettingsRepositoryAtom,
@@ -57,30 +60,54 @@ describe("createRememberedSelectionAtom", () => {
 		expect(store.get(rememberedAtom)).toBe(undefined);
 	});
 
-	it("persists a new value to the device settings repository on write", () => {
-		const rememberedAtom = createRememberedSelectionAtom(DEVICE_SETTING_KEY);
+	it("falls back to undefined when the stored value is malformed", () => {
+		const { atom: rememberedAtom } =
+			createRememberedSelectionAtom(DEVICE_SETTING_KEY);
 		const store = createStore();
-		const repository = createFakeDeviceSettingsRepository();
-		store.set(deviceSettingsRepositoryAtom, repository);
-
-		const value: SelectionQueryParam = { key: "bsel", value: "abc" };
-		store.set(rememberedAtom, value);
-
-		expect(store.get(rememberedAtom)).toEqual(value);
-		expect(repository.set).toHaveBeenCalledWith(key, value);
-	});
-
-	it("removes the stored value from the repository when set to undefined", () => {
-		const rememberedAtom = createRememberedSelectionAtom(DEVICE_SETTING_KEY);
-		const store = createStore();
-		const repository = createFakeDeviceSettingsRepository({
-			[key]: { key: "bsel", value: "abc" },
-		});
-		store.set(deviceSettingsRepositoryAtom, repository);
-
-		store.set(rememberedAtom, undefined);
+		store.set(
+			deviceSettingsRepositoryAtom,
+			createFakeDeviceSettingsRepository({ [key]: { key: 123 } }),
+		);
 
 		expect(store.get(rememberedAtom)).toBe(undefined);
-		expect(repository.remove).toHaveBeenCalledWith(key);
+	});
+
+	describe("cross-tab isolation", () => {
+		beforeEach(() => {
+			globalThis.localStorage.clear();
+		});
+
+		it("does not replace a mounted tab's remembered selection on external storage events", () => {
+			const initialSelection: SelectionQueryParam = {
+				key: "bsel",
+				value: "tab-a",
+			};
+			const externalSelection: SelectionQueryParam = {
+				key: "bsel",
+				value: "tab-b",
+			};
+			globalThis.localStorage.setItem(key, JSON.stringify(initialSelection));
+
+			const { atom: rememberedAtom } =
+				createRememberedSelectionAtom(DEVICE_SETTING_KEY);
+			const store = createStore();
+			store.set(
+				deviceSettingsRepositoryAtom,
+				new DeviceSettingsRepositoryLocalStorage(),
+			);
+
+			const onChange = vi.fn();
+			const unsub = store.sub(rememberedAtom, onChange);
+
+			expect(store.get(rememberedAtom)).toEqual(initialSelection);
+
+			globalThis.localStorage.setItem(key, JSON.stringify(externalSelection));
+			window.dispatchEvent(new StorageEvent("storage", { key }));
+
+			expect(store.get(rememberedAtom)).toEqual(initialSelection);
+			expect(onChange).not.toHaveBeenCalled();
+
+			unsub();
+		});
 	});
 });

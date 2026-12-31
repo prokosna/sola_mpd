@@ -1,5 +1,5 @@
 import { fireEvent, render, waitFor } from "@testing-library/react";
-import { atom, createStore, type WritableAtom } from "jotai";
+import { type Atom, atom, createStore, type WritableAtom } from "jotai";
 import { Provider } from "jotai/react";
 import { StrictMode } from "react";
 import {
@@ -10,7 +10,6 @@ import {
 } from "react-router";
 import { describe, expect, it } from "vitest";
 
-import { createRememberSelectionActionAtom } from "../states/actions/createRememberSelectionActionAtom";
 import type { SelectionQueryParam } from "../types/browserSelection";
 
 import { BrowsingSelectionObserver } from "./BrowsingSelectionObserver";
@@ -18,26 +17,33 @@ import { BrowsingSelectionObserver } from "./BrowsingSelectionObserver";
 const SELECTION_QUERY_PARAM = "bsel";
 
 /**
- * A plain in-memory stand-in for a device-backed remembered-selection atom.
- * `writes`, if given, records every value passed to the setter in order, so a
- * test can assert on the write sequence rather than only the settled value.
+ * A plain in-memory stand-in for a device-backed remembered-selection atom +
+ * action pair. `writes`, if given, records every value passed to the action in
+ * order, so a test can assert on the write sequence rather than only the
+ * settled value.
  */
-function createTestRememberedSelectionAtom(
+function createTestRememberedSelection(
 	initial: SelectionQueryParam | undefined,
 	writes?: (SelectionQueryParam | undefined)[],
-): WritableAtom<
-	SelectionQueryParam | undefined,
-	[SelectionQueryParam | undefined],
-	void
-> {
+): {
+	rememberedSelectionAtom: Atom<SelectionQueryParam | undefined>;
+	rememberSelectionActionAtom: WritableAtom<
+		null,
+		[SelectionQueryParam | undefined],
+		void
+	>;
+} {
 	const base = atom(initial);
-	return atom(
-		(get) => get(base),
-		(_get, set, value: SelectionQueryParam | undefined) => {
-			writes?.push(value);
-			set(base, value);
-		},
-	);
+	return {
+		rememberedSelectionAtom: atom((get) => get(base)),
+		rememberSelectionActionAtom: atom(
+			null,
+			(_get, set, value: SelectionQueryParam | undefined) => {
+				writes?.push(value);
+				set(base, value);
+			},
+		),
+	};
 }
 
 function createRecordingRestoreSelectionActionAtom(searches: string[]) {
@@ -92,8 +98,8 @@ describe("BrowsingSelectionObserver", () => {
 		const searches: string[] = [];
 		const restoreSelectionActionAtom =
 			createRecordingRestoreSelectionActionAtom(searches);
-		const rememberedSelectionAtom =
-			createTestRememberedSelectionAtom(undefined);
+		const { rememberedSelectionAtom, rememberSelectionActionAtom } =
+			createTestRememberedSelection(undefined);
 
 		const { getByText } = render(
 			<StrictMode>
@@ -102,9 +108,7 @@ describe("BrowsingSelectionObserver", () => {
 						<BrowsingSelectionObserver
 							selectionQueryParam={SELECTION_QUERY_PARAM}
 							rememberedSelectionAtom={rememberedSelectionAtom}
-							rememberSelectionActionAtom={createRememberSelectionActionAtom({
-								rememberedSelectionAtom,
-							})}
+							rememberSelectionActionAtom={rememberSelectionActionAtom}
 							restoreSelectionActionAtom={restoreSelectionActionAtom}
 						/>
 						<SelectionWriter value="Rock" />
@@ -134,10 +138,8 @@ describe("BrowsingSelectionObserver", () => {
 			value: "Jazz",
 		};
 		const writes: (SelectionQueryParam | undefined)[] = [];
-		const rememberedSelectionAtom = createTestRememberedSelectionAtom(
-			remembered,
-			writes,
-		);
+		const { rememberedSelectionAtom, rememberSelectionActionAtom } =
+			createTestRememberedSelection(remembered, writes);
 		const store = createStore();
 
 		const { getByTestId, getByText } = render(
@@ -150,9 +152,7 @@ describe("BrowsingSelectionObserver", () => {
 						<BrowsingSelectionObserver
 							selectionQueryParam={SELECTION_QUERY_PARAM}
 							rememberedSelectionAtom={rememberedSelectionAtom}
-							rememberSelectionActionAtom={createRememberSelectionActionAtom({
-								rememberedSelectionAtom,
-							})}
+							rememberSelectionActionAtom={rememberSelectionActionAtom}
 							restoreSelectionActionAtom={restoreSelectionActionAtom}
 						/>
 						<LocationDisplay />
@@ -190,8 +190,8 @@ describe("BrowsingSelectionObserver", () => {
 		const restoreSelectionActionAtom =
 			createRecordingRestoreSelectionActionAtom(searches);
 		const remembered: SelectionQueryParam = { key: "vs", value: "tok123" };
-		const rememberedSelectionAtom =
-			createTestRememberedSelectionAtom(remembered);
+		const { rememberedSelectionAtom, rememberSelectionActionAtom } =
+			createTestRememberedSelection(remembered);
 
 		const { getByTestId } = render(
 			<StrictMode>
@@ -200,9 +200,7 @@ describe("BrowsingSelectionObserver", () => {
 						<BrowsingSelectionObserver
 							selectionQueryParam={SELECTION_QUERY_PARAM}
 							rememberedSelectionAtom={rememberedSelectionAtom}
-							rememberSelectionActionAtom={createRememberSelectionActionAtom({
-								rememberedSelectionAtom,
-							})}
+							rememberSelectionActionAtom={rememberSelectionActionAtom}
 							restoreSelectionActionAtom={restoreSelectionActionAtom}
 						/>
 						<LocationDisplay />
@@ -220,10 +218,11 @@ describe("BrowsingSelectionObserver", () => {
 		const searches: string[] = [];
 		const restoreSelectionActionAtom =
 			createRecordingRestoreSelectionActionAtom(searches);
-		const rememberedSelectionAtom = createTestRememberedSelectionAtom({
-			key: SELECTION_QUERY_PARAM,
-			value: "Stale",
-		});
+		const { rememberedSelectionAtom, rememberSelectionActionAtom } =
+			createTestRememberedSelection({
+				key: SELECTION_QUERY_PARAM,
+				value: "Stale",
+			});
 		const store = createStore();
 
 		const { getByTestId } = render(
@@ -233,9 +232,7 @@ describe("BrowsingSelectionObserver", () => {
 						<BrowsingSelectionObserver
 							selectionQueryParam={SELECTION_QUERY_PARAM}
 							rememberedSelectionAtom={rememberedSelectionAtom}
-							rememberSelectionActionAtom={createRememberSelectionActionAtom({
-								rememberedSelectionAtom,
-							})}
+							rememberSelectionActionAtom={rememberSelectionActionAtom}
 							restoreSelectionActionAtom={restoreSelectionActionAtom}
 						/>
 						<LocationDisplay />
@@ -261,8 +258,8 @@ describe("BrowsingSelectionObserver", () => {
 			key: SELECTION_QUERY_PARAM,
 			value: "Jazz",
 		};
-		const rememberedSelectionAtom =
-			createTestRememberedSelectionAtom(remembered);
+		const { rememberedSelectionAtom, rememberSelectionActionAtom } =
+			createTestRememberedSelection(remembered);
 		const store = createStore();
 
 		const { getByTestId, getByText } = render(
@@ -272,9 +269,7 @@ describe("BrowsingSelectionObserver", () => {
 						<BrowsingSelectionObserver
 							selectionQueryParam={SELECTION_QUERY_PARAM}
 							rememberedSelectionAtom={rememberedSelectionAtom}
-							rememberSelectionActionAtom={createRememberSelectionActionAtom({
-								rememberedSelectionAtom,
-							})}
+							rememberSelectionActionAtom={rememberSelectionActionAtom}
 							restoreSelectionActionAtom={restoreSelectionActionAtom}
 						/>
 						<LocationDisplay />
@@ -307,10 +302,11 @@ describe("BrowsingSelectionObserver", () => {
 		const searches: string[] = [];
 		const restoreSelectionActionAtom =
 			createRecordingRestoreSelectionActionAtom(searches);
-		const rememberedSelectionAtom = createTestRememberedSelectionAtom({
-			key: SELECTION_QUERY_PARAM,
-			value: "Jazz",
-		});
+		const { rememberedSelectionAtom, rememberSelectionActionAtom } =
+			createTestRememberedSelection({
+				key: SELECTION_QUERY_PARAM,
+				value: "Jazz",
+			});
 		const store = createStore();
 
 		const first = render(
@@ -320,9 +316,7 @@ describe("BrowsingSelectionObserver", () => {
 						<BrowsingSelectionObserver
 							selectionQueryParam={SELECTION_QUERY_PARAM}
 							rememberedSelectionAtom={rememberedSelectionAtom}
-							rememberSelectionActionAtom={createRememberSelectionActionAtom({
-								rememberedSelectionAtom,
-							})}
+							rememberSelectionActionAtom={rememberSelectionActionAtom}
 							restoreSelectionActionAtom={restoreSelectionActionAtom}
 						/>
 						<LocationDisplay />
@@ -352,9 +346,7 @@ describe("BrowsingSelectionObserver", () => {
 						<BrowsingSelectionObserver
 							selectionQueryParam={SELECTION_QUERY_PARAM}
 							rememberedSelectionAtom={rememberedSelectionAtom}
-							rememberSelectionActionAtom={createRememberSelectionActionAtom({
-								rememberedSelectionAtom,
-							})}
+							rememberSelectionActionAtom={rememberSelectionActionAtom}
 							restoreSelectionActionAtom={restoreSelectionActionAtom}
 						/>
 						<LocationDisplay />

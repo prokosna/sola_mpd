@@ -1,11 +1,9 @@
-import { atom } from "jotai";
-
-import { localeAtom } from "../atoms/localeAtom";
+import { createSetDeviceSettingActionAtom } from "../../../common";
+import { localeHandle } from "../atoms/localeAtom";
 
 /**
- * Sets the locale used for language-aware sorting. The atom is backed by
- * atomWithStorage, so persistence to this device still happens inside it.
+ * Sets the locale used for language-aware sorting and persists it to the
+ * device settings repository.
  */
-export const setLocaleActionAtom = atom(null, (_get, set, locale: string) => {
-	set(localeAtom, locale);
-});
+export const setLocaleActionAtom =
+	createSetDeviceSettingActionAtom(localeHandle);

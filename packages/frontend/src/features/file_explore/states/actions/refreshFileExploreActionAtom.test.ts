@@ -16,11 +16,11 @@ import {
 } from "../../../common";
 import type { MpdClient } from "../../../mpd";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
+import { setSelectedProfileNameActionAtom } from "../../../profile/states/actions/setSelectedProfileNameActionAtom";
 import {
 	currentMpdProfileAtom,
 	mpdProfileStateAsyncAtom,
 } from "../../../profile/states/atoms/mpdProfileAtom";
-import { selectedProfileNameAtom } from "../../../profile/states/atoms/selectedProfileNameAtom";
 import {
 	fileExploreFoldersAsyncAtom,
 	selectedFileExploreFolderAtom,
@@ -92,7 +92,7 @@ async function createStoreWithProfiles() {
 	);
 	store.get(currentMpdProfileAtom);
 	await new Promise((resolve) => setTimeout(resolve, 0));
-	store.set(selectedProfileNameAtom, "A");
+	store.set(setSelectedProfileNameActionAtom, "A");
 	return store;
 }
 
@@ -151,12 +151,12 @@ describe("refreshFileExploreActionAtom", () => {
 		await loadSelected(store);
 
 		const run = store.set(refreshFileExploreActionAtom);
-		store.set(selectedProfileNameAtom, "B");
+		store.set(setSelectedProfileNameActionAtom, "B");
 		pendingFolders[0].resolve([folder("Music")]);
 		await run;
 
 		expect(store.get(selectedFileExploreFolderAtom)).toBeUndefined();
-		store.set(selectedProfileNameAtom, "A");
+		store.set(setSelectedProfileNameActionAtom, "A");
 		expect(store.get(selectedFileExploreFolderAtom)?.path).toBe("Music/Rock");
 		expect(fetchedSongsFor).toEqual([]);
 	});

@@ -1,11 +1,29 @@
-import { atom } from "jotai";
-import { atomWithDefault } from "jotai/utils";
-
 import {
-	buildDeviceSettingKey,
-	deviceSettingsRepositoryAtom,
+	createDeviceSettingAtom,
+	type DeviceSettingHandle,
 } from "../../../../common";
 import type { SelectionQueryParam } from "../../types/browserSelection";
+
+export type RememberedSelectionHandle = DeviceSettingHandle<
+	SelectionQueryParam | undefined
+>;
+
+function parseSelectionQueryParam(
+	stored: unknown,
+): SelectionQueryParam | undefined {
+	if (
+		stored &&
+		typeof stored === "object" &&
+		"key" in (stored as Record<string, unknown>) &&
+		"value" in (stored as Record<string, unknown>) &&
+		typeof (stored as Record<string, unknown>).key === "string" &&
+		typeof (stored as Record<string, unknown>).value === "string"
+	) {
+		const record = stored as { key: string; value: string };
+		return { key: record.key, value: record.value };
+	}
+	return undefined;
+}
 
 /**
  * Device-scoped memory of a browsing page's last selection query param.
@@ -13,22 +31,8 @@ import type { SelectionQueryParam } from "../../types/browserSelection";
  * truth once hydrated, so this is never read back except to seed it.
  */
 export function createRememberedSelectionAtom(deviceSettingKey: string) {
-	const key = buildDeviceSettingKey(deviceSettingKey);
-
-	const rememberedSelectionBaseAtom = atomWithDefault<
-		SelectionQueryParam | undefined
-	>((get) => get(deviceSettingsRepositoryAtom).get<SelectionQueryParam>(key));
-
-	return atom(
-		(get) => get(rememberedSelectionBaseAtom),
-		(get, set, value: SelectionQueryParam | undefined) => {
-			set(rememberedSelectionBaseAtom, value);
-			const repository = get(deviceSettingsRepositoryAtom);
-			if (value === undefined) {
-				repository.remove(key);
-			} else {
-				repository.set(key, value);
-			}
-		},
-	);
+	return createDeviceSettingAtom<SelectionQueryParam | undefined>({
+		deviceSettingKey,
+		parse: parseSelectionQueryParam,
+	});
 }

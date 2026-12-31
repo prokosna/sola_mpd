@@ -17,11 +17,11 @@ import {
 } from "../../../common";
 import type { MpdClient } from "../../../mpd";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
+import { setSelectedProfileNameActionAtom } from "../../../profile/states/actions/setSelectedProfileNameActionAtom";
 import {
 	currentMpdProfileAtom,
 	mpdProfileStateAsyncAtom,
 } from "../../../profile/states/atoms/mpdProfileAtom";
-import { selectedProfileNameAtom } from "../../../profile/states/atoms/selectedProfileNameAtom";
 import { refreshPlayQueueSongsActionAtom } from "../actions/refreshPlayQueueSongsActionAtom";
 import { setIsPlayQueueLoadingActionAtom } from "../actions/setIsPlayQueueLoadingActionAtom";
 import {
@@ -80,7 +80,7 @@ async function createPlayQueueStore(commandImpl: MpdClient["command"]) {
 	);
 	store.get(currentMpdProfileAtom);
 	await flush();
-	store.set(selectedProfileNameAtom, "A");
+	store.set(setSelectedProfileNameActionAtom, "A");
 	return store;
 }
 
@@ -127,7 +127,7 @@ describe("syncPlayQueueLoadingEffectAtom", () => {
 		store.set(setIsPlayQueueLoadingActionAtom, false);
 		expect(store.get(isPlayQueueLoadingAtom)).toBe(false);
 
-		store.set(selectedProfileNameAtom, "B");
+		store.set(setSelectedProfileNameActionAtom, "B");
 		expect(store.get(isPlayQueueLoadingAtom)).toBe(true);
 
 		await flush();

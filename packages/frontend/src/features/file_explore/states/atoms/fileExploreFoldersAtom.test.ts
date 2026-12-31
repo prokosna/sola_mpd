@@ -11,11 +11,11 @@ import {
 	type DeviceSettingsRepository,
 	deviceSettingsRepositoryAtom,
 } from "../../../common";
+import { setSelectedProfileNameActionAtom } from "../../../profile/states/actions/setSelectedProfileNameActionAtom";
 import {
 	currentMpdProfileAtom,
 	mpdProfileStateAsyncAtom,
 } from "../../../profile/states/atoms/mpdProfileAtom";
-import { selectedProfileNameAtom } from "../../../profile/states/atoms/selectedProfileNameAtom";
 import { setSelectedFileExploreFolderActionAtom } from "../actions/setSelectedFileExploreFolderActionAtom";
 import { selectedFileExploreFolderAtom } from "./fileExploreFoldersAtom";
 
@@ -53,7 +53,7 @@ async function createStoreWithProfiles() {
 	);
 	store.get(currentMpdProfileAtom);
 	await new Promise((resolve) => setTimeout(resolve, 0));
-	store.set(selectedProfileNameAtom, "A");
+	store.set(setSelectedProfileNameActionAtom, "A");
 	return store;
 }
 
@@ -65,7 +65,7 @@ describe("selectedFileExploreFolderAtom", () => {
 		store.set(setSelectedFileExploreFolderActionAtom, folder);
 		expect(store.get(selectedFileExploreFolderAtom)).toEqual(folder);
 
-		store.set(selectedProfileNameAtom, "B");
+		store.set(setSelectedProfileNameActionAtom, "B");
 		expect(store.get(selectedFileExploreFolderAtom)).toBeUndefined();
 	});
 });

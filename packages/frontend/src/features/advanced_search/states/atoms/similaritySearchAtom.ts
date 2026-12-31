@@ -1,15 +1,16 @@
 import { AdvancedSearchCommand_SimilarityType } from "@sola_mpd/shared/src/models/advanced_search_pb.js";
 import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 import { atom } from "jotai";
-import { atomWithRefresh, atomWithStorage } from "jotai/utils";
+import { atomWithRefresh } from "jotai/utils";
 
 import { atomWithSync } from "../../../../lib/jotai/atomWithSync";
 import {
-	buildDeviceSettingKey,
+	createDeviceSettingAtom,
 	DEVICE_SETTING_KEY_SIMILARITY_SEARCH_TYPE,
 } from "../../../common";
 import { currentMpdProfileAtom } from "../../../profile/states/atoms/mpdProfileAtom";
 import { searchSimilarSongs } from "../../application/searchSimilarSongs";
+import { parseNumericEnum } from "../../functions/parseNumericEnum";
 import type { SimilaritySearchResult } from "../../functions/similaritySearch";
 import {
 	advancedSearchEndpointAtom,
@@ -19,13 +20,19 @@ import { advancedSearchClientAtom } from "./advancedSearchClientAtom";
 
 export const similaritySearchTargetSongAtom = atom<Song | undefined>(undefined);
 
-export const similaritySearchTypeAtom =
-	atomWithStorage<AdvancedSearchCommand_SimilarityType>(
-		buildDeviceSettingKey(DEVICE_SETTING_KEY_SIMILARITY_SEARCH_TYPE),
-		AdvancedSearchCommand_SimilarityType.MUQ,
-		undefined,
-		{ getOnInit: true },
-	);
+export const {
+	atom: similaritySearchTypeAtom,
+	handle: similaritySearchTypeHandle,
+} = createDeviceSettingAtom<AdvancedSearchCommand_SimilarityType>({
+	deviceSettingKey: DEVICE_SETTING_KEY_SIMILARITY_SEARCH_TYPE,
+	parse: (stored) =>
+		parseNumericEnum(
+			stored,
+			AdvancedSearchCommand_SimilarityType,
+			AdvancedSearchCommand_SimilarityType.MUQ,
+		),
+	syncAcrossTabs: true,
+});
 
 export const similaritySearchSongsAsyncAtom = atomWithRefresh(
 	async (get): Promise<SimilaritySearchResult> => {

@@ -1,9 +1,10 @@
 import { createStore } from "jotai";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DeviceSettingsRepository } from "../../../common";
 import {
 	buildDeviceSettingKey,
 	DEVICE_SETTING_KEY_SELECTED_PROFILE_NAME,
+	DeviceSettingsRepositoryLocalStorage,
 	deviceSettingsRepositoryAtom,
 } from "../../../common";
 
@@ -54,30 +55,49 @@ describe("selectedProfileNameAtom", () => {
 		expect(store.get(selectedProfileNameAtom)).toBeUndefined();
 	});
 
-	it("persists a new value to the device settings repository on write", () => {
+	it("falls back to undefined when the stored value is not a string", () => {
 		const store = createStore();
-		const repository = createFakeDeviceSettingsRepository();
-		store.set(deviceSettingsRepositoryAtom, repository);
-
-		store.set(selectedProfileNameAtom, "Office");
-
-		expect(store.get(selectedProfileNameAtom)).toBe("Office");
-		expect(repository.set).toHaveBeenCalledWith(
-			selectedProfileNameKey,
-			"Office",
+		store.set(
+			deviceSettingsRepositoryAtom,
+			createFakeDeviceSettingsRepository({ [selectedProfileNameKey]: 123 }),
 		);
-	});
-
-	it("removes the stored value from the repository when set to undefined", () => {
-		const store = createStore();
-		const repository = createFakeDeviceSettingsRepository({
-			[selectedProfileNameKey]: "Office",
-		});
-		store.set(deviceSettingsRepositoryAtom, repository);
-
-		store.set(selectedProfileNameAtom, undefined);
 
 		expect(store.get(selectedProfileNameAtom)).toBeUndefined();
-		expect(repository.remove).toHaveBeenCalledWith(selectedProfileNameKey);
+	});
+
+	describe("cross-tab isolation", () => {
+		beforeEach(() => {
+			globalThis.localStorage.clear();
+		});
+
+		it("does not switch a mounted tab's selected profile on external storage events", () => {
+			globalThis.localStorage.setItem(
+				selectedProfileNameKey,
+				JSON.stringify("ProfileA"),
+			);
+			const store = createStore();
+			store.set(
+				deviceSettingsRepositoryAtom,
+				new DeviceSettingsRepositoryLocalStorage(),
+			);
+
+			const onChange = vi.fn();
+			const unsub = store.sub(selectedProfileNameAtom, onChange);
+
+			expect(store.get(selectedProfileNameAtom)).toBe("ProfileA");
+
+			globalThis.localStorage.setItem(
+				selectedProfileNameKey,
+				JSON.stringify("ProfileB"),
+			);
+			window.dispatchEvent(
+				new StorageEvent("storage", { key: selectedProfileNameKey }),
+			);
+
+			expect(store.get(selectedProfileNameAtom)).toBe("ProfileA");
+			expect(onChange).not.toHaveBeenCalled();
+
+			unsub();
+		});
 	});
 });

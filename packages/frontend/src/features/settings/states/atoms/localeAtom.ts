@@ -1,7 +1,7 @@
 import { atom } from "jotai";
-import { atomWithStorage } from "jotai/utils";
+
 import {
-	buildDeviceSettingKey,
+	createDeviceSettingAtom,
 	DEVICE_SETTING_KEY_LOCALE,
 } from "../../../common";
 
@@ -43,12 +43,13 @@ export const supportedLocalesAtom = atom((_) => {
 	);
 });
 
-export const localeAtom = atomWithStorage(
-	buildDeviceSettingKey(DEVICE_SETTING_KEY_LOCALE),
-	"en",
-	undefined,
-	{ getOnInit: true },
-);
+export const { atom: localeAtom, handle: localeHandle } =
+	createDeviceSettingAtom<string>({
+		deviceSettingKey: DEVICE_SETTING_KEY_LOCALE,
+		parse: (stored) =>
+			typeof stored === "string" && stored !== "" ? stored : "en",
+		syncAcrossTabs: true,
+	});
 
 export const localeCollatorAtom = atom((get) => {
 	const locale = get(localeAtom);

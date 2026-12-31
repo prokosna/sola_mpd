@@ -1,17 +1,8 @@
-import { atom, type WritableAtom } from "jotai";
+import { createSetDeviceSettingActionAtom } from "../../../../common";
+import type { RememberedSelectionHandle } from "../atoms/rememberedSelectionAtom";
 
-import type { SelectionQueryParam } from "../../types/browserSelection";
-
-export function createRememberSelectionActionAtom(config: {
-	rememberedSelectionAtom: WritableAtom<
-		SelectionQueryParam | undefined,
-		[SelectionQueryParam | undefined],
-		void
-	>;
-}) {
-	const { rememberedSelectionAtom } = config;
-
-	return atom(null, (_get, set, selection: SelectionQueryParam | undefined) => {
-		set(rememberedSelectionAtom, selection);
-	});
+export function createRememberSelectionActionAtom(
+	handle: RememberedSelectionHandle,
+) {
+	return createSetDeviceSettingActionAtom(handle);
 }

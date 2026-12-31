@@ -20,8 +20,8 @@ import { deviceSettingsRepositoryAtom } from "../../../common";
 import { pathnameAtom } from "../../../location/states/atoms/locationAtom";
 import type { MpdClient } from "../../../mpd";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
+import { setSelectedProfileNameActionAtom } from "../../../profile/states/actions/setSelectedProfileNameActionAtom";
 import { mpdProfileStateAsyncAtom } from "../../../profile/states/atoms/mpdProfileAtom";
-import { selectedProfileNameAtom } from "../../../profile/states/atoms/selectedProfileNameAtom";
 import { songTableStateAsyncAtom } from "../../../song_table/states/atoms/songTableAtom";
 import { songTableStateRepositoryAtom } from "../../../song_table/states/atoms/songTableStateRepositoryAtom";
 import {
@@ -71,7 +71,7 @@ export async function setupFilteredPlaylistStore(playlistSongs: Song[]) {
 		remove: () => {},
 		listKeys: () => [],
 	});
-	store.set(selectedProfileNameAtom, "default");
+	store.set(setSelectedProfileNameActionAtom, "default");
 	store.set(
 		mpdProfileStateAsyncAtom,
 		create(MpdProfileStateSchema, {

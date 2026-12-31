@@ -3,8 +3,8 @@ import { MpdProfileStateSchema } from "@sola_mpd/shared/src/models/mpd/mpd_profi
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { showNotification } from "../../../../lib/mantine/showNotification";
 import { setGlobalFilterIncludeTextActionAtom } from "../../../global_filter/states/actions/setGlobalFilterIncludeTextActionAtom";
+import { setSelectedProfileNameActionAtom } from "../../../profile/states/actions/setSelectedProfileNameActionAtom";
 import { mpdProfileStateAsyncAtom } from "../../../profile/states/atoms/mpdProfileAtom";
-import { selectedProfileNameAtom } from "../../../profile/states/atoms/selectedProfileNameAtom";
 import { SongTableKeyType } from "../../../song_table";
 import { playlistVisibleSongsAtom } from "../atoms/playlistSongsAtom";
 import { removePlaylistSongsActionAtom } from "./removePlaylistSongsActionAtom";
@@ -93,7 +93,7 @@ describe("removePlaylistSongsActionAtom with Global Filter active", () => {
 	it("does not notify success when profile is undefined", async () => {
 		const song = makeSong("jazz.flac", "Miles Davis");
 		const { store, commandBulk } = await setupFilteredPlaylistStore([song]);
-		store.set(selectedProfileNameAtom, undefined);
+		store.set(setSelectedProfileNameActionAtom, undefined);
 		store.set(
 			mpdProfileStateAsyncAtom,
 			create(MpdProfileStateSchema, { profiles: [] }),

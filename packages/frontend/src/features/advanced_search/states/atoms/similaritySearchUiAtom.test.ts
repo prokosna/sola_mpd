@@ -20,7 +20,7 @@ import { mpdProfileStateAsyncAtom } from "../../../profile/states/atoms/mpdProfi
 import { workspaceSettingsAsyncAtom } from "../../../workspace_settings/states/atoms/workspaceSettingsAtom";
 import type { AdvancedSearchClient } from "../../services/AdvancedSearchClient";
 import { refreshSimilaritySearchSongsActionAtom } from "../actions/refreshSimilaritySearchSongsActionAtom";
-import { advancedSearchQueryLimitAtom } from "./advancedSearchAtom";
+import { setAdvancedSearchQueryLimitActionAtom } from "../actions/setAdvancedSearchQueryLimitActionAtom";
 import { advancedSearchClientAtom } from "./advancedSearchClientAtom";
 import {
 	similaritySearchSongsAtom,
@@ -77,7 +77,7 @@ function createTestStore(command: AdvancedSearchClient["command"]) {
 			advancedSearch: { endpoint: "http://lainbow:8000" },
 		}),
 	);
-	store.set(advancedSearchQueryLimitAtom, 20);
+	store.set(setAdvancedSearchQueryLimitActionAtom, 20);
 	store.set(advancedSearchClientAtom, { command });
 	store.sub(isSimilaritySearchLoadingAtom, () => {});
 	store.sub(similaritySearchSongsAtom, () => {});

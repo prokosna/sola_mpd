@@ -19,11 +19,11 @@ import {
 } from "../../../common";
 import type { MpdClient } from "../../../mpd";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
+import { setSelectedProfileNameActionAtom } from "../../../profile/states/actions/setSelectedProfileNameActionAtom";
 import {
 	currentMpdProfileAtom,
 	mpdProfileStateAsyncAtom,
 } from "../../../profile/states/atoms/mpdProfileAtom";
-import { selectedProfileNameAtom } from "../../../profile/states/atoms/selectedProfileNameAtom";
 import { statsAtom } from "../../../stats/states/atoms/statsAtom";
 import { refreshAllSongsActionAtom } from "../actions/refreshAllSongsActionAtom";
 import { setIsAllSongsLoadingActionAtom } from "../actions/setIsAllSongsLoadingActionAtom";
@@ -94,7 +94,7 @@ async function createAllSongsStore(commandImpl: MpdClient["command"]) {
 	);
 	store.get(currentMpdProfileAtom);
 	await flush();
-	store.set(selectedProfileNameAtom, "A");
+	store.set(setSelectedProfileNameActionAtom, "A");
 	store.get(statsAtom);
 	await flush();
 	return store;
@@ -169,7 +169,7 @@ describe("syncAllSongsLoadingEffectAtom", () => {
 		store.set(setIsAllSongsLoadingActionAtom, false);
 		expect(store.get(isAllSongsLoadingAtom)).toBe(false);
 
-		store.set(selectedProfileNameAtom, "B");
+		store.set(setSelectedProfileNameActionAtom, "B");
 		expect(store.get(isAllSongsLoadingAtom)).toBe(true);
 
 		await flush();

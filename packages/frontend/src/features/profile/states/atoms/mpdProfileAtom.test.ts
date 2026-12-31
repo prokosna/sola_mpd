@@ -16,13 +16,13 @@ import {
 import type { StateRepository } from "../../../common/repositories/StateRepository";
 import { LoadError } from "../../../error_notification/types/LoadError";
 
+import { setSelectedProfileNameActionAtom } from "../actions/setSelectedProfileNameActionAtom";
 import {
 	currentMpdProfileAtom,
 	mpdProfileStateAsyncAtom,
 	mpdProfileStateAtom,
 } from "./mpdProfileAtom";
 import { mpdProfileStateRepositoryAtom } from "./mpdProfileStateRepositoryAtom";
-import { selectedProfileNameAtom } from "./selectedProfileNameAtom";
 
 const selectedProfileNameKey = buildDeviceSettingKey(
 	DEVICE_SETTING_KEY_SELECTED_PROFILE_NAME,
@@ -92,7 +92,7 @@ describe("currentMpdProfileAtom", () => {
 
 		expect(store.get(currentMpdProfileAtom)?.name).toBe("A");
 
-		store.set(selectedProfileNameAtom, "B");
+		store.set(setSelectedProfileNameActionAtom, "B");
 
 		expect(store.get(currentMpdProfileAtom)?.name).toBe("B");
 	});

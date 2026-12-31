@@ -11,11 +11,11 @@ import {
 	type DeviceSettingsRepository,
 	deviceSettingsRepositoryAtom,
 } from "../../../common";
+import { setSelectedProfileNameActionAtom } from "../../../profile/states/actions/setSelectedProfileNameActionAtom";
 import {
 	currentMpdProfileAtom,
 	mpdProfileStateAsyncAtom,
 } from "../../../profile/states/atoms/mpdProfileAtom";
-import { selectedProfileNameAtom } from "../../../profile/states/atoms/selectedProfileNameAtom";
 import { setSelectedPlaylistActionAtom } from "../actions/setSelectedPlaylistActionAtom";
 import { selectedPlaylistAtom } from "./playlistAtom";
 
@@ -53,7 +53,7 @@ async function createStoreWithProfiles() {
 	);
 	store.get(currentMpdProfileAtom);
 	await new Promise((resolve) => setTimeout(resolve, 0));
-	store.set(selectedProfileNameAtom, "A");
+	store.set(setSelectedProfileNameActionAtom, "A");
 	return store;
 }
 
@@ -65,7 +65,7 @@ describe("selectedPlaylistAtom", () => {
 		store.set(setSelectedPlaylistActionAtom, playlist);
 		expect(store.get(selectedPlaylistAtom)).toEqual(playlist);
 
-		store.set(selectedProfileNameAtom, "B");
+		store.set(setSelectedProfileNameActionAtom, "B");
 		expect(store.get(selectedPlaylistAtom)).toBeUndefined();
 	});
 });

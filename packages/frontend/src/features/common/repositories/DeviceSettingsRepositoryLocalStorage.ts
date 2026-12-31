@@ -42,4 +42,23 @@ export class DeviceSettingsRepositoryLocalStorage
 		}
 		return keys;
 	};
+
+	subscribe = (key: string, listener: () => void): (() => void) => {
+		const handler = (event: StorageEvent) => {
+			if (
+				event.storageArea !== null &&
+				event.storageArea !== undefined &&
+				event.storageArea !== globalThis.localStorage
+			) {
+				return;
+			}
+			if (event.key === key || event.key === null) {
+				listener();
+			}
+		};
+		window.addEventListener("storage", handler);
+		return () => {
+			window.removeEventListener("storage", handler);
+		};
+	};
 }

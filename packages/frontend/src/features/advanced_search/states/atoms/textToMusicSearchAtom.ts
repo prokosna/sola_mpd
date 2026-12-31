@@ -1,14 +1,15 @@
 import { AdvancedSearchCommand_TextToMusicType } from "@sola_mpd/shared/src/models/advanced_search_pb.js";
 import { atom } from "jotai";
-import { atomWithRefresh, atomWithStorage } from "jotai/utils";
+import { atomWithRefresh } from "jotai/utils";
 
 import { atomWithSync } from "../../../../lib/jotai/atomWithSync";
 import {
-	buildDeviceSettingKey,
+	createDeviceSettingAtom,
 	DEVICE_SETTING_KEY_TEXT_TO_MUSIC_TYPE,
 } from "../../../common";
 import { currentMpdProfileAtom } from "../../../profile/states/atoms/mpdProfileAtom";
 import { searchSongsByText } from "../../application/searchSongsByText";
+import { parseNumericEnum } from "../../functions/parseNumericEnum";
 import type { TextToMusicSearchResult } from "../../functions/textToMusicSearch";
 import {
 	advancedSearchEndpointAtom,
@@ -18,13 +19,17 @@ import { advancedSearchClientAtom } from "./advancedSearchClientAtom";
 
 export const textToMusicSearchTextAtom = atom("");
 
-export const textToMusicTypeAtom =
-	atomWithStorage<AdvancedSearchCommand_TextToMusicType>(
-		buildDeviceSettingKey(DEVICE_SETTING_KEY_TEXT_TO_MUSIC_TYPE),
-		AdvancedSearchCommand_TextToMusicType.MUQ_MULAN,
-		undefined,
-		{ getOnInit: true },
-	);
+export const { atom: textToMusicTypeAtom, handle: textToMusicTypeHandle } =
+	createDeviceSettingAtom<AdvancedSearchCommand_TextToMusicType>({
+		deviceSettingKey: DEVICE_SETTING_KEY_TEXT_TO_MUSIC_TYPE,
+		parse: (stored) =>
+			parseNumericEnum(
+				stored,
+				AdvancedSearchCommand_TextToMusicType,
+				AdvancedSearchCommand_TextToMusicType.MUQ_MULAN,
+			),
+		syncAcrossTabs: true,
+	});
 
 export const textToMusicSearchQueryAtom = atom((get) => {
 	const text = get(textToMusicSearchTextAtom);

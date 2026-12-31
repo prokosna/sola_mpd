@@ -11,8 +11,8 @@ import { showNotification } from "../../../../lib/mantine/showNotification";
 import { deviceSettingsRepositoryAtom } from "../../../common";
 import type { MpdClient } from "../../../mpd";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
+import { setSelectedProfileNameActionAtom } from "../../../profile/states/actions/setSelectedProfileNameActionAtom";
 import { mpdProfileStateAsyncAtom } from "../../../profile/states/atoms/mpdProfileAtom";
-import { selectedProfileNameAtom } from "../../../profile/states/atoms/selectedProfileNameAtom";
 import { addSongsToQueueActionAtom } from "./addSongsToQueueActionAtom";
 
 vi.mock("../../../../lib/mantine/showNotification", () => ({
@@ -28,7 +28,10 @@ async function setup(mpdClient?: Partial<MpdClient>, withProfile = true) {
 		remove: () => {},
 		listKeys: () => [],
 	});
-	store.set(selectedProfileNameAtom, withProfile ? "default" : undefined);
+	store.set(
+		setSelectedProfileNameActionAtom,
+		withProfile ? "default" : undefined,
+	);
 	store.set(
 		mpdProfileStateAsyncAtom,
 		create(
