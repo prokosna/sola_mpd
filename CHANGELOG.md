@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.20.0](https://github.com/prokosna/sola_mpd/compare/v4.19.0...v4.20.0) (2026-12-31)
+
+
+### Features
+
+* configure the Advanced Search endpoint in shared workspace settings ([#577](https://github.com/prokosna/sola_mpd/issues/577)) ([b7ff54a](https://github.com/prokosna/sola_mpd/commit/b7ff54a4f634bd1436336311e1678fbeaeb87c59))
+* **mcp:** expose queue positions and add track/disc columns to the SQL mirror ([#564](https://github.com/prokosna/sola_mpd/issues/564)) ([50ee083](https://github.com/prokosna/sola_mpd/commit/50ee0839e3c35ab8c95541aa2e7729eeee956fad))
+
+
+### Bug Fixes
+
+* **backend:** bound Cover Art Archive concurrency and soften failure cooldown ([#561](https://github.com/prokosna/sola_mpd/issues/561)) ([4ce0688](https://github.com/prokosna/sola_mpd/commit/4ce068894bd800dbf7ca6c078b8c7dd34148eb99))
+* **backend:** bound view state blobs and validate config schemaVersion ([#573](https://github.com/prokosna/sola_mpd/issues/573)) ([5f25bd2](https://github.com/prokosna/sola_mpd/commit/5f25bd24be7d5765713ac140438dfef8a9afcad8))
+* **backend:** disconnect and evict cached state for removed MPD profiles ([#565](https://github.com/prokosna/sola_mpd/issues/565)) ([5158a58](https://github.com/prokosna/sola_mpd/commit/5158a58ef134622a94252d8e3830c10c503438b8))
+* **backend:** trim trailing slashes and bound timeouts on Lainbow requests ([#559](https://github.com/prokosna/sola_mpd/issues/559)) ([07f034e](https://github.com/prokosna/sola_mpd/commit/07f034e1a93aefd8e9213c01a38dedd17a748801))
+* **deps:** update transitive dependencies to resolve security advisories ([#576](https://github.com/prokosna/sola_mpd/issues/576)) ([207c200](https://github.com/prokosna/sola_mpd/commit/207c2002843d13a207bf5d43280f9c82126eb74a))
+* **desktop:** preserve macOS edit menu shortcuts and enforce single-instance lock ([#560](https://github.com/prokosna/sola_mpd/issues/560)) ([f6d3b47](https://github.com/prokosna/sola_mpd/commit/f6d3b47ccb05f4a44f9d4002c2f10c156e4af926))
+* **desktop:** unwrap IPC error prefixes, enforce sola://app host, and deny permissions ([#562](https://github.com/prokosna/sola_mpd/issues/562)) ([26b7bf1](https://github.com/prokosna/sola_mpd/commit/26b7bf1fe0cd0f7a9e88dbaf670051faae6e897f))
+* **frontend:** add accessible labels to icon controls and replace redirect history ([#569](https://github.com/prokosna/sola_mpd/issues/569)) ([cb5439a](https://github.com/prokosna/sola_mpd/commit/cb5439afeb8f5c6238f3e90a067716fcc2c1454c))
+* **frontend:** clear song table loading state when an MPD fetch fails ([#558](https://github.com/prokosna/sola_mpd/issues/558)) ([72d6a0a](https://github.com/prokosna/sola_mpd/commit/72d6a0a00e3bca1fb49ea69695aa998988b14e21))
+* **frontend:** derive similarity search loading state from async settlement ([#551](https://github.com/prokosna/sola_mpd/issues/551)) ([2fca50d](https://github.com/prokosna/sola_mpd/commit/2fca50d50acc3d303f6932270397186af33421e4))
+* **frontend:** fix the Available badge spelling on plugin cards ([#550](https://github.com/prokosna/sola_mpd/issues/550)) ([c0b21f8](https://github.com/prokosna/sola_mpd/commit/c0b21f8595f74f526cfcde6aff39a532e3740e35))
+* **frontend:** guard action success toasts, refresh outputs on reconnect, and reset search state ([#567](https://github.com/prokosna/sola_mpd/issues/567)) ([762912f](https://github.com/prokosna/sola_mpd/commit/762912f81a5c520326643f0c3a7f005be07e831c))
+* **frontend:** prevent native form reloads on Enter in settings and plugin modals ([#554](https://github.com/prokosna/sola_mpd/issues/554)) ([9dc7a73](https://github.com/prokosna/sola_mpd/commit/9dc7a7333e94b69b70edfaaa42071874eacac7fa))
+* **frontend:** require re-testing an MPD profile when form inputs change ([#555](https://github.com/prokosna/sola_mpd/issues/555)) ([bf60666](https://github.com/prokosna/sola_mpd/commit/bf606666687940f028b9c4797f2254bf312a2486))
+* **frontend:** reset discarded edits in the Raw Data JSON editor ([#556](https://github.com/prokosna/sola_mpd/issues/556)) ([d1dfa19](https://github.com/prokosna/sola_mpd/commit/d1dfa19f6a5c8e925a8f26867047c3be19c88b35))
+* **frontend:** scope playlist and folder selection to the active MPD profile ([#557](https://github.com/prokosna/sola_mpd/issues/557)) ([e534e53](https://github.com/prokosna/sola_mpd/commit/e534e538b986ffac736165c9f358c6d9dbcc9c8f))
+* **frontend:** wrap config repository load failures in LoadError ([#552](https://github.com/prokosna/sola_mpd/issues/552)) ([1e3b586](https://github.com/prokosna/sola_mpd/commit/1e3b58636fcbdc0d0cac13d623715da28398a2b1))
+* **mcp:** avoid retaining evicted Song arrays and stream rows into SQLite ([#568](https://github.com/prokosna/sola_mpd/issues/568)) ([bb347ea](https://github.com/prokosna/sola_mpd/commit/bb347eaa8195a0c77ec7bbcc798ca56b2396c452))
+* **mcp:** harden default profile resolution, report app version, and accept tab/CRLF SQL ([#566](https://github.com/prokosna/sola_mpd/issues/566)) ([ca93753](https://github.com/prokosna/sola_mpd/commit/ca937534bbe2bf055af54a14951a073221ab4eba))
+* **subsonic:** normalize /rest URLs, inline app version, and isolate transports ([#563](https://github.com/prokosna/sola_mpd/issues/563)) ([d09f7ac](https://github.com/prokosna/sola_mpd/commit/d09f7ac07fd92fddfa1e56faedc0f6f09b59c724))
+
 ## [4.19.0](https://github.com/prokosna/sola_mpd/compare/v4.18.0...v4.19.0) (2026-12-25)
 
 
