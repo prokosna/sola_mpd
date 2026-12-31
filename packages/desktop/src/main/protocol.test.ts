@@ -1,6 +1,10 @@
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { resolveRendererFilePath, resolveResourceName } from "./protocol.js";
+import {
+	isAllowedAppUrl,
+	resolveRendererFilePath,
+	resolveResourceName,
+} from "./protocol.js";
 
 describe("resolveRendererFilePath", () => {
 	const root = path.resolve("/app/renderer");
@@ -82,7 +86,29 @@ describe("resolveResourceName", () => {
 		"sola://app/resources",
 		"sola://app/assets/resources/main.js",
 		"sola://app/resources/../index.html",
+		"sola://other/resources/cover-art",
+		"http://app/resources/cover-art",
 	])("leaves %s to the renderer files", (url) => {
 		expect(resolveResourceName(url)).toBeUndefined();
+	});
+});
+
+describe("isAllowedAppUrl", () => {
+	it.each([
+		"sola://app/",
+		"sola://app/assets/main.js",
+		"sola://app/resources/cover-art?path=a",
+	])("allows %s", (url) => {
+		expect(isAllowedAppUrl(url)).toBe(true);
+	});
+
+	it.each([
+		"sola://other/assets/main.js",
+		"sola://evil.example/resources/cover-art",
+		"http://app/",
+		"https://app/",
+		"not-a-url",
+	])("rejects %s", (url) => {
+		expect(isAllowedAppUrl(url)).toBe(false);
 	});
 });

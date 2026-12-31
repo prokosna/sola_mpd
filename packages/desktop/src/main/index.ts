@@ -10,6 +10,7 @@ import {
 	net,
 	protocol,
 	screen,
+	session,
 	shell,
 } from "electron";
 import { createBackendDependencies } from "#backend/createBackendDependencies.js";
@@ -18,7 +19,11 @@ import { registerResourceHandlers } from "#backend/registerResourceHandlers.js";
 import { sweepViewStateBlobsUseCase } from "#backend/view_state_blobs/application/sweepViewStateBlobsUseCase.js";
 import { MessagingServerElectronIpc } from "../lib/messaging/MessagingServerElectronIpc.js";
 import { ResourceServerElectronProtocol } from "../lib/resources/ResourceServerElectronProtocol.js";
-import { resolveRendererFilePath, resolveResourceName } from "./protocol.js";
+import {
+	isAllowedAppUrl,
+	resolveRendererFilePath,
+	resolveResourceName,
+} from "./protocol.js";
 import {
 	DEFAULT_WINDOW_STATE,
 	parseWindowState,
@@ -57,8 +62,18 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 app.whenReady().then(async () => {
+	session.defaultSession.setPermissionRequestHandler(
+		(_webContents, _permission, callback) => {
+			callback(false);
+		},
+	);
+	session.defaultSession.setPermissionCheckHandler(() => false);
+
 	const resourceServer = new ResourceServerElectronProtocol();
 	protocol.handle("sola", async (request) => {
+		if (!isAllowedAppUrl(request.url)) {
+			return new Response("Not Found", { status: 404 });
+		}
 		const resourceName = resolveResourceName(request.url);
 		if (resourceName !== undefined) {
 			return resourceServer.respond(resourceName, request);
