@@ -55,10 +55,19 @@ export function MpdProfileForm(props: MpdProfileFormProps) {
 				"Port must be between 1 and 65535",
 			),
 		},
+		onValuesChange: () => {
+			setIsValidated(false);
+			setValidationErrorMessage(undefined);
+		},
 	});
 
 	const handleTest = useCallback(
 		async (values: typeof form.values) => {
+			if (form.validate().hasErrors) {
+				setIsValidated(false);
+				setValidationErrorMessage(undefined);
+				return;
+			}
 			const profileInput = buildProfileInputFromForm(values);
 			const result = await validateMpdProfile(profileInput);
 			if (result.isValid) {
@@ -69,7 +78,7 @@ export function MpdProfileForm(props: MpdProfileFormProps) {
 				setIsValidated(false);
 			}
 		},
-		[validateMpdProfile],
+		[form, validateMpdProfile],
 	);
 
 	const handleSubmit = useCallback(
