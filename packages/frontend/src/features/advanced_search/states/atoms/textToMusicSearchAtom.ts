@@ -28,6 +28,7 @@ export const { atom: textToMusicTypeAtom, handle: textToMusicTypeHandle } =
 				AdvancedSearchCommand_TextToMusicType,
 				AdvancedSearchCommand_TextToMusicType.MUQ_MULAN,
 			),
+		syncAcrossTabs: true,
 	});
 
 export const textToMusicSearchQueryAtom = atom((get) => {

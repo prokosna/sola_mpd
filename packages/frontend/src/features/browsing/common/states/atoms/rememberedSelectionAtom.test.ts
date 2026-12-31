@@ -1,9 +1,10 @@
 import { createStore } from "jotai";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DeviceSettingsRepository } from "../../../../common";
 import {
 	buildDeviceSettingKey,
+	DeviceSettingsRepositoryLocalStorage,
 	deviceSettingsRepositoryAtom,
 } from "../../../../common";
 import type { SelectionQueryParam } from "../../types/browserSelection";
@@ -69,5 +70,44 @@ describe("createRememberedSelectionAtom", () => {
 		);
 
 		expect(store.get(rememberedAtom)).toBe(undefined);
+	});
+
+	describe("cross-tab isolation", () => {
+		beforeEach(() => {
+			globalThis.localStorage.clear();
+		});
+
+		it("does not replace a mounted tab's remembered selection on external storage events", () => {
+			const initialSelection: SelectionQueryParam = {
+				key: "bsel",
+				value: "tab-a",
+			};
+			const externalSelection: SelectionQueryParam = {
+				key: "bsel",
+				value: "tab-b",
+			};
+			globalThis.localStorage.setItem(key, JSON.stringify(initialSelection));
+
+			const { atom: rememberedAtom } =
+				createRememberedSelectionAtom(DEVICE_SETTING_KEY);
+			const store = createStore();
+			store.set(
+				deviceSettingsRepositoryAtom,
+				new DeviceSettingsRepositoryLocalStorage(),
+			);
+
+			const onChange = vi.fn();
+			const unsub = store.sub(rememberedAtom, onChange);
+
+			expect(store.get(rememberedAtom)).toEqual(initialSelection);
+
+			globalThis.localStorage.setItem(key, JSON.stringify(externalSelection));
+			window.dispatchEvent(new StorageEvent("storage", { key }));
+
+			expect(store.get(rememberedAtom)).toEqual(initialSelection);
+			expect(onChange).not.toHaveBeenCalled();
+
+			unsub();
+		});
 	});
 });

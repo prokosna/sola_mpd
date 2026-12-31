@@ -80,10 +80,11 @@ describe("createDeviceSettingAtom", () => {
 		expect(store.get(settingAtom)).toBeUndefined();
 	});
 
-	it("subscribes to external repository changes while mounted, clears overrides, and unsubscribes on unmount", () => {
+	it("subscribes to external repository changes while mounted when syncAcrossTabs is true, clears overrides, and unsubscribes on unmount", () => {
 		const { atom: settingAtom, handle } = createDeviceSettingAtom<string>({
 			deviceSettingKey: KEY,
 			parse: (stored) => (typeof stored === "string" ? stored : "fallback"),
+			syncAcrossTabs: true,
 		});
 		const backing = new Map<string, unknown>([[FULL_KEY, "initial"]]);
 		const listeners = new Set<() => void>();
@@ -130,5 +131,37 @@ describe("createDeviceSettingAtom", () => {
 
 		unsubAtom();
 		expect(unsubscribeSpy).toHaveBeenCalledTimes(1);
+	});
+
+	it("does not subscribe to external repository changes by default (syncAcrossTabs omitted or false)", () => {
+		const { atom: settingAtom } = createDeviceSettingAtom<string>({
+			deviceSettingKey: KEY,
+			parse: (stored) => (typeof stored === "string" ? stored : "fallback"),
+		});
+		const backing = new Map<string, unknown>([[FULL_KEY, "initial"]]);
+		const subscribeSpy = vi.fn(() => () => {});
+
+		const repository: DeviceSettingsRepository = {
+			...createFakeDeviceSettingsRepository(),
+			get: vi.fn((k: string, defaultValue?: unknown) =>
+				backing.has(k) ? backing.get(k) : defaultValue,
+			) as DeviceSettingsRepository["get"],
+			subscribe: subscribeSpy,
+		};
+
+		const store = createStore();
+		store.set(deviceSettingsRepositoryAtom, repository);
+
+		const onAtomChange = vi.fn();
+		const unsubAtom = store.sub(settingAtom, onAtomChange);
+
+		expect(subscribeSpy).not.toHaveBeenCalled();
+		expect(store.get(settingAtom)).toBe("initial");
+
+		backing.set(FULL_KEY, "from-other-tab");
+		expect(store.get(settingAtom)).toBe("initial");
+		expect(onAtomChange).not.toHaveBeenCalled();
+
+		unsubAtom();
 	});
 });

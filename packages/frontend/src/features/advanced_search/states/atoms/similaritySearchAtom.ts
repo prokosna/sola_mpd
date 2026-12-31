@@ -31,6 +31,7 @@ export const {
 			AdvancedSearchCommand_SimilarityType,
 			AdvancedSearchCommand_SimilarityType.MUQ,
 		),
+	syncAcrossTabs: true,
 });
 
 export const similaritySearchSongsAsyncAtom = atomWithRefresh(

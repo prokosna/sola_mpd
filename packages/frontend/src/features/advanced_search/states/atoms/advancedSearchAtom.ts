@@ -40,4 +40,5 @@ export const {
 } = createDeviceSettingAtom<number>({
 	deviceSettingKey: DEVICE_SETTING_KEY_ADVANCED_SEARCH_QUERY_LIMIT,
 	parse: (stored) => parseQueryLimit(stored) ?? DEFAULT_QUERY_LIMIT,
+	syncAcrossTabs: true,
 });

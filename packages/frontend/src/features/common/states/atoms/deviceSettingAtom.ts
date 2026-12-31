@@ -11,36 +11,47 @@ export type DeviceSettingHandle<T> = {
 	overrideAtom: PrimitiveAtom<DeviceSettingOverride<T>>;
 };
 
-export function createDeviceSettingAtom<T>(config: {
+export type DeviceSettingAtomOptions<T> = {
 	deviceSettingKey: string;
 	parse: (stored: unknown) => T;
-}) {
-	const key = buildDeviceSettingKey(config.deviceSettingKey);
+	syncAcrossTabs?: boolean;
+};
+
+export function createDeviceSettingAtom<T>(
+	options: DeviceSettingAtomOptions<T>,
+) {
+	const key = buildDeviceSettingKey(options.deviceSettingKey);
 	const overrideAtom = atom<DeviceSettingOverride<T>>(undefined);
-	const revisionAtom = atom(0);
-	const resetFromExternalChangeAtom = atom(null, (_get, set) => {
-		set(overrideAtom, undefined);
-		set(revisionAtom, (n) => n + 1);
-	});
-	const syncExternalChangeEffectAtom = atomEffect((get, set) => {
-		const repository = get(deviceSettingsRepositoryAtom);
-		if (!repository.subscribe) {
-			return;
-		}
-		return repository.subscribe(key, () => {
-			set(resetFromExternalChangeAtom);
-		});
-	});
+	const syncAcrossTabs = options.syncAcrossTabs === true;
+	const revisionAtom = syncAcrossTabs ? atom(0) : undefined;
+	const syncExternalChangeEffectAtom =
+		syncAcrossTabs && revisionAtom !== undefined
+			? atomEffect((get, set) => {
+					const repository = get(deviceSettingsRepositoryAtom);
+					if (!repository.subscribe) {
+						return;
+					}
+					return repository.subscribe(key, () => {
+						set(overrideAtom, undefined);
+						set(revisionAtom, (n) => n + 1);
+					});
+				})
+			: undefined;
 
 	const valueAtom = atom((get) => {
-		get(syncExternalChangeEffectAtom);
-		get(revisionAtom);
+		if (
+			syncExternalChangeEffectAtom !== undefined &&
+			revisionAtom !== undefined
+		) {
+			get(syncExternalChangeEffectAtom);
+			get(revisionAtom);
+		}
 		const override = get(overrideAtom);
 		if (override !== undefined) {
 			return override.value;
 		}
 		const stored = get(deviceSettingsRepositoryAtom).get<unknown>(key);
-		return config.parse(stored);
+		return options.parse(stored);
 	});
 
 	return {

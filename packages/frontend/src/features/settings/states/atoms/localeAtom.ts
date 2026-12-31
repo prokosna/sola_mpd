@@ -48,6 +48,7 @@ export const { atom: localeAtom, handle: localeHandle } =
 		deviceSettingKey: DEVICE_SETTING_KEY_LOCALE,
 		parse: (stored) =>
 			typeof stored === "string" && stored !== "" ? stored : "en",
+		syncAcrossTabs: true,
 	});
 
 export const localeCollatorAtom = atom((get) => {
