@@ -13,6 +13,7 @@ const MIN_RETRY_WAIT_MS = 1000;
 const RETRY_BUDGET_MS = 20_000;
 const COOLDOWN_MS = 30_000;
 const MAX_COOLDOWN_MS = 5 * 60_000;
+const DEFAULT_NETWORK_FAILURE_THRESHOLD = 1;
 
 type Waiting = {
 	/** Arrival order, which a retry keeps. */
@@ -44,23 +45,29 @@ export type HttpClientThrottledOptions = {
 	clock: Clock;
 	/** Maximum number of concurrent in-flight requests. Defaults to unbounded. */
 	maxConcurrent?: number;
-	/** Whether a non-policy error starts a global cooldown. Defaults to true. */
-	cooldownOnNetworkError?: boolean;
+	/** Maximum number of queued waiting requests. Defaults to 3. */
+	maxWaiting?: number;
+	/** Consecutive non-policy errors before cooling down. Defaults to 1. */
+	networkFailureThreshold?: number;
+	/** Cooldown duration after reaching networkFailureThreshold. Defaults to 30_000 ms. */
+	networkFailureCooldownMs?: number;
 };
 
 /**
- * Spaces out request starts. The newest waiting request, the likeliest still to
- * be wanted, goes first; beyond the limit the oldest is displaced. A short 503 or
- * 429 is retried within a time budget, else returned; a long or unstated wait,
- * or a failure, rejects everything for a while.
+ * Bounds request rate and concurrency. The newest waiting request goes first;
+ * beyond the queue limit the oldest is displaced. Short 503/429 waits retry
+ * within a budget, while long waits or enough consecutive failures cool down.
  */
 export class HttpClientThrottled implements HttpClient {
 	private readonly waiting: Waiting[] = [];
 	private readonly maxConcurrent: number;
-	private readonly cooldownOnNetworkError: boolean;
+	private readonly maxWaiting: number;
+	private readonly networkFailureThreshold: number;
+	private readonly networkFailureCooldownMs: number;
 	private nextStartAt = 0;
 	private cooldownUntil = 0;
 	private inFlight = 0;
+	private consecutiveNetworkFailures = 0;
 	private isDraining = false;
 	private requestCount = 0;
 
@@ -69,7 +76,13 @@ export class HttpClientThrottled implements HttpClient {
 		private readonly options: HttpClientThrottledOptions,
 	) {
 		this.maxConcurrent = options.maxConcurrent ?? Number.POSITIVE_INFINITY;
-		this.cooldownOnNetworkError = options.cooldownOnNetworkError ?? true;
+		this.maxWaiting = options.maxWaiting ?? MAX_WAITING;
+		this.networkFailureThreshold = Math.max(
+			1,
+			options.networkFailureThreshold ?? DEFAULT_NETWORK_FAILURE_THRESHOLD,
+		);
+		this.networkFailureCooldownMs =
+			options.networkFailureCooldownMs ?? COOLDOWN_MS;
 	}
 
 	get(url: string, options: HttpRequestOptions): Promise<HttpResponse> {
@@ -115,7 +128,7 @@ export class HttpClientThrottled implements HttpClient {
 		const newer = this.waiting.findIndex(({ order }) => order > request.order);
 		this.waiting.splice(newer === -1 ? this.waiting.length : newer, 0, request);
 		void this.drain();
-		while (this.waiting.length > MAX_WAITING) {
+		while (this.waiting.length > this.maxWaiting) {
 			this.waiting
 				.shift()
 				?.reject(new HttpRequestSkippedError("Too many waiting requests"));
@@ -163,14 +176,22 @@ export class HttpClientThrottled implements HttpClient {
 	): Promise<{ response: HttpResponse; isRetryable: boolean }> {
 		try {
 			const response = await this.httpClient.get(url, options);
+			this.consecutiveNetworkFailures = 0;
 			const isBusy = response.status === 503 || response.status === 429;
 			return {
 				response,
 				isRetryable: isBusy && this.backOff(response.headers.retryAfter),
 			};
 		} catch (error) {
-			if (!(error instanceof HttpPolicyError) && this.cooldownOnNetworkError) {
-				this.coolDown(COOLDOWN_MS);
+			if (
+				!(error instanceof HttpPolicyError) &&
+				this.options.clock.now() >= this.cooldownUntil
+			) {
+				this.consecutiveNetworkFailures++;
+				if (this.consecutiveNetworkFailures >= this.networkFailureThreshold) {
+					this.consecutiveNetworkFailures = 0;
+					this.coolDown(this.networkFailureCooldownMs);
+				}
 			}
 			throw error;
 		}

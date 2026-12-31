@@ -413,28 +413,160 @@ describe("HttpClientThrottled", () => {
 		]);
 	});
 
-	it("does not trigger cooldown on a network error when cooldownOnNetworkError is false", async () => {
+	it("allows a custom maxWaiting queue size before dropping the oldest request", async () => {
 		const { clock, advance } = createFakeClock();
-		const pending: Record<
-			string,
-			{ resolve: (r: HttpResponse) => void; reject: (e: unknown) => void }
-		> = {};
+		const pending = new Map<string, (value: HttpResponse) => void>();
+		const started: string[] = [];
+		const client = new HttpClientThrottled(
+			{
+				get: (url) => {
+					started.push(url);
+					return new Promise((resolve) => {
+						pending.set(url, resolve);
+					});
+				},
+			},
+			{ minIntervalMs: 0, maxConcurrent: 4, maxWaiting: 5, clock },
+		);
+
+		const results = new Map<string, unknown>();
+		const urls = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
+		for (const url of urls) {
+			client.get(url, options).then(
+				(value) => results.set(url, value.status),
+				(error) => results.set(url, error),
+			);
+		}
+		await advance(0);
+
+		// 4 start immediately, 5 wait (f..j), oldest waiting (e) is displaced.
+		expect(started).toEqual(["a", "b", "c", "d"]);
+		expect(results.get("e")).toBeInstanceOf(HttpRequestSkippedError);
+
+		while (started.length > 0) {
+			const url = started.shift() as string;
+			pending.get(url)?.(response(200));
+			await advance(0);
+		}
+
+		for (const url of ["a", "b", "c", "d", "f", "g", "h", "i", "j"]) {
+			expect(results.get(url)).toBe(200);
+		}
+	});
+
+	it("cools down only after networkFailureThreshold consecutive failures using networkFailureCooldownMs", async () => {
+		const { get, request, results, advance } = setup(0, {
+			maxConcurrent: 1,
+			networkFailureThreshold: 3,
+			networkFailureCooldownMs: 10_000,
+		});
+		const networkError = async (): Promise<HttpResponse> => {
+			throw new Error("Timed out after 10000 ms");
+		};
+		get
+			.mockImplementationOnce(networkError)
+			.mockImplementationOnce(networkError)
+			.mockImplementationOnce(networkError);
+
+		// Failures 1 and 2 do not trigger cooldown.
+		request("a");
+		await advance(0);
+		expect(results.get("a")).toBeInstanceOf(Error);
+
+		request("b");
+		await advance(0);
+		expect(results.get("b")).toBeInstanceOf(Error);
+		expect(get).toHaveBeenCalledTimes(2);
+
+		// Failure 3 reaches the threshold and starts the configured 10s cooldown.
+		request("c");
+		await advance(0);
+		expect(results.get("c")).toBeInstanceOf(Error);
+		expect(get).toHaveBeenCalledTimes(3);
+
+		await advance(9_999);
+		request("d");
+		await advance(0);
+		expect(results.get("d")).toBeInstanceOf(HttpRequestSkippedError);
+		expect(get).toHaveBeenCalledTimes(3);
+
+		await advance(1);
+		request("e");
+		await advance(0);
+		expect(results.get("e")).toBe(200);
+		expect(get).toHaveBeenCalledTimes(4);
+	});
+
+	it("resets consecutive network failures on any HTTP response", async () => {
+		const { get, request, results, advance } = setup(0, {
+			maxConcurrent: 1,
+			networkFailureThreshold: 3,
+			networkFailureCooldownMs: 10_000,
+		});
+		const networkError = async (): Promise<HttpResponse> => {
+			throw new Error("Timed out after 10000 ms");
+		};
+		get
+			.mockImplementationOnce(networkError)
+			.mockImplementationOnce(networkError)
+			.mockImplementationOnce(async () => response(404))
+			.mockImplementationOnce(networkError)
+			.mockImplementationOnce(networkError);
+
+		request("f1");
+		await advance(0);
+		request("f2");
+		await advance(0);
+		request("ok");
+		await advance(0);
+		expect(results.get("ok")).toBe(404);
+
+		// Counter was reset by "ok", so 2 more failures do not trip cooldown.
+		request("f3");
+		await advance(0);
+		request("f4");
+		await advance(0);
+		request("after");
+		await advance(0);
+		expect(results.get("after")).toBe(200);
+		expect(get).toHaveBeenCalledTimes(6);
+
+		// 3 consecutive failures after that still trigger cooldown.
+		get
+			.mockImplementationOnce(networkError)
+			.mockImplementationOnce(networkError)
+			.mockImplementationOnce(networkError);
+		request("g1");
+		await advance(0);
+		request("g2");
+		await advance(0);
+		request("g3");
+		await advance(0);
+		request("skipped");
+		await advance(0);
+		expect(results.get("skipped")).toBeInstanceOf(HttpRequestSkippedError);
+		expect(get).toHaveBeenCalledTimes(9);
+	});
+
+	it("does not double-count concurrent in-flight failures after cooldown starts", async () => {
+		const { clock, advance } = createFakeClock();
+		const rejectors = new Map<string, (err: unknown) => void>();
 		const get = vi.fn(
 			(url: string) =>
-				new Promise<HttpResponse>((resolve, reject) => {
-					pending[url] = { resolve, reject };
+				new Promise<HttpResponse>((_resolve, reject) => {
+					rejectors.set(url, reject);
 				}),
 		);
 		const client = new HttpClientThrottled(
 			{ get },
 			{
 				minIntervalMs: 0,
-				maxConcurrent: 1,
-				cooldownOnNetworkError: false,
+				maxConcurrent: 4,
+				networkFailureThreshold: 3,
+				networkFailureCooldownMs: 10_000,
 				clock,
 			},
 		);
-
 		const results = new Map<string, unknown>();
 		const track = (url: string) =>
 			client.get(url, options).then(
@@ -442,30 +574,34 @@ describe("HttpClientThrottled", () => {
 				(error) => results.set(url, error),
 			);
 
-		const first = track("release");
-		track("queued");
-		pending.release.reject(new Error("Timed out after 10000 ms"));
-		await first;
-
-		expect(results.get("release")).toBeInstanceOf(Error);
-		// Immediate fallback succeeds without waiting 30s; queued request also proceeds.
-		const fallback = track("release-group");
+		for (const url of ["a", "b", "c", "d"]) {
+			track(url);
+		}
 		await advance(0);
-		expect(get).toHaveBeenCalledTimes(2);
-		pending.queued.resolve(response(200));
-		await advance(0);
-		pending["release-group"].resolve(response(200));
-		await fallback;
 
-		expect(results.get("queued")).toBe(200);
-		expect(results.get("release-group")).toBe(200);
+		// First 3 trip cooldown; 4th settles during cooldown without priming the next window.
+		for (const url of ["a", "b", "c", "d"]) {
+			rejectors.get(url)?.(new Error("timeout"));
+		}
+		await advance(10_000);
+
+		// After cooldown expires, it again takes 3 failures (not 2) to cool down.
+		get.mockImplementation(async () => {
+			throw new Error("timeout");
+		});
+		await track("e");
+		await track("f");
+		get.mockImplementationOnce(async () => response(200));
+		await track("g");
+		expect(results.get("g")).toBe(200);
 	});
 
 	it.each([503, 429])(
-		"still backs off on HTTP %i even when cooldownOnNetworkError is false",
+		"still backs off on HTTP %i even when networkFailureThreshold is greater than 1",
 		async (status) => {
 			const { get, request, results, advance } = setup(0, {
-				cooldownOnNetworkError: false,
+				networkFailureThreshold: 3,
+				networkFailureCooldownMs: 10_000,
 			});
 			get.mockImplementationOnce(async () => response(status));
 			request("a");

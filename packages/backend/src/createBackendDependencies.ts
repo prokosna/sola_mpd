@@ -76,7 +76,10 @@ const MIB = 1024 * 1024;
 // MusicBrainz allows one request a second; the margin absorbs network jitter.
 const MUSICBRAINZ_MIN_INTERVAL_MS = 1100;
 const COVER_ART_MAX_CONCURRENT = 4;
+const COVER_ART_MAX_WAITING = 32;
 const COVER_ART_TIMEOUT_MS = 10_000;
+const COVER_ART_NETWORK_FAILURE_THRESHOLD = 3;
+const COVER_ART_NETWORK_FAILURE_COOLDOWN_MS = 10_000;
 
 export function createBackendDependencies(options: {
 	dbDirectory: string;
@@ -140,7 +143,9 @@ export function createBackendDependencies(options: {
 				{
 					minIntervalMs: 0,
 					maxConcurrent: COVER_ART_MAX_CONCURRENT,
-					cooldownOnNetworkError: false,
+					maxWaiting: COVER_ART_MAX_WAITING,
+					networkFailureThreshold: COVER_ART_NETWORK_FAILURE_THRESHOLD,
+					networkFailureCooldownMs: COVER_ART_NETWORK_FAILURE_COOLDOWN_MS,
 					clock,
 				},
 			),
