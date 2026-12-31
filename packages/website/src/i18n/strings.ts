@@ -166,7 +166,7 @@ export const strings: Record<Locale, Strings> = {
 			{
 				title: "MCP server (Beta)",
 				description:
-					"Drive playback and analyze your library from LLM clients (Claude Code, Claude Desktop, etc.) over the Model Context Protocol. Includes structured analytics tools and a read-only SQL view of the library for multi-angle questions.",
+					"Drive playback, manage playlists and radio stations, and analyze your library from LLM clients (Claude Code, Claude Desktop, etc.) over the Model Context Protocol. Includes structured analytics tools and a read-only SQL view of the library for multi-angle questions.",
 			},
 			{
 				title: "Multiple MPD servers",
@@ -177,6 +177,16 @@ export const strings: Record<Locale, Strings> = {
 				title: "Queue & playlists",
 				description:
 					"Build and rearrange the play queue. Manage MPD playlists with full keyboard and context-menu support.",
+			},
+			{
+				title: "Internet radio",
+				description:
+					"Save your favorite radio stations on the server, add them to the play queue, and see the live stream title while playing.",
+			},
+			{
+				title: "Cover art",
+				description:
+					"Display album artwork from your music files and folders, with an optional shared setting to fetch missing covers from the Cover Art Archive via MusicBrainz.",
 			},
 			{
 				title: "Responsive & dark theme",
@@ -293,7 +303,7 @@ export const strings: Record<Locale, Strings> = {
 			{
 				title: "MCP サーバー (Beta)",
 				description:
-					"Model Context Protocol 経由で、Claude Code や Claude Desktop などの LLM クライアントから再生制御やライブラリ分析が可能。構造化された分析ツールに加え、ライブラリを読み取り専用 SQL でクエリできるビューも提供し、多角的な分析に応えます。",
+					"Model Context Protocol 経由で、Claude Code や Claude Desktop などの LLM クライアントから再生制御、プレイリスト・ラジオ局管理、ライブラリ分析が可能。構造化された分析ツールに加え、ライブラリを読み取り専用 SQL でクエリできるビューも提供し、多角的な分析に応えます。",
 			},
 			{
 				title: "複数 MPD サーバー対応",
@@ -304,6 +314,16 @@ export const strings: Record<Locale, Strings> = {
 				title: "キュー & プレイリスト",
 				description:
 					"再生キューを自在に組み立て、MPD プレイリストをキーボードとコンテキストメニューで直感的に管理できます。",
+			},
+			{
+				title: "インターネットラジオ",
+				description:
+					"お気に入りのラジオ局をサーバーに保存して再生キューに追加可能。再生中はストリーム配信される曲名もリアルタイムに表示します。",
+			},
+			{
+				title: "カバーアート",
+				description:
+					"楽曲ファイルやフォルダ内のアートワークを表示。共有設定を有効にすれば、不足しているジャケット画像を MusicBrainz 経由で Cover Art Archive から自動取得できます。",
 			},
 			{
 				title: "レスポンシブ & ダークテーマ",
