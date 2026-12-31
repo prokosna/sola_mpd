@@ -13,6 +13,9 @@ export function ColorModeSwitchButton() {
 		<ActionIcon
 			size="md"
 			variant="transparent"
+			aria-label={
+				scheme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+			}
 			onClick={() => {
 				setColorScheme(scheme === "dark" ? "light" : "dark");
 			}}

@@ -65,7 +65,7 @@ export function AdvancedSearchSettings({
 			<Text size="sm" c="dimmed">
 				The query limit applies to this device.
 			</Text>
-			<form>
+			<form onSubmit={(e) => e.preventDefault()}>
 				<Group>
 					<NumberInput
 						label="Query Limit"

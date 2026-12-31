@@ -22,7 +22,10 @@ import {
 	searchVisibleSongsAtom,
 	targetSearchAtom,
 } from "../states/atoms/searchSongsAtom";
-import { isSearchLoadingAtom } from "../states/atoms/searchUiAtom";
+import {
+	isSearchLoadingAtom,
+	syncSearchLoadingEffectAtom,
+} from "../states/atoms/searchUiAtom";
 import { useHandleSearchColumnsUpdated } from "./useHandleSearchColumnsUpdated";
 
 export function useSearchSongTableProps(
@@ -32,6 +35,7 @@ export function useSearchSongTableProps(
 ): SongTableProps | undefined {
 	const songTableKeyType = SongTableKeyType.PATH;
 
+	useAtomValue(syncSearchLoadingEffectAtom);
 	const isLoading = useAtomValue(isSearchLoadingAtom);
 	const songs = useAtomValue(searchVisibleSongsAtom);
 	const unfilteredSongCount = useAtomValue(searchUnfilteredCountAtom);

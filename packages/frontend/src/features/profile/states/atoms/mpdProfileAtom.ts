@@ -2,6 +2,7 @@ import type { MpdProfileState } from "@sola_mpd/shared/src/models/mpd/mpd_profil
 import { atom, type Getter } from "jotai";
 import { atomWithDefault } from "jotai/utils";
 import { atomWithSync } from "../../../../lib/jotai/atomWithSync";
+import { LoadError } from "../../../error_notification/types/LoadError";
 
 import { mpdProfileStateRepositoryAtom } from "./mpdProfileStateRepositoryAtom";
 import { selectedProfileNameAtom } from "./selectedProfileNameAtom";
@@ -18,7 +19,14 @@ export const mpdProfileStateAsyncAtom = atomWithDefault<
 	Promise<MpdProfileState> | MpdProfileState
 >(loadMpdProfileState);
 
-export const mpdProfileStateAtom = atomWithSync(mpdProfileStateAsyncAtom);
+export const mpdProfileStateAtom = atomWithSync(mpdProfileStateAsyncAtom, {
+	toError: (cause) =>
+		new LoadError({
+			title: "Could not load MPD profiles",
+			notificationId: "mpd-profiles-load-error",
+			cause,
+		}),
+});
 
 // Selection is per-device, the default is per-workspace (server). The
 // device's choice wins when it still names a profile that exists; a

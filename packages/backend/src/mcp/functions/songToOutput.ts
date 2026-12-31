@@ -28,10 +28,23 @@ export type SongOutput = {
 	updated_at: string | null;
 	label: string;
 	comment: string;
+	queue_position?: number;
+	queue_id?: number;
 };
 
 function metadataNumber(song: Song, tag: Song_MetadataTag): number | null {
 	return getSongMetadataAsNumber(song, tag) ?? null;
+}
+
+function metadataNonNegativeInt(
+	song: Song,
+	tag: Song_MetadataTag,
+): number | undefined {
+	const value = getSongMetadataAsNumber(song, tag);
+	if (value === undefined || !Number.isInteger(value) || value < 0) {
+		return undefined;
+	}
+	return value;
 }
 
 function metadataTimestampIso(
@@ -49,12 +62,22 @@ function metadataFormatString(song: Song, tag: Song_MetadataTag): string {
 
 /**
  * Converts a Song protobuf message into a flat, LLM-friendly object.
- * Tag values come back as plain strings/numbers rather than the nested
- * MetadataValue oneof so that tool output is directly inspectable.
+ * Emit `queue_position` / `queue_id` only when requested because `parseSong`
+ * sets protobuf-default `0` for `POSITION` and `ID` on non-queue songs.
  */
-export function songToOutput(song: Song): SongOutput {
+export function songToOutput(
+	song: Song,
+	options?: { includeQueuePosition?: boolean },
+): SongOutput {
 	const s = (tag: Song_MetadataTag) => getSongMetadataAsString(song, tag);
 	const duration = metadataNumber(song, Song_MetadataTag.DURATION);
+	const includeQueuePosition = options?.includeQueuePosition ?? false;
+	const queuePosition = includeQueuePosition
+		? metadataNonNegativeInt(song, Song_MetadataTag.POSITION)
+		: undefined;
+	const queueId = includeQueuePosition
+		? metadataNonNegativeInt(song, Song_MetadataTag.ID)
+		: undefined;
 	return {
 		path: song.path,
 		title: s(Song_MetadataTag.TITLE),
@@ -73,5 +96,7 @@ export function songToOutput(song: Song): SongOutput {
 		updated_at: metadataTimestampIso(song, Song_MetadataTag.UPDATED_AT),
 		label: s(Song_MetadataTag.LABEL),
 		comment: s(Song_MetadataTag.COMMENT),
+		...(queuePosition !== undefined ? { queue_position: queuePosition } : {}),
+		...(queueId !== undefined ? { queue_id: queueId } : {}),
 	};
 }

@@ -2,6 +2,17 @@ import type { IpcBridge } from "../ipc/IpcBridge";
 
 import type { MessagingClient } from "./MessagingClient";
 
+const IPC_ERROR_PREFIX = /^Error invoking remote method '[^']+': (?:Error: )?/;
+
+const unwrapIpcError = (err: unknown): unknown => {
+	if (err instanceof Error && IPC_ERROR_PREFIX.test(err.message)) {
+		return new Error(err.message.replace(IPC_ERROR_PREFIX, ""), {
+			cause: err,
+		});
+	}
+	return err;
+};
+
 export class MessagingClientElectronIpc implements MessagingClient {
 	constructor(private bridge: IpcBridge) {}
 
@@ -9,18 +20,28 @@ export class MessagingClientElectronIpc implements MessagingClient {
 		return true;
 	};
 
+	private invoke = async (
+		event: string,
+		payload: Uint8Array,
+	): Promise<Uint8Array> => {
+		try {
+			const resp = await this.bridge.invoke(event, payload);
+			return new Uint8Array(resp);
+		} catch (err) {
+			throw unwrapIpcError(err);
+		}
+	};
+
 	fetch = async <R>(
 		event: string,
 		payload: Uint8Array,
 		fromBinary: (data: Uint8Array) => R,
 	): Promise<R> => {
-		const resp = await this.bridge.invoke(event, payload);
-		return fromBinary(new Uint8Array(resp));
+		return fromBinary(await this.invoke(event, payload));
 	};
 
 	emit = async (event: string, payload: Uint8Array): Promise<Uint8Array> => {
-		const resp = await this.bridge.invoke(event, payload);
-		return new Uint8Array(resp);
+		return this.invoke(event, payload);
 	};
 
 	on = async (

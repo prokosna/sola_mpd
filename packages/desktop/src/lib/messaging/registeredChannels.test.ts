@@ -8,6 +8,7 @@ import {
 	SOCKETIO_CONFIG_CHANGED,
 	SOCKETIO_MPD_EVENT,
 	SOCKETIO_RADIO_STATIONS_CHANGED,
+	SOCKETIO_WORKSPACE_SETTINGS_CHANGED,
 } from "@sola_mpd/shared/src/const/socketio.js";
 import type { IpcMain } from "electron";
 import { describe, expect, it, vi } from "vitest";
@@ -36,6 +37,8 @@ const fakeDeps = {
 	viewStateBlobRepository: {},
 	radioStationRepository: fakeRepository(),
 	radioStationsChangeNotifier: { changed: vi.fn() },
+	workspaceSettingsRepository: fakeRepository(),
+	workspaceSettingsChangeNotifier: { changed: vi.fn() },
 	idGenerator: {},
 } as unknown as BackendDependencies;
 
@@ -75,5 +78,8 @@ describe("desktop channel parity", () => {
 		expect(ALLOWED_RECEIVE_CHANNELS.has(SOCKETIO_RADIO_STATIONS_CHANGED)).toBe(
 			true,
 		);
+		expect(
+			ALLOWED_RECEIVE_CHANNELS.has(SOCKETIO_WORKSPACE_SETTINGS_CHANGED),
+		).toBe(true);
 	});
 });

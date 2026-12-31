@@ -13,6 +13,7 @@ import {
 
 import type { MessagingClient } from "../../../lib/messaging/MessagingClient";
 import type {
+	AdvancedSearchSettingsPatch,
 	CoverArtSettingsPatch,
 	WorkspaceSettingsRepository,
 } from "./WorkspaceSettingsRepository";
@@ -30,6 +31,9 @@ export class WorkspaceSettingsRepositoryMessaging
 
 	updateCoverArt = (patch: CoverArtSettingsPatch) =>
 		this.send({ case: "updateCoverArt", value: patch });
+
+	updateAdvancedSearch = (patch: AdvancedSearchSettingsPatch) =>
+		this.send({ case: "updateAdvancedSearch", value: patch });
 
 	private send = async (command: Command): Promise<WorkspaceSettings> => {
 		const { result } = await this.client.fetch(

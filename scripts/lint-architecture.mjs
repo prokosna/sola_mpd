@@ -107,7 +107,9 @@ const BACKEND_HANDLER_REGISTRATION =
 	"packages/backend/src/registerMessagingHandlers.ts";
 // What other frontend features may use: read atoms and editor components.
 const WORKSPACE_SETTINGS_PUBLIC_FILES = [
+	"packages/frontend/src/features/workspace_settings/components/AdvancedSearchSettingsEditor.tsx",
 	"packages/frontend/src/features/workspace_settings/components/CoverArtSettingsEditor.tsx",
+	"packages/frontend/src/features/workspace_settings/states/atoms/advancedSearchSettingsAtom.ts",
 	"packages/frontend/src/features/workspace_settings/states/atoms/coverArtSettingsAtom.ts",
 ];
 const WORKSPACE_SETTINGS_CONSTANTS = new Set([

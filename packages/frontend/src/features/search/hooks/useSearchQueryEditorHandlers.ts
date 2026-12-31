@@ -12,6 +12,7 @@ import {
 } from "../functions/search";
 import { setEditingSearchStatusActionAtom } from "../states/actions/setEditingSearchStatusActionAtom";
 import { setIsSearchLoadingActionAtom } from "../states/actions/setIsSearchLoadingActionAtom";
+import { setSearchEditColumnsActionAtom } from "../states/actions/setSearchEditColumnsActionAtom";
 import { setTargetSearchActionAtom } from "../states/actions/setTargetSearchActionAtom";
 import { updateSavedSearchesActionAtom } from "../states/actions/updateSavedSearchesActionAtom";
 import { savedSearchesAtom } from "../states/atoms/savedSearchesAtom";
@@ -29,6 +30,7 @@ export function useSearchQueryEditorHandlers(
 	const setIsSearchLoading = useSetAtom(setIsSearchLoadingActionAtom);
 	const setTargetSearch = useSetAtom(setTargetSearchActionAtom);
 	const searchEditColumns = useAtomValue(searchEditColumnsAtom);
+	const setSearchEditColumns = useSetAtom(setSearchEditColumnsActionAtom);
 	const setEditingSearchStatus = useSetAtom(setEditingSearchStatusActionAtom);
 
 	const handleSave = useCallback(
@@ -60,7 +62,9 @@ export function useSearchQueryEditorHandlers(
 
 	const handleReset = useCallback(() => {
 		form.reset();
-	}, [form]);
+		setSearchEditColumns(undefined);
+		setEditingSearchStatus(EditingSearchStatus.NOT_SAVED);
+	}, [form, setEditingSearchStatus, setSearchEditColumns]);
 
 	const handleSearch = useCallback(() => {
 		if (savedSearches === undefined) {

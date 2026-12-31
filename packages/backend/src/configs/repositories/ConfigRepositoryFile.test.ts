@@ -443,6 +443,23 @@ describe("ConfigRepositoryFile default documents", () => {
 		expect(fs.readFileSync(filePath, "utf-8")).toBe("{corrupt json");
 	});
 
+	it("fails fast without overwriting when schemaVersion is invalid", async () => {
+		const dbDir = path.join(tempDir, "db");
+		fs.mkdirSync(dbDir, { recursive: true });
+		const filePath = path.join(dbDir, "mpd_profile_state.json");
+		const originalContent = JSON.stringify({ schemaVersion: -1, profiles: [] });
+		fs.writeFileSync(filePath, originalContent);
+
+		const { createConfigRepositoriesFile } = await import(
+			"./ConfigRepositoryFile.js"
+		);
+
+		expect(() => createConfigRepositoriesFile(dbDir)).toThrow(
+			/Failed to load config file .*mpd_profile_state\.json.*Invalid config schemaVersion: -1/,
+		);
+		expect(fs.readFileSync(filePath, "utf-8")).toBe(originalContent);
+	});
+
 	it("keeps localCache unchanged and cleans up temp file if renameSync fails", async () => {
 		const { createConfigRepositoriesFile } = await import(
 			"./ConfigRepositoryFile.js"

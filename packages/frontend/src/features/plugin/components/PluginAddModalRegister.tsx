@@ -1,4 +1,3 @@
-import { clone } from "@bufbuild/protobuf";
 import {
 	Button,
 	Divider,
@@ -8,17 +7,10 @@ import {
 	TextInput,
 	Title,
 } from "@mantine/core";
-import {
-	type Plugin,
-	PluginSchema,
-	PluginStateSchema,
-} from "@sola_mpd/shared/src/models/plugin/plugin_pb.js";
-import { useAtomValue, useSetAtom } from "jotai";
+import type { Plugin } from "@sola_mpd/shared/src/models/plugin/plugin_pb.js";
+import { useSetAtom } from "jotai";
 import { useCallback, useState } from "react";
-import { useNotification } from "../../../lib/mantine/hooks/useNotification";
-import { UpdateMode } from "../../../types/stateTypes";
-import { updatePluginActionAtom } from "../states/actions/updatePluginActionAtom";
-import { pluginAtom } from "../states/atoms/pluginAtom";
+import { registerPluginActionAtom } from "../states/actions/registerPluginActionAtom";
 
 export type PluginAddModalRegisterProps = {
 	pluginToAdd: Plugin;
@@ -28,53 +20,36 @@ export type PluginAddModalRegisterProps = {
 export function PluginAddModalRegister(props: PluginAddModalRegisterProps) {
 	const { pluginToAdd, handleModalClosed } = props;
 
-	const notify = useNotification();
-
-	const pluginState = useAtomValue(pluginAtom);
-	const updatePlugin = useSetAtom(updatePluginActionAtom);
+	const registerPlugin = useSetAtom(registerPluginActionAtom);
 
 	const [parameterValues, setParameterValues] = useState<Map<string, string>>(
 		new Map(),
 	);
+	const [errorMessage, setErrorMessage] = useState("");
 
 	const handlePluginRegistered = useCallback(async () => {
-		if (pluginState === undefined) {
+		const result = await registerPlugin({
+			pluginToAdd,
+			parameterValues,
+		});
+		if (!result.success) {
+			if (result.errorMessage !== undefined) {
+				setErrorMessage(result.errorMessage);
+			}
 			return;
 		}
 
-		const newPlugin = clone(PluginSchema, pluginToAdd);
-		parameterValues.forEach((value, key) => {
-			newPlugin.pluginParameters[key] = value;
-		});
-
-		const newPluginState = clone(PluginStateSchema, pluginState);
-		newPluginState.plugins.push(newPlugin);
-		const saved = await updatePlugin({
-			pluginState: newPluginState,
-			mode: UpdateMode.LOCAL_STATE | UpdateMode.PERSIST,
-		});
-		if (!saved) {
-			return;
-		}
-
-		notify({
-			status: "success",
-			title: "Plugin successfully added",
-			description: `New plugin "${pluginToAdd.info?.name}" has been added.`,
-		});
-
+		setErrorMessage("");
 		handleModalClosed();
-	}, [
-		pluginState,
-		parameterValues,
-		pluginToAdd,
-		updatePlugin,
-		notify,
-		handleModalClosed,
-	]);
+	}, [parameterValues, pluginToAdd, registerPlugin, handleModalClosed]);
 
 	return (
-		<form>
+		<form
+			onSubmit={(e) => {
+				e.preventDefault();
+				void handlePluginRegistered();
+			}}
+		>
 			<Stack gap={2}>
 				<Title size="h2">
 					{pluginToAdd.info?.name} {pluginToAdd.info?.version}
@@ -90,11 +65,15 @@ export function PluginAddModalRegister(props: PluginAddModalRegisterProps) {
 							const newValues = new Map(parameterValues);
 							newValues.set(key, e.target.value);
 							setParameterValues(newValues);
+							if (errorMessage !== "") {
+								setErrorMessage("");
+							}
 						}}
 					/>
 				))}
+				{errorMessage !== "" && <Text c="red">{errorMessage}</Text>}
 				<Group justify="flex-end">
-					<Button onClick={handlePluginRegistered}>Add</Button>
+					<Button type="submit">Add</Button>
 				</Group>
 			</Stack>
 		</form>

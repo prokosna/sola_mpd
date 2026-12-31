@@ -10,7 +10,7 @@ import {
 } from "@sola_mpd/shared/src/models/song_pb.js";
 import { describe, expect, it, vi } from "vitest";
 import type { SubsonicApi } from "../services/SubsonicApi.js";
-import type { SubsonicPlaylist, SubsonicSong } from "../types.js";
+import type { SubsonicPlaylist, SubsonicSong } from "../types/subsonicTypes.js";
 import { syncWithSubsonic } from "./syncWithSubsonic.js";
 
 const createSong = (title: string, artist: string, album: string): Song => {

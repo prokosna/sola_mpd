@@ -5,8 +5,16 @@ export type CoverArtSettingsPatch = {
 	webSourcesEnabled?: boolean;
 };
 
-// Both resolve to the settings on the server and reject with its error message.
+/** Only the fields that are set are changed. */
+export type AdvancedSearchSettingsPatch = {
+	endpoint?: string;
+};
+
+// All methods resolve to the settings on the server and reject with its error message.
 export interface WorkspaceSettingsRepository {
 	get: () => Promise<WorkspaceSettings>;
 	updateCoverArt: (patch: CoverArtSettingsPatch) => Promise<WorkspaceSettings>;
+	updateAdvancedSearch: (
+		patch: AdvancedSearchSettingsPatch,
+	) => Promise<WorkspaceSettings>;
 }

@@ -7,12 +7,17 @@ import {
 import type { MessagingServer } from "../../lib/messaging/MessagingServer.js";
 import type { MpdClient } from "../../mpd/services/MpdClient.js";
 import { createAdvancedSearchErrorBuffer } from "../../utils/errorBufferUtils.js";
+import type { WorkspaceSettingsReader } from "../../workspace_settings/repositories/WorkspaceSettingsRepository.js";
 import { executeAdvancedSearchRequestUseCase } from "../application/executeAdvancedSearchRequestUseCase.js";
 import type { AdvancedSearchApi } from "../services/AdvancedSearchApi.js";
 
 export function registerAdvancedSearchHandlers(
 	server: MessagingServer,
-	deps: { advancedSearchApi: AdvancedSearchApi; mpdClient: MpdClient },
+	deps: {
+		advancedSearchApi: AdvancedSearchApi;
+		mpdClient: MpdClient;
+		workspaceSettingsRepository: WorkspaceSettingsReader;
+	},
 ): void {
 	server.handle(SOCKETIO_ADVANCED_SEARCH, async (msg) => {
 		try {
@@ -20,6 +25,7 @@ export function registerAdvancedSearchHandlers(
 				fromBinary(AdvancedSearchRequestSchema, msg),
 				deps.advancedSearchApi,
 				deps.mpdClient,
+				deps.workspaceSettingsRepository,
 			);
 			return toBinary(AdvancedSearchResponseSchema, response);
 		} catch (err) {

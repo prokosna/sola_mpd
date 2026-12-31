@@ -1,5 +1,10 @@
 import { create } from "@bufbuild/protobuf";
-import { SongSchema } from "@sola_mpd/shared/src/models/song_pb.js";
+import { Int32ValueSchema } from "@bufbuild/protobuf/wkt";
+import {
+	Song_MetadataTag,
+	Song_MetadataValueSchema,
+	SongSchema,
+} from "@sola_mpd/shared/src/models/song_pb.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	makeLibraryIndexRegistry,
@@ -118,5 +123,45 @@ describe("registerLibrarySearchTools / library_search", () => {
 		expect(req.command.case).toBe("search");
 		expect(req.command.value.window.start).toBe(5);
 		expect(req.command.value.window.end).toBe(15);
+	});
+
+	it("omits queue_position and queue_id even when POSITION and ID default to 0", async () => {
+		const song = create(SongSchema, { path: "lib/a" });
+		song.metadata[Song_MetadataTag.POSITION] = create(
+			Song_MetadataValueSchema,
+			{
+				value: {
+					case: "intValue",
+					value: create(Int32ValueSchema, { value: 0 }),
+				},
+			},
+		);
+		song.metadata[Song_MetadataTag.ID] = create(Song_MetadataValueSchema, {
+			value: {
+				case: "intValue",
+				value: create(Int32ValueSchema, { value: 0 }),
+			},
+		});
+		const client = makeMpdClient(() =>
+			makeMpdResponse({
+				command: { case: "search", value: { songs: [song] } },
+			}),
+		);
+		const server = createFakeMcpServer();
+		registerLibrarySearchTools(server as never, {
+			mpdClient: client,
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
+			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
+		});
+
+		const result = await server.call("library_search", {
+			filter: { artist: "x" },
+		});
+		const body = parseToolJson<{
+			songs: Record<string, unknown>[];
+		}>(result);
+		expect("queue_position" in body.songs[0]).toBe(false);
+		expect("queue_id" in body.songs[0]).toBe(false);
 	});
 });

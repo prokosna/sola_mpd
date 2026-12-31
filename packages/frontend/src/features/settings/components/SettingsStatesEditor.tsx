@@ -1,8 +1,8 @@
-import { type Message, toJson } from "@bufbuild/protobuf";
+import type { Message } from "@bufbuild/protobuf";
 import type { GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { Button, Group, Modal, Stack, Text, Textarea } from "@mantine/core";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { parseSettingsStateJson } from "../functions/parseSettingsStateJson";
+
+import { useSettingsStatesEditor } from "../hooks/useSettingsStatesEditor";
 
 export type SettingsStatesEditorProps<T extends Message> = {
 	schema: GenMessage<T>;
@@ -15,38 +15,18 @@ export type SettingsStatesEditorProps<T extends Message> = {
 export function SettingsStatesEditor<T extends Message>(
 	props: SettingsStatesEditorProps<T>,
 ) {
-	const { schema, state, onSave, isOpen, onClose } = props;
-
-	const baseJsonText = JSON.stringify(toJson(schema, state), null, 2);
-	const [stateJsonText, setStateJsonText] = useState(baseJsonText);
-	const [errorMessage, setErrorMessage] = useState("");
-	const newStateRef = useRef<T | undefined>(undefined);
-
-	useEffect(() => {
-		setStateJsonText(baseJsonText);
-	}, [baseJsonText]);
-
-	const handleInput = useCallback(
-		(value: string) => {
-			setStateJsonText(value);
-			const result = parseSettingsStateJson(schema, value);
-			if (result.ok) {
-				newStateRef.current = result.state;
-				setErrorMessage("");
-			} else {
-				setErrorMessage(result.errorMessage);
-			}
-		},
-		[schema],
-	);
-
-	const close = () => {
-		setErrorMessage("");
-		onClose();
-	};
+	const { isOpen } = props;
+	const {
+		stateJsonText,
+		errorMessage,
+		canSave,
+		handleInput,
+		handleClose,
+		handleSave,
+	} = useSettingsStatesEditor(props);
 
 	return (
-		<Modal opened={isOpen} onClose={close} title="Edit JSON">
+		<Modal opened={isOpen} onClose={handleClose} title="Edit JSON">
 			<Stack>
 				<Text c="red" size="sm">
 					Changes are saved as-is and apply to every connected device.
@@ -58,15 +38,7 @@ export function SettingsStatesEditor<T extends Message>(
 				/>
 				{errorMessage !== "" && <Text c="red">{errorMessage}</Text>}
 				<Group justify="flex-end">
-					<Button
-						disabled={newStateRef.current === undefined || errorMessage !== ""}
-						onClick={async () => {
-							if (newStateRef.current === undefined) return;
-							if (await onSave(newStateRef.current)) {
-								close();
-							}
-						}}
-					>
+					<Button disabled={!canSave} onClick={handleSave}>
 						Save
 					</Button>
 				</Group>

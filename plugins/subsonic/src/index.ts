@@ -3,13 +3,19 @@ import http from "node:http";
 import { expressConnectMiddleware } from "@connectrpc/connect-express";
 import express from "express";
 
-import { routes } from "./routers.js";
+import { SubsonicApiHttp } from "./services/SubsonicApiHttp.js";
+import { registerSubsonicRoutes } from "./transports/registerSubsonicRoutes.js";
 
 const app = express();
 
 app.use(
 	expressConnectMiddleware({
-		routes,
+		routes: (router) =>
+			registerSubsonicRoutes(router, {
+				appVersion: __APP_VERSION__,
+				createSubsonicApi: ({ url, user, password }) =>
+					new SubsonicApiHttp(url, user, password),
+			}),
 	}),
 );
 

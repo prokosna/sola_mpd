@@ -19,11 +19,19 @@ export function PluginList(props: PluginListProps) {
 	return (
 		<Flex gap={20} wrap="wrap">
 			{pluginState.plugins.map((plugin) => (
-				<PluginListInfoCard key={plugin.info?.name} {...{ plugin }} />
+				<PluginListInfoCard
+					key={`${plugin.host}:${plugin.port}`}
+					{...{ plugin }}
+				/>
 			))}
 			<Card w={300} h={350} withBorder>
 				<Center w="100%" h="100%">
-					<ActionIcon size={48} variant="transparent" onClick={props.onOpen}>
+					<ActionIcon
+						size={48}
+						variant="transparent"
+						aria-label="Add plugin"
+						onClick={props.onOpen}
+					>
 						<IconPlus size={48} />
 					</ActionIcon>
 				</Center>

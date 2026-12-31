@@ -1,7 +1,11 @@
 import { create } from "@bufbuild/protobuf";
-import { timestampFromDate } from "@bufbuild/protobuf/wkt";
+import { Int32ValueSchema, timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { PlaylistSchema } from "@sola_mpd/shared/src/models/playlist_pb.js";
-import { SongSchema } from "@sola_mpd/shared/src/models/song_pb.js";
+import {
+	Song_MetadataTag,
+	Song_MetadataValueSchema,
+	SongSchema,
+} from "@sola_mpd/shared/src/models/song_pb.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	makeLibraryIndexRegistry,
@@ -95,10 +99,48 @@ describe("registerPlaylistTools / playlist_get", () => {
 		const result = await server.call("playlist_get", { name: "p" });
 		const body = parseToolJson<{
 			name: string;
-			songs: { path: string }[];
+			songs: { path: string; queue_position?: number; queue_id?: number }[];
 		}>(result);
 		expect(body.name).toBe("p");
 		expect(body.songs.map((s) => s.path)).toEqual(["p/song-1", "p/song-2"]);
+	});
+
+	it("omits queue_position and queue_id even when POSITION and ID default to 0", async () => {
+		const song = create(SongSchema, { path: "p/song-1" });
+		song.metadata[Song_MetadataTag.POSITION] = create(
+			Song_MetadataValueSchema,
+			{
+				value: {
+					case: "intValue",
+					value: create(Int32ValueSchema, { value: 0 }),
+				},
+			},
+		);
+		song.metadata[Song_MetadataTag.ID] = create(Song_MetadataValueSchema, {
+			value: {
+				case: "intValue",
+				value: create(Int32ValueSchema, { value: 0 }),
+			},
+		});
+		const client = makeMpdClient(() =>
+			makeMpdResponse({
+				command: { case: "listplaylistinfo", value: { songs: [song] } },
+			}),
+		);
+		const server = createFakeMcpServer();
+		registerPlaylistTools(server as never, {
+			mpdClient: client,
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
+			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
+		});
+
+		const result = await server.call("playlist_get", { name: "p" });
+		const body = parseToolJson<{
+			songs: Record<string, unknown>[];
+		}>(result);
+		expect("queue_position" in body.songs[0]).toBe(false);
+		expect("queue_id" in body.songs[0]).toBe(false);
 	});
 });
 

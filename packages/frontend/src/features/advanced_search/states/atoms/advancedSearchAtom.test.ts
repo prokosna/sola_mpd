@@ -1,3 +1,5 @@
+import { create } from "@bufbuild/protobuf";
+import { WorkspaceSettingsSchema } from "@sola_mpd/shared/src/models/workspace_settings_pb.js";
 import { createStore } from "jotai";
 import { describe, expect, it, vi } from "vitest";
 
@@ -7,9 +9,13 @@ import {
 	type DeviceSettingsRepository,
 	deviceSettingsRepositoryAtom,
 } from "../../../common";
+import { workspaceSettingsAsyncAtom } from "../../../workspace_settings/states/atoms/workspaceSettingsAtom";
 import { DEFAULT_QUERY_LIMIT } from "../../functions/queryLimit";
 import { setAdvancedSearchQueryLimitActionAtom } from "../actions/setAdvancedSearchQueryLimitActionAtom";
-import { advancedSearchQueryLimitAtom } from "./advancedSearchAtom";
+import {
+	advancedSearchEndpointAtom,
+	advancedSearchQueryLimitAtom,
+} from "./advancedSearchAtom";
 
 const queryLimitKey = buildDeviceSettingKey(
 	DEVICE_SETTING_KEY_ADVANCED_SEARCH_QUERY_LIMIT,
@@ -75,5 +81,23 @@ describe("advancedSearchQueryLimitAtom", () => {
 
 		expect(store.get(advancedSearchQueryLimitAtom)).toBe(50);
 		expect(repository.set).toHaveBeenCalledWith(queryLimitKey, 50);
+	});
+});
+
+describe("advancedSearchEndpointAtom", () => {
+	it.each([
+		[undefined, undefined],
+		["", undefined],
+		["http://localhost:8000", "http://localhost:8000"],
+	])("derives %j -> %j from workspaceSettings", (stored, expected) => {
+		const store = createStore();
+		store.set(
+			workspaceSettingsAsyncAtom,
+			create(WorkspaceSettingsSchema, {
+				advancedSearch: stored === undefined ? undefined : { endpoint: stored },
+			}),
+		);
+
+		expect(store.get(advancedSearchEndpointAtom)).toBe(expected);
 	});
 });

@@ -76,7 +76,7 @@ export function registerLibraryAnalyticsTools(
 		{
 			title: "Full breakdown for a tag",
 			description:
-				"Returns the song count and total duration for every distinct value of the given tag. Useful for full-library composition analysis. Returns `{ tag, rows, distinct_values_seen }`; `distinct_values_seen` is the total distinct values of the tag in the library (use it to detect truncation when `limit` is set). Omitting profile uses the workspace default profile.",
+				"Returns the song count and total duration for every distinct non-empty value of the given tag. Useful for full-library composition analysis. Returns `{ tag, rows, distinct_values_seen }`; `distinct_values_seen` is the total distinct non-empty values of the tag in the library (use it to detect truncation when `limit` is set). Omitting profile uses the workspace default profile.",
 			inputSchema: z.object({
 				tag: groupableTagSchema,
 				limit: z

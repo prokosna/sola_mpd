@@ -1,7 +1,12 @@
 import { create } from "@bufbuild/protobuf";
+import { Int32ValueSchema } from "@bufbuild/protobuf/wkt";
 import { MpdPlayerStatusSchema } from "@sola_mpd/shared/src/models/mpd/mpd_player_pb.js";
 import { MpdStatsSchema } from "@sola_mpd/shared/src/models/mpd/mpd_stats_pb.js";
-import { SongSchema } from "@sola_mpd/shared/src/models/song_pb.js";
+import {
+	Song_MetadataTag,
+	Song_MetadataValueSchema,
+	SongSchema,
+} from "@sola_mpd/shared/src/models/song_pb.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	makeLibraryIndexRegistry,
@@ -55,10 +60,26 @@ describe("registerStatusTools / mpd_status", () => {
 				});
 			}
 			if (req.command?.case === "currentsong") {
+				const song = create(SongSchema, { path: "track.flac" });
+				song.metadata[Song_MetadataTag.POSITION] = create(
+					Song_MetadataValueSchema,
+					{
+						value: {
+							case: "intValue",
+							value: create(Int32ValueSchema, { value: 2 }),
+						},
+					},
+				);
+				song.metadata[Song_MetadataTag.ID] = create(Song_MetadataValueSchema, {
+					value: {
+						case: "intValue",
+						value: create(Int32ValueSchema, { value: 77 }),
+					},
+				});
 				return makeMpdResponse({
 					command: {
 						case: "currentsong",
-						value: { song: create(SongSchema, { path: "track.flac" }) },
+						value: { song },
 					},
 				});
 			}
@@ -81,11 +102,17 @@ describe("registerStatusTools / mpd_status", () => {
 		const body = parseToolJson<{
 			playback_state: string;
 			queue_length: number;
-			current_song?: { path: string };
+			current_song?: {
+				path: string;
+				queue_position?: number;
+				queue_id?: number;
+			};
 		}>(result);
 		expect(body.playback_state).toBe("PLAY");
 		expect(body.queue_length).toBe(5);
 		expect(body.current_song?.path).toBe("track.flac");
+		expect(body.current_song?.queue_position).toBe(2);
+		expect(body.current_song?.queue_id).toBe(77);
 	});
 
 	it("returns an error tool result when resolveCurrentMpdProfile throws", async () => {

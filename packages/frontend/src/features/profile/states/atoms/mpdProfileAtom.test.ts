@@ -6,19 +6,23 @@ import {
 	MpdProfileStateSchema,
 } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import { createStore } from "jotai";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DeviceSettingsRepository } from "../../../common";
 import {
 	buildDeviceSettingKey,
 	DEVICE_SETTING_KEY_SELECTED_PROFILE_NAME,
 	deviceSettingsRepositoryAtom,
 } from "../../../common";
+import type { StateRepository } from "../../../common/repositories/StateRepository";
+import { LoadError } from "../../../error_notification/types/LoadError";
 
 import { setSelectedProfileNameActionAtom } from "../actions/setSelectedProfileNameActionAtom";
 import {
 	currentMpdProfileAtom,
 	mpdProfileStateAsyncAtom,
+	mpdProfileStateAtom,
 } from "./mpdProfileAtom";
+import { mpdProfileStateRepositoryAtom } from "./mpdProfileStateRepositoryAtom";
 
 const selectedProfileNameKey = buildDeviceSettingKey(
 	DEVICE_SETTING_KEY_SELECTED_PROFILE_NAME,
@@ -138,5 +142,40 @@ describe("currentMpdProfileAtom", () => {
 		const store = await createReadyStore({ state });
 
 		expect(store.get(currentMpdProfileAtom)).toBeUndefined();
+	});
+});
+
+describe("mpdProfileStateAtom", () => {
+	const raised: unknown[] = [];
+
+	beforeEach(() => {
+		raised.length = 0;
+		vi.spyOn(Promise, "reject").mockImplementation((reason) => {
+			raised.push(reason);
+			return new Promise<never>(() => {});
+		});
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it("wraps fetch failures in LoadError", async () => {
+		const cause = new Error("transport failed");
+		const store = createStore();
+		store.set(mpdProfileStateRepositoryAtom, {
+			fetch: async () => {
+				throw cause;
+			},
+			save: () => Promise.resolve(),
+		} satisfies StateRepository<MpdProfileState>);
+		store.sub(mpdProfileStateAtom, () => {});
+
+		await flush();
+
+		expect(raised).toHaveLength(1);
+		expect(raised[0]).toBeInstanceOf(LoadError);
+		expect((raised[0] as LoadError).title).toBe("Could not load MPD profiles");
+		expect((raised[0] as LoadError).cause).toBe(cause);
 	});
 });

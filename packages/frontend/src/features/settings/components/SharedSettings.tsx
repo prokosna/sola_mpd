@@ -7,11 +7,14 @@ import {
 	ROUTE_HOME_RECENTLY_ADDED,
 	ROUTE_HOME_SEARCH,
 } from "../../../const/routes";
-import { CoverArtSettingsEditor } from "../../workspace_settings";
+import {
+	AdvancedSearchSettingsEditor,
+	CoverArtSettingsEditor,
+} from "../../workspace_settings";
 import { ScopeNote } from "./ScopeNote";
 
-// Apart from cover art, nothing is edited on this tab: these cards list what
-// other devices see and link to where each one is edited.
+// Apart from cover art and advanced search, nothing is edited on this tab: these
+// cards list what other devices see and link to where each one is edited.
 const SHARED_SECTIONS: {
 	title: string;
 	description: string;
@@ -79,6 +82,14 @@ export function SharedSettings() {
 						Cover art
 					</Title>
 					<CoverArtSettingsEditor />
+				</Stack>
+			</Card>
+			<Card withBorder maw={720}>
+				<Stack gap={8}>
+					<Title order={2} size="md">
+						Advanced search
+					</Title>
+					<AdvancedSearchSettingsEditor />
 				</Stack>
 			</Card>
 			{SHARED_SECTIONS.map((section) => (

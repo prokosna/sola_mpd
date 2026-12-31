@@ -54,7 +54,11 @@ describe("registerWorkspaceSettingsHandlers", () => {
 		changed.mockClear();
 		fake = createFakeMessagingServer();
 		registerWorkspaceSettingsHandlers(fake.server, {
-			workspaceSettingsRepository: { get: () => value, save },
+			workspaceSettingsRepository: {
+				get: () => value,
+				getStored: () => value,
+				save,
+			},
 			workspaceSettingsChangeNotifier: { changed },
 		});
 		vi.spyOn(console, "error").mockImplementation(() => {});
@@ -98,5 +102,33 @@ describe("registerWorkspaceSettingsHandlers", () => {
 			case: "error",
 		});
 		expect(save).not.toHaveBeenCalled();
+	});
+
+	it("normalizes and saves advanced search endpoint updates", async () => {
+		await expect(
+			send({
+				case: "updateAdvancedSearch",
+				value: { endpoint: "http://localhost:8000/" },
+			}),
+		).resolves.toMatchObject({
+			case: "settings",
+			value: { advancedSearch: { endpoint: "http://localhost:8000" } },
+		});
+		expect(value.advancedSearch?.endpoint).toBe("http://localhost:8000");
+		expect(changed).toHaveBeenCalledOnce();
+	});
+
+	it("responds with an error when an advanced search endpoint is invalid", async () => {
+		await expect(
+			send({
+				case: "updateAdvancedSearch",
+				value: { endpoint: "ftp://invalid.example.com" },
+			}),
+		).resolves.toMatchObject({
+			case: "error",
+			value: { message: expect.stringContaining("http or https") },
+		});
+		expect(save).not.toHaveBeenCalled();
+		expect(changed).not.toHaveBeenCalled();
 	});
 });

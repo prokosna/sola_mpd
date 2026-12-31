@@ -80,9 +80,69 @@ describe("resolveCurrentMpdProfile", () => {
 		expect(resolveCurrentMpdProfile(repository)).toEqual(a);
 	});
 
-	it("throws NoCurrentMpdProfileError when name is omitted and no default is set", () => {
+	it("throws NoCurrentMpdProfileError when name is omitted and profiles is empty", () => {
 		expect(() => resolveCurrentMpdProfile(createRepository())).toThrow(
 			NoCurrentMpdProfileError,
 		);
+	});
+
+	it("throws NoCurrentMpdProfileError when profiles is empty even if currentProfile is stale", () => {
+		const repository = createRepository();
+		repository.update(
+			create(MpdProfileStateSchema, {
+				profiles: [],
+				currentProfile: profile("deleted"),
+			}),
+		);
+
+		expect(() => resolveCurrentMpdProfile(repository)).toThrow(
+			NoCurrentMpdProfileError,
+		);
+	});
+
+	it("returns the canonical entry from profiles when currentProfile has stale connection details", () => {
+		const repository = createRepository();
+		const stale = create(MpdProfileSchema, {
+			name: "a",
+			host: "old.local",
+			port: 6600,
+		});
+		const updated = create(MpdProfileSchema, {
+			name: "a",
+			host: "new.local",
+			port: 6601,
+			password: "secret",
+		});
+		repository.update(
+			create(MpdProfileStateSchema, {
+				profiles: [updated],
+				currentProfile: stale,
+			}),
+		);
+
+		expect(resolveCurrentMpdProfile(repository)).toEqual(updated);
+	});
+
+	it("falls back to profiles[0] when currentProfile is unset", () => {
+		const repository = createRepository();
+		const a = profile("a");
+		const b = profile("b");
+		repository.update(create(MpdProfileStateSchema, { profiles: [a, b] }));
+
+		expect(resolveCurrentMpdProfile(repository)).toEqual(a);
+	});
+
+	it("falls back to profiles[0] when currentProfile is no longer in profiles", () => {
+		const repository = createRepository();
+		const a = profile("a");
+		const b = profile("b");
+		repository.update(
+			create(MpdProfileStateSchema, {
+				profiles: [a, b],
+				currentProfile: profile("deleted"),
+			}),
+		);
+
+		expect(resolveCurrentMpdProfile(repository)).toEqual(a);
 	});
 });

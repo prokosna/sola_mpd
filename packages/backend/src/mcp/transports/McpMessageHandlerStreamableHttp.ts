@@ -15,11 +15,8 @@ import {
 	registerMcpTools,
 } from "./registerMcpTools.js";
 
-const SERVER_INFO = {
-	name: "sola-mpd",
-	version: "0.1.0",
-	title: "sola_mpd MCP server",
-} as const;
+const SERVER_NAME = "sola-mpd";
+const SERVER_TITLE = "sola_mpd MCP server";
 
 function reportMcpError(err: Error): void {
 	console.error("MCP request failed:", err);
@@ -35,10 +32,14 @@ export class McpMessageHandlerStreamableHttp implements McpMessageHandler {
 	private readonly handler: McpHttpHandler;
 	private readonly nodeHandler: NodeMcpRequestHandler;
 
-	constructor(deps: RegisterMcpToolsDeps) {
+	constructor(deps: RegisterMcpToolsDeps, appVersion: string) {
 		this.handler = createMcpHandler(
 			() => {
-				const server = new McpServer(SERVER_INFO);
+				const server = new McpServer({
+					name: SERVER_NAME,
+					version: appVersion,
+					title: SERVER_TITLE,
+				});
 				registerMcpTools(server, deps);
 				return server;
 			},

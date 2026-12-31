@@ -10,7 +10,7 @@ import {
 	Song_MetadataValueSchema,
 	SongSchema,
 } from "@sola_mpd/shared/src/models/song_pb.js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { LibraryIndexSqlite } from "./LibraryIndexSqlite.js";
 
@@ -23,6 +23,8 @@ function makeSong(input: {
 	album?: string;
 	genre?: string;
 	year?: string;
+	track?: string;
+	disc?: string;
 	duration?: number;
 	addedAt?: Date;
 }): Song {
@@ -40,6 +42,12 @@ function makeSong(input: {
 	set(Song_MetadataTag.ALBUM, input.album ?? "");
 	set(Song_MetadataTag.GENRE, input.genre ?? "");
 	set(Song_MetadataTag.DATE, input.year ?? "");
+	if (input.track !== undefined) {
+		set(Song_MetadataTag.TRACK, input.track);
+	}
+	if (input.disc !== undefined) {
+		set(Song_MetadataTag.DISC, input.disc);
+	}
 	song.metadata[Song_MetadataTag.DURATION] = create(Song_MetadataValueSchema, {
 		value: {
 			case: "floatValue",
@@ -308,6 +316,157 @@ describe("LibraryIndexSqlite", () => {
 					makeSong({ path: "ref/2.flac", artist: "B" }),
 				]),
 			).toBe(true);
+		} finally {
+			idx.close();
+		}
+	});
+
+	it("rebuilds when a WeakRef has been cleared and streams transaction inserts atomically", () => {
+		const s1 = makeSong({ path: "weak/1.flac", artist: "Alpha" });
+		const s2 = makeSong({ path: "weak/2.flac", artist: "Beta" });
+		const idx = new LibraryIndexSqlite();
+		const derefSpy = vi.spyOn(WeakRef.prototype, "deref");
+		try {
+			expect(idx.refreshIfNeeded([s1, s2])).toBe(true);
+			expect(idx.stats().song_count).toBe(2);
+
+			// Simulate a cleared WeakRef (e.g. after GC collected an old Song)
+			derefSpy.mockReturnValueOnce(undefined);
+			expect(idx.refreshIfNeeded([s1, s2])).toBe(true);
+			expect(idx.refreshIfNeeded([s1, s2])).toBe(false);
+
+			// Duplicate primary key mid-transaction rolls back without wiping prior rows
+			const dup = makeSong({ path: "weak/1.flac", artist: "Dup" });
+			expect(() => idx.refreshIfNeeded([s1, dup])).toThrow();
+			expect(idx.stats().song_count).toBe(2);
+			const rows = idx.querySql("SELECT path FROM songs ORDER BY path", [], 10);
+			expect(rows.rows).toEqual([["weak/1.flac"], ["weak/2.flac"]]);
+		} finally {
+			derefSpy.mockRestore();
+			idx.close();
+		}
+	});
+
+	it("excludes empty tag values from breakdown consistently with topByTag", () => {
+		const songs: Song[] = [
+			makeSong({ path: "e/1.flac", artist: "A", genre: "Jazz" }),
+			makeSong({ path: "e/2.flac", artist: "B", genre: "" }),
+			makeSong({ path: "e/3.flac", artist: "C" }),
+		];
+		const idx = new LibraryIndexSqlite();
+		try {
+			idx.refreshIfNeeded(songs);
+			const genreBreakdown = idx.breakdown("genre");
+			expect(genreBreakdown.rows).toHaveLength(1);
+			expect(genreBreakdown.rows[0].value).toBe("Jazz");
+			expect(genreBreakdown.distinct_values_seen).toBe(1);
+
+			const albumBreakdown = idx.breakdown("album");
+			expect(albumBreakdown.rows).toEqual([]);
+			expect(albumBreakdown.distinct_values_seen).toBe(0);
+		} finally {
+			idx.close();
+		}
+	});
+
+	it("bounds runaway SQL queries by rejecting recursive CTEs and capping rowLimit", () => {
+		const songs = Array.from({ length: 101 }, (_, i) =>
+			makeSong({ path: `cap/${i}.flac`, artist: `Artist ${i}` }),
+		);
+		const idx = new LibraryIndexSqlite();
+		try {
+			idx.refreshIfNeeded(songs);
+
+			// SQLite EXPLAIN QUERY PLAN reports RECURSIVE STEP for all recursive
+			// CTE forms, including implicit recursion and FROM (c) / FROM 'c'.
+			expect(() =>
+				idx.querySql(
+					"WITH RECURSIVE r(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM r) SELECT COUNT(*) FROM r",
+					[],
+					10,
+				),
+			).toThrow();
+			expect(() =>
+				idx.querySql(
+					"WITH c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT COUNT(*) FROM c",
+					[],
+					10,
+				),
+			).toThrow();
+			expect(() =>
+				idx.querySql(
+					"WITH c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM (c)) SELECT COUNT(*) FROM c",
+					[],
+					10,
+				),
+			).toThrow();
+			expect(() =>
+				idx.querySql(
+					"WITH c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM 'c') SELECT COUNT(*) FROM c",
+					[],
+					10,
+				),
+			).toThrow();
+			expect(() =>
+				idx.querySql(
+					"SELECT * FROM (WITH c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM (c)) SELECT * FROM c)",
+					[],
+					10,
+				),
+			).toThrow();
+			expect(() =>
+				idx.querySql(
+					"WITH c(x) AS (SELECT ? UNION ALL SELECT x + 1 FROM c) SELECT * FROM c",
+					[1],
+					10,
+				),
+			).toThrow();
+			expect(() => idx.querySql("EXPLAIN DELETE FROM songs", [], 10)).toThrow();
+			expect(() =>
+				idx.querySql("EXPLAIN PRAGMA query_only = OFF", [], 10),
+			).toThrow();
+
+			const nonRecursive = idx.querySql(
+				"WITH t AS (SELECT DISTINCT artist FROM songs) SELECT COUNT(*) AS n FROM t",
+				[],
+				10,
+			);
+			expect(nonRecursive.rows).toEqual([[101]]);
+
+			const capped = idx.querySql(
+				"SELECT a.path FROM songs a, songs b",
+				[],
+				100_000,
+			);
+			expect(capped.row_count).toBe(10_000);
+			expect(capped.truncated).toBe(true);
+		} finally {
+			idx.close();
+		}
+	});
+
+	it("stores track and disc columns and documents them in describe()", () => {
+		const idx = new LibraryIndexSqlite();
+		try {
+			expect(idx.describe().sql_schema).toContain("track INTEGER");
+			expect(idx.describe().sql_schema).toContain("disc INTEGER");
+
+			idx.refreshIfNeeded([
+				makeSong({ path: "album/02.flac", track: "02/10", disc: "1" }),
+				makeSong({ path: "album/01.flac", track: "1", disc: "1/2" }),
+				makeSong({ path: "album/other.flac", track: "bonus" }),
+			]);
+
+			const result = idx.querySql(
+				"SELECT path, disc, track FROM songs ORDER BY disc IS NULL, disc, track",
+				[],
+				10,
+			);
+			expect(result.rows).toEqual([
+				["album/01.flac", 1, 1],
+				["album/02.flac", 1, 2],
+				["album/other.flac", null, null],
+			]);
 		} finally {
 			idx.close();
 		}

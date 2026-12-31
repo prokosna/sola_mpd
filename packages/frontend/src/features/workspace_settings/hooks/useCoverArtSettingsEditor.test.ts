@@ -17,6 +17,7 @@ function setup() {
 	store.set(workspaceSettingsRepositoryAtom, {
 		get: async () => settingsWith(false),
 		updateCoverArt,
+		updateAdvancedSearch: vi.fn(),
 	});
 	const view = renderHook(() => useCoverArtSettingsEditor(), {
 		wrapper: ({ children }: PropsWithChildren) =>

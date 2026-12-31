@@ -1,5 +1,7 @@
 import { clone, create } from "@bufbuild/protobuf";
+import { validateAndNormalizeAdvancedSearchEndpoint } from "@sola_mpd/shared/src/functions/advancedSearchEndpoint.js";
 import {
+	AdvancedSearchSettingsSchema,
 	CoverArtSettingsSchema,
 	type WorkspaceSettings,
 	type WorkspaceSettingsRequest,
@@ -23,6 +25,18 @@ export function applyWorkspaceSettingsUpdate(
 			next.coverArt ??= create(CoverArtSettingsSchema);
 			if (webSourcesEnabled !== undefined) {
 				next.coverArt.webSourcesEnabled = webSourcesEnabled;
+			}
+			return next;
+		}
+		case "updateAdvancedSearch": {
+			const { endpoint } = command.value;
+			next.advancedSearch ??= create(AdvancedSearchSettingsSchema);
+			if (endpoint !== undefined) {
+				const validation = validateAndNormalizeAdvancedSearchEndpoint(endpoint);
+				if (!validation.ok) {
+					throw new Error(validation.message);
+				}
+				next.advancedSearch.endpoint = validation.endpoint;
 			}
 			return next;
 		}

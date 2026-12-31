@@ -1,11 +1,11 @@
 import { atom } from "jotai";
 
-import { ENV_ADVANCED_SEARCH_ENDPOINT } from "../../../../const/envs";
 import { atomWithSync } from "../../../../lib/jotai/atomWithSync";
 import {
 	createDeviceSettingAtom,
 	DEVICE_SETTING_KEY_ADVANCED_SEARCH_QUERY_LIMIT,
 } from "../../../common";
+import { advancedSearchSettingsAtom } from "../../../workspace_settings";
 import { fetchAdvancedSearchStats } from "../../application/fetchAdvancedSearchStats";
 import {
 	DEFAULT_QUERY_LIMIT,
@@ -13,9 +13,10 @@ import {
 } from "../../functions/queryLimit";
 import { advancedSearchClientAtom } from "./advancedSearchClientAtom";
 
-export const advancedSearchEndpointAtom = atom<string | undefined>(
-	import.meta.env[ENV_ADVANCED_SEARCH_ENDPOINT],
-);
+export const advancedSearchEndpointAtom = atom<string | undefined>((get) => {
+	const endpoint = get(advancedSearchSettingsAtom)?.endpoint;
+	return endpoint === undefined || endpoint === "" ? undefined : endpoint;
+});
 
 const advancedSearchStatsAsyncAtom = atom(async (get) => {
 	const client = get(advancedSearchClientAtom);

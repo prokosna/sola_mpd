@@ -1,6 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { create } from "@bufbuild/protobuf";
+import { MpdProfileStateSchema } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { showNotification } from "../../../../lib/mantine/showNotification";
 import { setGlobalFilterIncludeTextActionAtom } from "../../../global_filter/states/actions/setGlobalFilterIncludeTextActionAtom";
+import { setSelectedProfileNameActionAtom } from "../../../profile/states/actions/setSelectedProfileNameActionAtom";
+import { mpdProfileStateAsyncAtom } from "../../../profile/states/atoms/mpdProfileAtom";
 import { SongTableKeyType } from "../../../song_table";
 import { playlistVisibleSongsAtom } from "../atoms/playlistSongsAtom";
 import { removePlaylistSongsActionAtom } from "./removePlaylistSongsActionAtom";
@@ -9,6 +13,10 @@ import { makeSong, setupFilteredPlaylistStore } from "./testHelpers";
 vi.mock("../../../../lib/mantine/showNotification", () => ({
 	showNotification: vi.fn(),
 }));
+
+beforeEach(() => {
+	vi.mocked(showNotification).mockClear();
+});
 
 describe("removePlaylistSongsActionAtom with Global Filter active", () => {
 	it("removes only the targeted filtered song while preserving unfiltered songs", async () => {
@@ -80,5 +88,38 @@ describe("removePlaylistSongsActionAtom with Global Filter active", () => {
 				c.command.case === "playlistadd" ? c.command.value.uri : "",
 			);
 		expect(addedUris).toEqual(["other.flac", "dup.flac", "middle.flac"]);
+	});
+
+	it("does not notify success when profile is undefined", async () => {
+		const song = makeSong("jazz.flac", "Miles Davis");
+		const { store, commandBulk } = await setupFilteredPlaylistStore([song]);
+		store.set(setSelectedProfileNameActionAtom, undefined);
+		store.set(
+			mpdProfileStateAsyncAtom,
+			create(MpdProfileStateSchema, { profiles: [] }),
+		);
+
+		await store.set(removePlaylistSongsActionAtom, {
+			targetSongs: [song],
+			playlistName: "mix",
+			songTableKeyType: SongTableKeyType.INDEX_PATH,
+		});
+
+		expect(commandBulk).not.toHaveBeenCalled();
+		expect(showNotification).not.toHaveBeenCalled();
+	});
+
+	it("does not notify success when targetSongs is empty", async () => {
+		const song = makeSong("jazz.flac", "Miles Davis");
+		const { store, commandBulk } = await setupFilteredPlaylistStore([song]);
+
+		await store.set(removePlaylistSongsActionAtom, {
+			targetSongs: [],
+			playlistName: "mix",
+			songTableKeyType: SongTableKeyType.INDEX_PATH,
+		});
+
+		expect(commandBulk).not.toHaveBeenCalled();
+		expect(showNotification).not.toHaveBeenCalled();
 	});
 });

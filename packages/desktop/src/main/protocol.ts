@@ -5,8 +5,20 @@ export type StatResult = {
 	isDirectory: () => boolean;
 };
 
+export function isAllowedAppUrl(rawUrl: string): boolean {
+	try {
+		const url = new URL(rawUrl);
+		return url.protocol === "sola:" && url.hostname === "app";
+	} catch {
+		return false;
+	}
+}
+
 /** The resource name for a resource URL, undefined for a renderer file. */
 export function resolveResourceName(requestUrl: string): string | undefined {
+	if (!isAllowedAppUrl(requestUrl)) {
+		return undefined;
+	}
 	const { pathname } = new URL(requestUrl);
 	const prefix = `${RESOURCES_PATH}/`;
 	return pathname.startsWith(prefix)
