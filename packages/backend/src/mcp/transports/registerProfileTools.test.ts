@@ -5,7 +5,6 @@ import {
 } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { NoCurrentMpdProfileError } from "../application/resolveCurrentMpdProfile.js";
 import {
 	makeLibraryIndexRegistry,
 	makeMpdClient,
@@ -19,26 +18,14 @@ import {
 	parseToolJson,
 } from "./testHelpers.js";
 
-vi.mock("../application/resolveCurrentMpdProfile.js", () => ({
-	NoCurrentMpdProfileError: class NoCurrentMpdProfileError extends Error {
-		constructor() {
-			super("no profile");
-			this.name = "NoCurrentMpdProfileError";
-		}
-	},
-	resolveCurrentMpdProfile: vi.fn(),
+vi.mock("../application/listMpdProfilesUseCase.js", () => ({
+	listMpdProfilesUseCase: vi.fn(),
 }));
 
-vi.mock("../application/listMpdProfiles.js", () => ({
-	listMpdProfiles: vi.fn(),
-}));
-
-const { resolveCurrentMpdProfile } = await import(
-	"../application/resolveCurrentMpdProfile.js"
+const { listMpdProfilesUseCase } = await import(
+	"../application/listMpdProfilesUseCase.js"
 );
-const { listMpdProfiles } = await import("../application/listMpdProfiles.js");
-const resolveMock = vi.mocked(resolveCurrentMpdProfile);
-const listMock = vi.mocked(listMpdProfiles);
+const listUseCaseMock = vi.mocked(listMpdProfilesUseCase);
 
 function profile(
 	name: string,
@@ -49,16 +36,17 @@ function profile(
 }
 
 beforeEach(() => {
-	resolveMock.mockReset();
-	listMock.mockReset();
+	listUseCaseMock.mockReset();
 });
 
 describe("registerProfileTools / mpd_profiles", () => {
 	it("returns the default profile alongside the full list", async () => {
 		const a = profile("a");
 		const b = profile("b");
-		listMock.mockReturnValue([a, b]);
-		resolveMock.mockReturnValue(b);
+		listUseCaseMock.mockReturnValue({
+			defaultProfile: b,
+			profiles: [a, b],
+		});
 
 		const server = createFakeMcpServer();
 		registerProfileTools(server as never, {
@@ -78,9 +66,9 @@ describe("registerProfileTools / mpd_profiles", () => {
 	});
 
 	it("reports default_profile=undefined when no profile is selected", async () => {
-		listMock.mockReturnValue([profile("a")]);
-		resolveMock.mockImplementation(() => {
-			throw new NoCurrentMpdProfileError();
+		listUseCaseMock.mockReturnValue({
+			defaultProfile: undefined,
+			profiles: [profile("a")],
 		});
 
 		const server = createFakeMcpServer();

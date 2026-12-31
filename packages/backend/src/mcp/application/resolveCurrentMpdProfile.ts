@@ -39,8 +39,11 @@ export function resolveCurrentMpdProfile(
 		}
 		return profile;
 	}
-	if (state.currentProfile === undefined) {
+	const defaultProfile =
+		state.profiles.find((p) => p.name === state.currentProfile?.name) ??
+		state.profiles[0];
+	if (defaultProfile === undefined) {
 		throw new NoCurrentMpdProfileError();
 	}
-	return state.currentProfile;
+	return defaultProfile;
 }
