@@ -1,22 +1,17 @@
-import { createStore, type WritableAtom } from "jotai";
+import { create } from "@bufbuild/protobuf";
+import { WorkspaceSettingsSchema } from "@sola_mpd/shared/src/models/workspace_settings_pb.js";
+import { createStore } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { showNotification } from "../../../../lib/mantine/showNotification";
+import { workspaceSettingsAsyncAtom } from "../../../workspace_settings/states/atoms/workspaceSettingsAtom";
 import type { AdvancedSearchClient } from "../../services/AdvancedSearchClient";
-import { advancedSearchEndpointAtom } from "../atoms/advancedSearchAtom";
 import { advancedSearchClientAtom } from "../atoms/advancedSearchClientAtom";
 import { scanLibraryActionAtom } from "./scanLibraryActionAtom";
 
 vi.mock("../../../../lib/mantine/showNotification", () => ({
 	showNotification: vi.fn(),
 }));
-
-// The endpoint atom is typed read-only because its initial value comes from import.meta.env.
-const endpointAtom = advancedSearchEndpointAtom as unknown as WritableAtom<
-	string | undefined,
-	[string | undefined],
-	void
->;
 
 describe("scanLibraryActionAtom", () => {
 	const command = vi.fn();
@@ -26,7 +21,12 @@ describe("scanLibraryActionAtom", () => {
 		store.set(advancedSearchClientAtom, {
 			command,
 		} as unknown as AdvancedSearchClient);
-		store.set(endpointAtom, endpoint);
+		store.set(
+			workspaceSettingsAsyncAtom,
+			create(WorkspaceSettingsSchema, {
+				advancedSearch: { endpoint: endpoint ?? "" },
+			}),
+		);
 		return store;
 	}
 

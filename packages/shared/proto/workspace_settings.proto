@@ -6,10 +6,15 @@ syntax = "proto3";
 message WorkspaceSettings {
   uint32 schema_version = 1;
   CoverArtSettings cover_art = 2;
+  AdvancedSearchSettings advanced_search = 3;
 }
 
 message CoverArtSettings {
   bool web_sources_enabled = 1;
+}
+
+message AdvancedSearchSettings {
+  string endpoint = 1;
 }
 
 message WorkspaceSettingsRequest {
@@ -18,9 +23,13 @@ message WorkspaceSettingsRequest {
   message UpdateCoverArt {
     optional bool web_sources_enabled = 1;
   }
+  message UpdateAdvancedSearch {
+    optional string endpoint = 1;
+  }
   oneof command {
     Get get = 1;
     UpdateCoverArt update_cover_art = 2;
+    UpdateAdvancedSearch update_advanced_search = 3;
   }
 }
 

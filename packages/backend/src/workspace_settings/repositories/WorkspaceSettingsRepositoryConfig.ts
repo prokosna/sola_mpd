@@ -5,7 +5,10 @@ import {
 } from "@sola_mpd/shared/src/models/workspace_settings_pb.js";
 
 import type { ConfigRepository } from "../../configs/repositories/ConfigRepository.js";
-import { resolveWorkspaceSettings } from "../functions/resolveWorkspaceSettings.js";
+import {
+	resolveWorkspaceSettings,
+	type WorkspaceSettingsDefaults,
+} from "../functions/resolveWorkspaceSettings.js";
 import type { WorkspaceSettingsRepository } from "./WorkspaceSettingsRepository.js";
 
 export class WorkspaceSettingsRepositoryConfig
@@ -13,10 +16,11 @@ export class WorkspaceSettingsRepositoryConfig
 {
 	constructor(
 		private readonly configRepository: ConfigRepository<WorkspaceSettings>,
+		private readonly defaults?: WorkspaceSettingsDefaults,
 	) {}
 
 	get(): WorkspaceSettings {
-		return resolveWorkspaceSettings(this.configRepository.get());
+		return resolveWorkspaceSettings(this.configRepository.get(), this.defaults);
 	}
 
 	save(settings: WorkspaceSettings): void {

@@ -66,6 +66,21 @@ describe("WorkspaceSettingsRepositoryMessaging", () => {
 		},
 	);
 
+	it.each(["http://localhost:8000", "", undefined])(
+		"sends advancedSearch endpoint %s as given",
+		async (endpoint) => {
+			const { repository, sentCommand } = createClient();
+
+			await repository.updateAdvancedSearch({ endpoint });
+
+			const command = sentCommand();
+			expect(command.case).toBe("updateAdvancedSearch");
+			expect(
+				command.case === "updateAdvancedSearch" && command.value.endpoint,
+			).toBe(endpoint);
+		},
+	);
+
 	it("rejects with the backend's message", async () => {
 		const { repository } = createClient({
 			result: { case: "error", value: { message: "disk full" } },

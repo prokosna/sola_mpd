@@ -187,7 +187,9 @@ Lainbow must analyze every song once before search works. Rough time for 100,000
 - **GPU**: about 1.5 days (NVIDIA RTX 5070 Ti). Needs an NVIDIA GPU with 12 GB+ VRAM.
 - **CPU only**: about 6 weeks (AMD Ryzen AI 9 HX 370). Needs about 10 GB of free RAM.
 
-Then uncomment `args` and `LAINBOW_ENDPOINT` under `services.app.build` in [docker-compose.yaml](docker-compose.yaml),
+Then open **Settings > Shared > Advanced search**, enter your Lainbow endpoint URL (for example `http://localhost:8000` or `http://lainbow:8000` in Docker Compose), and click **Save**. This applies at runtime on both Web/Docker and Desktop without rebuilding.
+
+If you deploy with Docker Compose, `LAINBOW_ENDPOINT` under `services.app.build.args` in [docker-compose.yaml](docker-compose.yaml) remains supported as an initial default before an endpoint is saved in Settings:
 
 ```yaml
 services:
@@ -197,15 +199,8 @@ services:
         LAINBOW_ENDPOINT: "http://your.lainbow.endpoint:port/"
 ```
 
-and restart the container.
-
-```bash
-$ docker compose down
-$ docker compose up --build -d
-```
-
-The "Advanced Search" tab then appears in the Settings page.
-Lainbow scans the library every hour and analyzes new songs on its own. In Settings > Advanced Search, Scan Library starts a scan right away and Retry Failed analyzes songs whose analysis failed again.
+Once connected, Advanced Search appears in the sidebar, and Lainbow stats and maintenance actions appear in **Settings > This Device**.
+Lainbow scans the library every hour and analyzes new songs on its own. In **Settings > This Device > Advanced Search**, Scan Library starts a scan right away and Retry Failed analyzes songs whose analysis failed again.
 
 <img width="734" height="323" alt="2025-09-13 173633" src="https://github.com/user-attachments/assets/f2d623bb-de82-4b44-96af-1b8fa19ff1a7" />
 

@@ -4,7 +4,8 @@ import {
 	MpdProfileStateSchema,
 } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import { SongSchema } from "@sola_mpd/shared/src/models/song_pb.js";
-import { createStore, type PrimitiveAtom } from "jotai";
+import { WorkspaceSettingsSchema } from "@sola_mpd/shared/src/models/workspace_settings_pb.js";
+import { createStore } from "jotai";
 import { describe, expect, it, vi } from "vitest";
 import type { DeviceSettingsRepository } from "../../../common";
 import { deviceSettingsRepositoryAtom } from "../../../common";
@@ -12,8 +13,8 @@ import {
 	currentMpdProfileAtom,
 	mpdProfileStateAsyncAtom,
 } from "../../../profile/states/atoms/mpdProfileAtom";
+import { workspaceSettingsAsyncAtom } from "../../../workspace_settings/states/atoms/workspaceSettingsAtom";
 import type { AdvancedSearchClient } from "../../services/AdvancedSearchClient";
-import { advancedSearchEndpointAtom } from "./advancedSearchAtom";
 import { advancedSearchClientAtom } from "./advancedSearchClientAtom";
 import {
 	similaritySearchSongsAsyncAtom,
@@ -51,10 +52,11 @@ async function createStoreWithClient(client: AdvancedSearchClient) {
 	);
 	store.get(currentMpdProfileAtom);
 	await new Promise((resolve) => setTimeout(resolve, 0));
-	// Typed read-only because its initial value comes from an untyped env var.
 	store.set(
-		advancedSearchEndpointAtom as unknown as PrimitiveAtom<string | undefined>,
-		"http://lainbow.test",
+		workspaceSettingsAsyncAtom,
+		create(WorkspaceSettingsSchema, {
+			advancedSearch: { endpoint: "http://lainbow.test" },
+		}),
 	);
 	store.set(advancedSearchClientAtom, client);
 	return store;

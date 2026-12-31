@@ -5,6 +5,7 @@ import {
 	DOCUMENT_KEY_RADIO_STATIONS,
 	DOCUMENT_KEY_WORKSPACE_SETTINGS,
 } from "@sola_mpd/shared/src/const/database.js";
+import { validateAndNormalizeAdvancedSearchEndpoint } from "@sola_mpd/shared/src/functions/advancedSearchEndpoint.js";
 import {
 	type RadioStations,
 	RadioStationsSchema,
@@ -90,6 +91,15 @@ export function createBackendDependencies(options: {
 			sizeOf: (coverArt) => coverArt?.data.byteLength ?? 0,
 			clock,
 		});
+	const envLainbow =
+		process.env.LAINBOW_ENDPOINT ?? process.env.VITE_LAINBOW_ENDPOINT;
+	const envEndpointValidation =
+		envLainbow === undefined
+			? undefined
+			: validateAndNormalizeAdvancedSearchEndpoint(envLainbow);
+	const advancedSearchEndpoint = envEndpointValidation?.ok
+		? envEndpointValidation.endpoint
+		: "";
 	return {
 		mpdClient,
 		pluginClient: new PluginClientConnect(),
@@ -127,6 +137,7 @@ export function createBackendDependencies(options: {
 					),
 				}),
 			),
+			{ advancedSearchEndpoint },
 		),
 		workspaceSettingsChangeNotifier:
 			new WorkspaceSettingsChangeNotifierMessaging(options.messagingServer),
