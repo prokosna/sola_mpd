@@ -3,6 +3,10 @@ import { atom } from "jotai";
 import { atomWithRefresh } from "jotai/utils";
 
 import { atomWithSync } from "../../../../lib/jotai/atomWithSync";
+import {
+	type ProfileScopedState,
+	selectProfileScopedState,
+} from "../../../common/functions/profileScopedState";
 import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
 import { currentMpdProfileAtom } from "../../../profile/states/atoms/mpdProfileAtom";
 import { localeCollatorAtom } from "../../../settings/states/atoms/localeAtom";
@@ -23,4 +27,14 @@ export const playlistsAsyncAtom = atomWithRefresh(async (get) => {
 
 export const playlistsAtom = atomWithSync(playlistsAsyncAtom);
 
-export const selectedPlaylistAtom = atom<Playlist | undefined>(undefined);
+export const profileScopedSelectedPlaylistAtom = atom<
+	ProfileScopedState<Playlist | undefined> | undefined
+>(undefined);
+
+export const selectedPlaylistAtom = atom((get) =>
+	selectProfileScopedState(
+		get(profileScopedSelectedPlaylistAtom),
+		get(currentMpdProfileAtom)?.name,
+		undefined,
+	),
+);
