@@ -29,7 +29,7 @@ export function PluginListInfoCard(props: PluginListInfoCardProps) {
 					</Title>
 					{plugin.isAvailable ? (
 						<Badge size="xs" variant="outline" color="green">
-							Avaialble
+							Available
 						</Badge>
 					) : (
 						<Badge size="xs" variant="outline" color="red">
