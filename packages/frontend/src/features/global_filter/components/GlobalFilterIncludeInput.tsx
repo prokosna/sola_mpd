@@ -1,4 +1,4 @@
-import { ActionIcon, TextInput } from "@mantine/core";
+import { ActionIcon, TextInput, ThemeIcon } from "@mantine/core";
 import { IconSearch, IconX } from "@tabler/icons-react";
 
 import { useGlobalFilterIncludeInputProps } from "../hooks/useGlobalFilterIncludeInputProps";
@@ -16,9 +16,9 @@ export function GlobalFilterIncludeInput() {
 			placeholder="Filter songs..."
 			defaultValue={initialText}
 			leftSection={
-				<ActionIcon variant="transparent" color="gray.5">
+				<ThemeIcon variant="transparent" color="gray.5">
 					<IconSearch />
-				</ActionIcon>
+				</ThemeIcon>
 			}
 			leftSectionPointerEvents="none"
 			onChange={(e) => {

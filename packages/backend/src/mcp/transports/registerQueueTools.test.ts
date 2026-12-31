@@ -1,5 +1,10 @@
 import { create } from "@bufbuild/protobuf";
-import { SongSchema } from "@sola_mpd/shared/src/models/song_pb.js";
+import { Int32ValueSchema } from "@bufbuild/protobuf/wkt";
+import {
+	Song_MetadataTag,
+	Song_MetadataValueSchema,
+	SongSchema,
+} from "@sola_mpd/shared/src/models/song_pb.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	makeLibraryIndexRegistry,
@@ -59,6 +64,47 @@ describe("registerQueueTools / queue_get", () => {
 		expect(body.returned).toBe(2);
 		expect(body.songs).toHaveLength(2);
 		expect(body.songs[0]?.path).toBe("song-0");
+	});
+
+	it("includes queue_position and queue_id on queue songs", async () => {
+		const song = create(SongSchema, { path: "queue/0.flac" });
+		song.metadata[Song_MetadataTag.POSITION] = create(
+			Song_MetadataValueSchema,
+			{
+				value: {
+					case: "intValue",
+					value: create(Int32ValueSchema, { value: 3 }),
+				},
+			},
+		);
+		song.metadata[Song_MetadataTag.ID] = create(Song_MetadataValueSchema, {
+			value: {
+				case: "intValue",
+				value: create(Int32ValueSchema, { value: 99 }),
+			},
+		});
+		const client = makeMpdClient(() =>
+			makeMpdResponse({
+				command: { case: "playlistinfo", value: { songs: [song] } },
+			}),
+		);
+		const server = createFakeMcpServer();
+		registerQueueTools(server as never, {
+			mpdClient: client,
+			libraryIndexRegistry: makeLibraryIndexRegistry(),
+			mpdProfileStateRepository: makeMpdProfileStateRepository(),
+			...makeRadioStationToolDeps(),
+		});
+
+		const result = await server.call("queue_get");
+		const body = parseToolJson<{
+			songs: { path: string; queue_position?: number; queue_id?: number }[];
+		}>(result);
+		expect(body.songs[0]).toMatchObject({
+			path: "queue/0.flac",
+			queue_position: 3,
+			queue_id: 99,
+		});
 	});
 
 	it("returns a tool error on unexpected MPD response shape", async () => {

@@ -24,11 +24,11 @@ import { mpdProfileStateAsyncAtom } from "../../../profile/states/atoms/mpdProfi
 import { selectedProfileNameAtom } from "../../../profile/states/atoms/selectedProfileNameAtom";
 import { songTableStateAsyncAtom } from "../../../song_table/states/atoms/songTableAtom";
 import { songTableStateRepositoryAtom } from "../../../song_table/states/atoms/songTableStateRepositoryAtom";
-import { selectedPlaylistAtom } from "../atoms/playlistAtom";
 import {
 	playlistSongsAtom,
 	playlistVisibleSongsAtom,
 } from "../atoms/playlistSongsAtom";
+import { setSelectedPlaylistActionAtom } from "./setSelectedPlaylistActionAtom";
 
 export function makeSong(path: string, artist: string): Song {
 	return create(SongSchema, {
@@ -89,7 +89,10 @@ export async function setupFilteredPlaylistStore(playlistSongs: Song[]) {
 	store.set(songTableStateAsyncAtom, serverState);
 	store.set(mpdClientAtom, mpdClient);
 	store.set(pathnameAtom, ROUTE_HOME_PLAYLIST);
-	store.set(selectedPlaylistAtom, create(PlaylistSchema, { name: "mix" }));
+	store.set(
+		setSelectedPlaylistActionAtom,
+		create(PlaylistSchema, { name: "mix" }),
+	);
 
 	store.get(playlistSongsAtom);
 	store.get(playlistVisibleSongsAtom);

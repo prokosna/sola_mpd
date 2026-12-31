@@ -203,7 +203,7 @@ describe.each([
 	it("fails without a default profile when none is given", async () => {
 		const { server, sent } = setup({
 			profileState: create(MpdProfileStateSchema, {
-				profiles: [{ name: "main" }],
+				profiles: [],
 			}),
 		});
 

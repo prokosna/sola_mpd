@@ -12,7 +12,7 @@ export function LandingPage() {
 
 	useEffect(() => {
 		if (profile !== undefined) {
-			navigate(ROUTE_HOME_PLAY_QUEUE);
+			navigate(ROUTE_HOME_PLAY_QUEUE, { replace: true });
 		}
 	}, [navigate, profile]);
 

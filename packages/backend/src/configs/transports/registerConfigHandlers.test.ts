@@ -1,29 +1,39 @@
 import { create, toBinary } from "@bufbuild/protobuf";
 import {
 	CONFIG_KEY_BROWSER_STATE,
+	CONFIG_KEY_MPD_PROFILE_STATE,
 	SOCKETIO_CONFIG_CHANGED,
 	SOCKETIO_CONFIG_FETCH,
 	SOCKETIO_CONFIG_SAVE,
 } from "@sola_mpd/shared/src/const/socketio.js";
 import { BrowserStateSchema } from "@sola_mpd/shared/src/models/browser_pb.js";
+import {
+	MpdProfileSchema,
+	MpdProfileStateSchema,
+} from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeMessagingServer } from "../../lib/messaging/fakeMessagingServer.js";
+import type { MpdClient } from "../../mpd/services/MpdClient.js";
 import type { ConfigRepositories } from "../repositories/ConfigRepository.js";
 import { registerConfigHandlers } from "./registerConfigHandlers.js";
 
 const makeRepository = () => ({ get: vi.fn(), update: vi.fn() });
 const browserState = makeRepository();
+const mpdProfileState = makeRepository();
 const configRepositories = {
 	browserState,
 	commonSongTableState: makeRepository(),
-	mpdProfileState: makeRepository(),
+	mpdProfileState,
 	pluginState: makeRepository(),
 	recentlyAddedState: makeRepository(),
 	savedSearches: makeRepository(),
 } as unknown as ConfigRepositories;
+const pruneProfiles = vi.fn();
+const mpdClient = { pruneProfiles } as unknown as MpdClient;
 
 const saveChannel = `${SOCKETIO_CONFIG_SAVE}_${CONFIG_KEY_BROWSER_STATE}`;
 const fetchChannel = `${SOCKETIO_CONFIG_FETCH}_${CONFIG_KEY_BROWSER_STATE}`;
+const saveMpdProfileChannel = `${SOCKETIO_CONFIG_SAVE}_${CONFIG_KEY_MPD_PROFILE_STATE}`;
 
 describe("registerConfigHandlers", () => {
 	let fake: ReturnType<typeof createFakeMessagingServer>;
@@ -31,7 +41,7 @@ describe("registerConfigHandlers", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		fake = createFakeMessagingServer();
-		registerConfigHandlers(fake.server, { configRepositories });
+		registerConfigHandlers(fake.server, { configRepositories, mpdClient });
 	});
 
 	it("registers a fetch and a save channel for each config key", () => {
@@ -103,6 +113,55 @@ describe("registerConfigHandlers", () => {
 		});
 
 		await expect(fake.call(saveChannel)).rejects.toThrow("disk full");
+		expect(fake.broadcast).not.toHaveBeenCalled();
+	});
+
+	it("prunes stale MPD profiles and broadcasts when saving mpd_profile_state", async () => {
+		const { peer } = fake.createPeer("sender");
+		const kept = create(MpdProfileSchema, {
+			name: "kept",
+			host: "localhost",
+			port: 6600,
+		});
+		const payload = toBinary(
+			MpdProfileStateSchema,
+			create(MpdProfileStateSchema, {
+				currentProfile: kept,
+				profiles: [kept],
+			}),
+		);
+
+		await fake.call(saveMpdProfileChannel, payload, peer);
+
+		expect(mpdProfileState.update).toHaveBeenCalledTimes(1);
+		expect(pruneProfiles).toHaveBeenCalledExactlyOnceWith([
+			expect.objectContaining({
+				name: "kept",
+				host: "localhost",
+				port: 6600,
+			}),
+		]);
+		expect(fake.broadcast).toHaveBeenCalledTimes(1);
+		expect(fake.broadcast).toHaveBeenCalledWith(
+			SOCKETIO_CONFIG_CHANGED,
+			Buffer.from(CONFIG_KEY_MPD_PROFILE_STATE, "utf-8"),
+			{ except: "sender" },
+		);
+	});
+
+	it("does not prune MPD profiles when saving mpd_profile_state fails", async () => {
+		mpdProfileState.update.mockImplementationOnce(() => {
+			throw new Error("disk full");
+		});
+		const payload = toBinary(
+			MpdProfileStateSchema,
+			create(MpdProfileStateSchema, { profiles: [] }),
+		);
+
+		await expect(fake.call(saveMpdProfileChannel, payload)).rejects.toThrow(
+			"disk full",
+		);
+		expect(pruneProfiles).not.toHaveBeenCalled();
 		expect(fake.broadcast).not.toHaveBeenCalled();
 	});
 });

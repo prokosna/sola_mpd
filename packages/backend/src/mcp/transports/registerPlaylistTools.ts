@@ -74,7 +74,7 @@ export function registerPlaylistTools(
 				});
 				return toolResultJson({
 					name: args.name,
-					songs: songs.map(songToOutput),
+					songs: songs.map((song) => songToOutput(song)),
 				});
 			} catch (err) {
 				return errorToToolResult(err);

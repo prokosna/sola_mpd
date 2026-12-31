@@ -1,5 +1,9 @@
 import { create } from "@bufbuild/protobuf";
 import {
+	FilterCondition_Operator,
+	FilterConditionSchema,
+} from "@sola_mpd/shared/src/models/filter_pb.js";
+import {
 	MpdCommand_Status_StatsResponseSchema,
 	MpdResponseSchema,
 } from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
@@ -10,16 +14,20 @@ import {
 import { MpdStatsSchema } from "@sola_mpd/shared/src/models/mpd/mpd_stats_pb.js";
 import { PluginStateSchema } from "@sola_mpd/shared/src/models/plugin/plugin_pb.js";
 import {
+	QuerySchema,
 	SavedSearchesSchema,
 	SearchSchema,
 } from "@sola_mpd/shared/src/models/search_pb.js";
-import { Song_MetadataTag } from "@sola_mpd/shared/src/models/song_pb.js";
+import {
+	Song_MetadataTag,
+	Song_MetadataValueSchema,
+} from "@sola_mpd/shared/src/models/song_pb.js";
 import { SongTableStateSchema } from "@sola_mpd/shared/src/models/song_table_pb.js";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createStore } from "jotai";
 import { Provider } from "jotai/react";
 import { createElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ROUTE_HOME_SEARCH } from "../../../const/routes";
 import type { AdvancedSearchClient } from "../../advanced_search/services/AdvancedSearchClient";
@@ -39,6 +47,8 @@ import {
 } from "../../song_table/states/atoms/songTableAtom";
 import { songTableDeviceLayoutAtom } from "../../song_table/states/atoms/songTableDeviceLayoutAtom";
 import { songTableStateRepositoryAtom } from "../../song_table/states/atoms/songTableStateRepositoryAtom";
+import { setIsSearchLoadingActionAtom } from "../states/actions/setIsSearchLoadingActionAtom";
+import { setTargetSearchActionAtom } from "../states/actions/setTargetSearchActionAtom";
 import { savedSearchesAsyncAtom } from "../states/atoms/savedSearchesAtom";
 import {
 	editingSearchNameAtom,
@@ -173,6 +183,10 @@ function renderSearchSongTableProps(store: ReturnType<typeof createStore>) {
 }
 
 describe("useSearchSongTableProps", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
 	it("falls back to the common table's tag/sort, overlaid with the device width, when no saved-search columns are set", async () => {
 		const store = await createReadyStore();
 		store.set(setSongTableDeviceLayoutActionAtom, {
@@ -247,5 +261,78 @@ describe("useSearchSongTableProps", () => {
 			columnTags: [Song_MetadataTag.ALBUM],
 			sort: [],
 		});
+	});
+
+	it("clears isLoading when mpdClient.command rejects during a search", async () => {
+		const raised: unknown[] = [];
+		vi.spyOn(Promise, "reject").mockImplementation((reason) => {
+			raised.push(reason);
+			return new Promise<never>(() => {});
+		});
+
+		let rejectSearch: (reason: Error) => void = () => {};
+		const store = await createReadyStore();
+		store.set(mpdClientAtom, {
+			command: vi.fn((req) => {
+				if (req.command.case === "stats") {
+					return Promise.resolve(
+						create(MpdResponseSchema, {
+							command: {
+								case: "stats",
+								value: create(MpdCommand_Status_StatsResponseSchema, {
+									stats: create(MpdStatsSchema, {}),
+								}),
+							},
+						}),
+					);
+				}
+				return new Promise<never>((_, reject) => {
+					rejectSearch = reject;
+				});
+			}),
+			commandBulk: vi.fn(async () => {}),
+		});
+
+		const { result } = renderSearchSongTableProps(store);
+		await waitFor(() => expect(result.current).toBeDefined());
+		await act(async () => {
+			await result.current?.onLoadingCompleted();
+		});
+		expect(result.current?.isLoading).toBe(false);
+
+		act(() => {
+			store.set(setIsSearchLoadingActionAtom, true);
+			store.set(
+				setTargetSearchActionAtom,
+				create(SearchSchema, {
+					name: "Invalid regex",
+					queries: [
+						create(QuerySchema, {
+							conditions: [
+								create(FilterConditionSchema, {
+									uuid: "1",
+									tag: Song_MetadataTag.TITLE,
+									operator: FilterCondition_Operator.REGEX,
+									value: create(Song_MetadataValueSchema, {
+										value: {
+											case: "stringValue",
+											value: { value: "[" },
+										},
+									}),
+								}),
+							],
+						}),
+					],
+				}),
+			);
+		});
+		expect(result.current?.isLoading).toBe(true);
+
+		await act(async () => {
+			rejectSearch(new Error("Invalid regular expression"));
+		});
+
+		await waitFor(() => expect(result.current?.isLoading).toBe(false));
+		expect(raised).toHaveLength(1);
 	});
 });

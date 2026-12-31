@@ -1,29 +1,20 @@
 import { IconArrowsRight, IconArrowsShuffle } from "@tabler/icons-react";
-import { useAtomValue, useSetAtom } from "jotai";
-import { useCallback } from "react";
-import { toggleRandomActionAtom } from "../states/actions/toggleRandomActionAtom";
-import { playerStatusIsRandomAtom } from "../states/atoms/playerStatusAtom";
+import { usePlayerRandomButton } from "../hooks/usePlayerRandomButton";
 import { PlayerControlsButton } from "./PlayerControlsButton";
 
 export function PlayerControlsButtonRandom() {
-	const playerStatusIsRandom = useAtomValue(playerStatusIsRandomAtom);
-	const toggleRandom = useSetAtom(toggleRandomActionAtom);
+	const { isEnabled, ...buttonProps } = usePlayerRandomButton();
 
-	const onButtonClicked = useCallback(() => {
-		toggleRandom();
-	}, [toggleRandom]);
-
-	const props = {
-		label: playerStatusIsRandom ? "Random enabled" : "Random disabled",
-		isDisabled: false,
-		onButtonClicked,
-		icon: playerStatusIsRandom ? (
-			<IconArrowsShuffle size="24" />
-		) : (
-			<IconArrowsRight size="24" />
-		),
-		variant: "transparent",
-	};
-
-	return <PlayerControlsButton {...props} />;
+	return (
+		<PlayerControlsButton
+			{...buttonProps}
+			icon={
+				isEnabled ? (
+					<IconArrowsShuffle size="24" />
+				) : (
+					<IconArrowsRight size="24" />
+				)
+			}
+		/>
+	);
 }

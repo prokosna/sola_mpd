@@ -27,6 +27,7 @@ import {
 } from "../atoms/fileExploreFoldersAtom";
 import { fileExploreSongsAsyncAtom } from "../atoms/fileExploreSongsAtom";
 import { refreshFileExploreActionAtom } from "./refreshFileExploreActionAtom";
+import { setSelectedFileExploreFolderActionAtom } from "./setSelectedFileExploreFolderActionAtom";
 
 const pendingFolders = vi.hoisted(() => [] as unknown[]) as {
 	resolve: (folders: Folder[]) => void;
@@ -96,7 +97,7 @@ async function createStoreWithProfiles() {
 }
 
 async function loadSelected(store: ReturnType<typeof createStore>) {
-	store.set(selectedFileExploreFolderAtom, folder("Music/Rock"));
+	store.set(setSelectedFileExploreFolderActionAtom, folder("Music/Rock"));
 	const initial = store.get(fileExploreFoldersAsyncAtom);
 	pendingFolders[0].resolve([folder("Music"), folder("Music/Rock")]);
 	await initial;
@@ -154,6 +155,8 @@ describe("refreshFileExploreActionAtom", () => {
 		pendingFolders[0].resolve([folder("Music")]);
 		await run;
 
+		expect(store.get(selectedFileExploreFolderAtom)).toBeUndefined();
+		store.set(selectedProfileNameAtom, "A");
 		expect(store.get(selectedFileExploreFolderAtom)?.path).toBe("Music/Rock");
 		expect(fetchedSongsFor).toEqual([]);
 	});

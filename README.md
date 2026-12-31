@@ -254,7 +254,7 @@ To use the Subsonic plugin:
    $ docker compose up --build -d
    ```
 
-1. On the Plugin page in Sola MPD, enter the plugin endpoint (in this case `[Your Server IP]:3001`) and configure the plugin following a dialog (set `Url` to your Subsonic server's REST base URL ending in `/rest`, for example `http://[Your Subsonic IP]:4533/rest`).
+1. On the Plugin page in Sola MPD, enter the plugin endpoint (in this case `[Your Server IP]:3001`) and configure the plugin following a dialog (set `Url` to your Subsonic server URL, for example `http://[Your Subsonic IP]:4533`; `/rest` is appended automatically if omitted).
 
 1. When the plugin is available, you will see `Sync with Subsonic` in the right-click context menu and you can create a playlist with selected songs on Sola MPD as long as the exact same songs are available on Subsonic as well.
 
