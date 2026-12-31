@@ -79,4 +79,56 @@ describe("createDeviceSettingAtom", () => {
 		store.set(handle.overrideAtom, { value: undefined });
 		expect(store.get(settingAtom)).toBeUndefined();
 	});
+
+	it("subscribes to external repository changes while mounted, clears overrides, and unsubscribes on unmount", () => {
+		const { atom: settingAtom, handle } = createDeviceSettingAtom<string>({
+			deviceSettingKey: KEY,
+			parse: (stored) => (typeof stored === "string" ? stored : "fallback"),
+		});
+		const backing = new Map<string, unknown>([[FULL_KEY, "initial"]]);
+		const listeners = new Set<() => void>();
+		const unsubscribeSpy = vi.fn();
+		const subscribeSpy = vi.fn((key: string, listener: () => void) => {
+			if (key === FULL_KEY) {
+				listeners.add(listener);
+			}
+			return () => {
+				listeners.delete(listener);
+				unsubscribeSpy();
+			};
+		});
+
+		const repository: DeviceSettingsRepository = {
+			...createFakeDeviceSettingsRepository(),
+			get: vi.fn((k: string, defaultValue?: unknown) =>
+				backing.has(k) ? backing.get(k) : defaultValue,
+			) as DeviceSettingsRepository["get"],
+			subscribe: subscribeSpy,
+		};
+
+		const store = createStore();
+		store.set(deviceSettingsRepositoryAtom, repository);
+
+		const onAtomChange = vi.fn();
+		const unsubAtom = store.sub(settingAtom, onAtomChange);
+
+		expect(subscribeSpy).toHaveBeenCalledTimes(1);
+		expect(subscribeSpy).toHaveBeenCalledWith(FULL_KEY, expect.any(Function));
+		expect(store.get(settingAtom)).toBe("initial");
+
+		// Even with an in-memory override set, an external change re-reads the repo.
+		store.set(handle.overrideAtom, { value: "in-tab" });
+		expect(store.get(settingAtom)).toBe("in-tab");
+
+		backing.set(FULL_KEY, "from-other-tab");
+		for (const listener of listeners) {
+			listener();
+		}
+
+		expect(store.get(settingAtom)).toBe("from-other-tab");
+		expect(store.get(handle.overrideAtom)).toBeUndefined();
+
+		unsubAtom();
+		expect(unsubscribeSpy).toHaveBeenCalledTimes(1);
+	});
 });

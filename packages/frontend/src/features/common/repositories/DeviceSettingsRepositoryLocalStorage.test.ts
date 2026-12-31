@@ -73,4 +73,57 @@ describe("DeviceSettingsRepositoryLocalStorage", () => {
 			"sola:v1:device:profile:Home:bar",
 		]);
 	});
+
+	it("notifies subscribers on matching localStorage and clear events, and unsubscribes", () => {
+		const listener = vi.fn();
+		const removeSpy = vi.spyOn(window, "removeEventListener");
+		const unsubscribe = repository.subscribe("sola:v1:device:foo", listener);
+
+		window.dispatchEvent(
+			new StorageEvent("storage", {
+				key: "sola:v1:device:foo",
+				storageArea: globalThis.localStorage,
+			}),
+		);
+		expect(listener).toHaveBeenCalledTimes(1);
+
+		// Synthetic StorageEvent without storageArea should also notify.
+		window.dispatchEvent(
+			new StorageEvent("storage", { key: "sola:v1:device:foo" }),
+		);
+		expect(listener).toHaveBeenCalledTimes(2);
+
+		// localStorage.clear() emits key: null.
+		window.dispatchEvent(
+			new StorageEvent("storage", {
+				key: null,
+				storageArea: globalThis.localStorage,
+			}),
+		);
+		expect(listener).toHaveBeenCalledTimes(3);
+
+		// Other keys and other storage areas are ignored.
+		window.dispatchEvent(
+			new StorageEvent("storage", {
+				key: "sola:v1:device:other",
+				storageArea: globalThis.localStorage,
+			}),
+		);
+		window.dispatchEvent(
+			new StorageEvent("storage", {
+				key: "sola:v1:device:foo",
+				storageArea: globalThis.sessionStorage,
+			}),
+		);
+		expect(listener).toHaveBeenCalledTimes(3);
+
+		unsubscribe();
+		expect(removeSpy).toHaveBeenCalledWith("storage", expect.any(Function));
+
+		window.dispatchEvent(
+			new StorageEvent("storage", { key: "sola:v1:device:foo" }),
+		);
+		expect(listener).toHaveBeenCalledTimes(3);
+		removeSpy.mockRestore();
+	});
 });

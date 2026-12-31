@@ -3,4 +3,5 @@ export interface DeviceSettingsRepository {
 	set: <T>(key: string, value: T) => void;
 	remove: (key: string) => void;
 	listKeys: (prefix: string) => string[];
+	subscribe?: (key: string, listener: () => void) => () => void;
 }

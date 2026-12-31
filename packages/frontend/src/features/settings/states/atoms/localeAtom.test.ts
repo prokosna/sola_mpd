@@ -1,12 +1,14 @@
 import { createStore } from "jotai";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
 	buildDeviceSettingKey,
 	DEVICE_SETTING_KEY_LOCALE,
 	type DeviceSettingsRepository,
+	DeviceSettingsRepositoryLocalStorage,
 	deviceSettingsRepositoryAtom,
 } from "../../../common";
+import { setLocaleActionAtom } from "../actions/setLocaleActionAtom";
 import { localeAtom, localeCollatorAtom } from "./localeAtom";
 
 const localeKey = buildDeviceSettingKey(DEVICE_SETTING_KEY_LOCALE);
@@ -63,5 +65,50 @@ describe("localeAtom", () => {
 		);
 
 		expect(store.get(localeAtom)).toBe("en");
+	});
+
+	describe("cross-tab storage sync", () => {
+		beforeEach(() => {
+			globalThis.localStorage.clear();
+		});
+
+		it("live-updates a subscribed localeAtom on StorageEvent even after an in-tab update, and unsubscribes on unmount", () => {
+			const addSpy = vi.spyOn(window, "addEventListener");
+			const removeSpy = vi.spyOn(window, "removeEventListener");
+			const store = createStore();
+			store.set(
+				deviceSettingsRepositoryAtom,
+				new DeviceSettingsRepositoryLocalStorage(),
+			);
+
+			const onChange = vi.fn();
+			const unsub = store.sub(localeAtom, onChange);
+
+			expect(addSpy).toHaveBeenCalledWith("storage", expect.any(Function));
+			expect(store.get(localeAtom)).toBe("en");
+
+			// In-tab change sets the override atom and persists to localStorage.
+			store.set(setLocaleActionAtom, "ja");
+			expect(store.get(localeAtom)).toBe("ja");
+			expect(onChange).toHaveBeenCalledTimes(1);
+
+			// Another tab updates localStorage and triggers a storage event.
+			globalThis.localStorage.setItem(localeKey, JSON.stringify("fr"));
+			window.dispatchEvent(new StorageEvent("storage", { key: localeKey }));
+
+			expect(store.get(localeAtom)).toBe("fr");
+			expect(onChange).toHaveBeenCalledTimes(2);
+
+			unsub();
+			expect(removeSpy).toHaveBeenCalledWith("storage", expect.any(Function));
+
+			// Subsequent storage events do not update or notify after unsubscribe.
+			globalThis.localStorage.setItem(localeKey, JSON.stringify("de"));
+			window.dispatchEvent(new StorageEvent("storage", { key: localeKey }));
+			expect(onChange).toHaveBeenCalledTimes(2);
+
+			addSpy.mockRestore();
+			removeSpy.mockRestore();
+		});
 	});
 });
