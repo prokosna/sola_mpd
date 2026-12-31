@@ -10,6 +10,7 @@ import {
 	net,
 	protocol,
 	screen,
+	session,
 	shell,
 } from "electron";
 import { createBackendDependencies } from "#backend/createBackendDependencies.js";
@@ -19,7 +20,12 @@ import { sweepViewStateBlobsUseCase } from "#backend/view_state_blobs/applicatio
 import { MessagingServerElectronIpc } from "../lib/messaging/MessagingServerElectronIpc.js";
 import { ResourceServerElectronProtocol } from "../lib/resources/ResourceServerElectronProtocol.js";
 import { buildApplicationMenuTemplate } from "./applicationMenu.js";
-import { resolveRendererFilePath, resolveResourceName } from "./protocol.js";
+import { isAllowedSessionPermission } from "./permissions.js";
+import {
+	isAllowedAppUrl,
+	resolveRendererFilePath,
+	resolveResourceName,
+} from "./protocol.js";
 import {
 	DEFAULT_WINDOW_STATE,
 	parseWindowState,
@@ -82,8 +88,28 @@ if (!gotSingleInstanceLock) {
 	});
 
 	app.whenReady().then(async () => {
+		session.defaultSession.setPermissionRequestHandler(
+			(webContents, permission, callback, details) => {
+				const requestingUrl = details?.requestingUrl || webContents.getURL();
+				callback(isAllowedSessionPermission(permission, requestingUrl));
+			},
+		);
+		session.defaultSession.setPermissionCheckHandler(
+			(webContents, permission, requestingOrigin, details) => {
+				const requestingUrl =
+					requestingOrigin ||
+					details?.requestingUrl ||
+					webContents?.getURL() ||
+					"";
+				return isAllowedSessionPermission(permission, requestingUrl);
+			},
+		);
+
 		const resourceServer = new ResourceServerElectronProtocol();
 		protocol.handle("sola", async (request) => {
+			if (!isAllowedAppUrl(request.url)) {
+				return new Response("Not Found", { status: 404 });
+			}
 			const resourceName = resolveResourceName(request.url);
 			if (resourceName !== undefined) {
 				return resourceServer.respond(resourceName, request);
