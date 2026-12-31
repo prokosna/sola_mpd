@@ -32,7 +32,7 @@ export function SideNavigationItem(props: SideNavigationItemProps) {
 					handleNavigation(props.link);
 				}}
 				label={props.isCompact ? null : props.name}
-				aria-label={props.name}
+				aria-label={props.isCompact ? props.name : undefined}
 				leftSection={props.icon}
 				rightSection={props.rightSection}
 				variant="fill"
