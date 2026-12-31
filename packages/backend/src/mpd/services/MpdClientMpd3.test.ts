@@ -453,9 +453,11 @@ describe("MpdClientMpd3 pruneProfiles", () => {
 			}),
 		);
 
-		await mpd.pruneProfiles([active]);
+		mpd.pruneProfiles([active]);
 
-		expect(deletedClient.disconnect).toHaveBeenCalledTimes(1);
+		await vi.waitFor(() => {
+			expect(deletedClient.disconnect).toHaveBeenCalledTimes(1);
+		});
 		expect(activeClient.disconnect).not.toHaveBeenCalled();
 
 		// Active profile reuses its cached connection and allSongsCache.
@@ -505,9 +507,11 @@ describe("MpdClientMpd3 pruneProfiles", () => {
 				...original,
 				...patch,
 			});
-			await mpd.pruneProfiles([modified]);
+			mpd.pruneProfiles([modified]);
 
-			expect(originalClient.disconnect).toHaveBeenCalledTimes(1);
+			await vi.waitFor(() => {
+				expect(originalClient.disconnect).toHaveBeenCalledTimes(1);
+			});
 
 			const nextClient = new FakeClient();
 			connect.mockResolvedValueOnce(nextClient);
@@ -537,11 +541,59 @@ describe("MpdClientMpd3 pruneProfiles", () => {
 		await mpd.subscribe(failingProfile, callback);
 		await mpd.subscribe(healthyProfile, callback);
 
-		await expect(mpd.pruneProfiles([])).resolves.toBeUndefined();
-		expect(failingClient.disconnect).toHaveBeenCalledTimes(1);
-		expect(healthyClient.disconnect).toHaveBeenCalledTimes(1);
-		// Subscriptions on both clients are cleaned up even when disconnect failed without emitting close.
-		expect(failingClient.listenerCount("system")).toBe(0);
-		expect(healthyClient.listenerCount("system")).toBe(0);
+		expect(mpd.pruneProfiles([])).toBeUndefined();
+		await vi.waitFor(() => {
+			expect(failingClient.disconnect).toHaveBeenCalledTimes(1);
+			expect(healthyClient.disconnect).toHaveBeenCalledTimes(1);
+			// Subscriptions on both clients are cleaned up even when disconnect failed without emitting close.
+			expect(failingClient.listenerCount("system")).toBe(0);
+			expect(healthyClient.listenerCount("system")).toBe(0);
+		});
+	});
+
+	it("evicts a removed profile immediately even when its connection never settles", async () => {
+		const mpd = new MpdClientMpd3();
+		const active = createProfile();
+		const hanging = createProfile();
+		const activeClient = new FakeClient();
+		connect
+			.mockResolvedValueOnce(activeClient)
+			.mockReturnValueOnce(new Promise(() => {}));
+
+		await mpd.execute(
+			create(MpdRequestSchema, {
+				profile: active,
+				command: { case: "listAllSongs", value: {} },
+			}),
+		);
+		// Start a connection that never settles for the hanging profile.
+		void mpd.execute(
+			create(MpdRequestSchema, {
+				profile: hanging,
+				command: { case: "listAllSongs", value: {} },
+			}),
+		);
+
+		expect(mpd.pruneProfiles([active])).toBeUndefined();
+
+		// Active profile stays cached; hanging profile was evicted and must reconnect.
+		await mpd.execute(
+			create(MpdRequestSchema, {
+				profile: active,
+				command: { case: "listAllSongs", value: {} },
+			}),
+		);
+		expect(connect).toHaveBeenCalledTimes(2);
+
+		const recoveredClient = new FakeClient();
+		connect.mockResolvedValueOnce(recoveredClient);
+		await mpd.execute(
+			create(MpdRequestSchema, {
+				profile: hanging,
+				command: { case: "listAllSongs", value: {} },
+			}),
+		);
+		expect(connect).toHaveBeenCalledTimes(3);
+		expect(recoveredClient.streamCommand).toHaveBeenCalledTimes(1);
 	});
 });

@@ -212,7 +212,7 @@ export class MpdClientMpd3 implements MpdClient {
 		this.subscriptions.delete(handle);
 	}
 
-	async pruneProfiles(activeProfiles: readonly MpdProfile[]): Promise<void> {
+	pruneProfiles(activeProfiles: readonly MpdProfile[]): void {
 		const isActive = (profile: MpdProfile) =>
 			activeProfiles.some((active) => isSameMpdProfile(profile, active));
 
@@ -222,38 +222,38 @@ export class MpdClientMpd3 implements MpdClient {
 			}
 		}
 
-		const staleClients: Array<{
-			profile: MpdProfile;
-			clientPromise: Promise<Client>;
-		}> = [];
 		for (const [profile, clientPromise] of [...this.clients]) {
 			if (!isActive(profile)) {
 				this.clients.delete(profile);
-				staleClients.push({ profile, clientPromise });
+				this.disconnectStaleClient(profile, clientPromise);
 			}
 		}
+	}
 
-		await Promise.all(
-			staleClients.map(async ({ profile, clientPromise }) => {
-				let client: Client | undefined;
-				try {
-					client = await clientPromise;
-					await client.disconnect();
-				} catch (error) {
-					console.warn(
-						`Failed to disconnect stale MPD client for ${profile.name}: ${error instanceof Error ? error.message : String(error)}`,
-					);
-				} finally {
-					if (client !== undefined) {
-						for (const [handle, subscription] of [...this.subscriptions]) {
-							if (subscription.client === client) {
-								this.detachSubscription(handle);
-							}
+	private disconnectStaleClient(
+		profile: MpdProfile,
+		clientPromise: Promise<Client>,
+	): void {
+		let client: Client | undefined;
+		void clientPromise
+			.then(async (resolved) => {
+				client = resolved;
+				await resolved.disconnect();
+			})
+			.catch((error) => {
+				console.warn(
+					`Failed to disconnect stale MPD client for ${profile.name}: ${error instanceof Error ? error.message : String(error)}`,
+				);
+			})
+			.finally(() => {
+				if (client !== undefined) {
+					for (const [handle, subscription] of [...this.subscriptions]) {
+						if (subscription.client === client) {
+							this.detachSubscription(handle);
 						}
 					}
 				}
-			}),
-		);
+			});
 	}
 
 	async listPlaylistEntries(

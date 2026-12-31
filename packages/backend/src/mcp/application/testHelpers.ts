@@ -50,7 +50,7 @@ export function makeMpdClient(
 		readEmbeddedPicture: vi.fn(),
 		readFolderPicture: vi.fn(),
 		readSongTags: vi.fn(),
-		pruneProfiles: vi.fn(async () => undefined),
+		pruneProfiles: vi.fn(),
 	};
 }
 

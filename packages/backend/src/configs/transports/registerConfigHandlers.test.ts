@@ -28,7 +28,7 @@ const configRepositories = {
 	recentlyAddedState: makeRepository(),
 	savedSearches: makeRepository(),
 } as unknown as ConfigRepositories;
-const pruneProfiles = vi.fn(async () => undefined);
+const pruneProfiles = vi.fn();
 const mpdClient = { pruneProfiles } as unknown as MpdClient;
 
 const saveChannel = `${SOCKETIO_CONFIG_SAVE}_${CONFIG_KEY_BROWSER_STATE}`;

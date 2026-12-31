@@ -9,7 +9,7 @@ export const updateMpdProfileStateUseCase = async (
 ): Promise<void> => {
 	repository.update(value);
 	try {
-		await mpdClient.pruneProfiles(value.profiles);
+		mpdClient.pruneProfiles(value.profiles);
 	} catch (err) {
 		console.error("Failed to prune stale MPD profiles:", err);
 	}

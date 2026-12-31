@@ -15,7 +15,7 @@ describe("updateMpdProfileStateUseCase", () => {
 			get: vi.fn(),
 			update: vi.fn(),
 		};
-		const pruneProfiles = vi.fn(async () => undefined);
+		const pruneProfiles = vi.fn();
 		const mpdClient = { pruneProfiles } as unknown as MpdClient;
 		return { repository, mpdClient, pruneProfiles };
 	};
@@ -52,7 +52,9 @@ describe("updateMpdProfileStateUseCase", () => {
 
 	it("logs and resolves when pruning fails after persisting", async () => {
 		const { repository, mpdClient, pruneProfiles } = makeDeps();
-		pruneProfiles.mockRejectedValueOnce(new Error("prune failed"));
+		pruneProfiles.mockImplementationOnce(() => {
+			throw new Error("prune failed");
+		});
 		const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 		const state = create(MpdProfileStateSchema, { profiles: [] });
 

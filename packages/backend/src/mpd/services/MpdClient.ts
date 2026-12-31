@@ -40,6 +40,6 @@ export interface MpdClient {
 		profile: MpdProfile,
 		handler: MpdSubscriptionHandler,
 	) => Promise<boolean>;
-	/** Disconnects cached connections and evicts cached data for removed profiles. */
-	pruneProfiles: (activeProfiles: readonly MpdProfile[]) => Promise<void>;
+	/** Evicts cached data for removed profiles synchronously and disconnects their clients in the background. */
+	pruneProfiles: (activeProfiles: readonly MpdProfile[]) => void;
 }
