@@ -2,6 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { MantineProvider } from "@mantine/core";
 import {
 	MpdCommand_Connection_PingResponseSchema,
+	type MpdResponse,
 	MpdResponseSchema,
 } from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
 import {
@@ -48,9 +49,11 @@ function createPingSuccessClient(): MpdClient {
 	};
 }
 
-async function setup(existingNames: string[] = []) {
+async function setup(
+	existingNames: string[] = [],
+	mpdClient: MpdClient = createPingSuccessClient(),
+) {
 	const store = createStore();
-	const mpdClient = createPingSuccessClient();
 	const save = vi.fn(async () => {});
 	const state = create(MpdProfileStateSchema, {
 		profiles: existingNames.map((name) =>
@@ -191,5 +194,78 @@ describe("MpdProfileForm", () => {
 		expect(showNotification).toHaveBeenCalledWith(
 			expect.objectContaining({ status: "success" }),
 		);
+	});
+
+	it("ignores a late validation success when an input is edited while Test is in flight", async () => {
+		let resolveCommand!: (value: MpdResponse) => void;
+		const mpdClient: MpdClient = {
+			command: vi.fn(
+				() =>
+					new Promise<MpdResponse>((resolve) => {
+						resolveCommand = resolve;
+					}),
+			),
+			commandBulk: vi.fn(),
+		};
+
+		await setup([], mpdClient);
+		fillValidFields();
+
+		fireEvent.click(screen.getByRole("button", { name: "Test" }));
+		await waitFor(() => expect(mpdClient.command).toHaveBeenCalledTimes(1));
+
+		fireEvent.change(screen.getByLabelText(/Host/), {
+			target: { value: "192.168.1.10" },
+		});
+
+		resolveCommand(
+			create(MpdResponseSchema, {
+				command: {
+					case: "ping",
+					value: create(MpdCommand_Connection_PingResponseSchema, {
+						version: "0.23.5",
+					}),
+				},
+			}),
+		);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		expect(screen.queryByText("Successfully connected!")).toBeNull();
+		expect(
+			(screen.getByRole("button", { name: "Save" }) as HTMLButtonElement)
+				.disabled,
+		).toBe(true);
+	});
+
+	it("ignores a late validation failure when an input is edited while Test is in flight", async () => {
+		let rejectCommand!: (reason?: unknown) => void;
+		const mpdClient: MpdClient = {
+			command: vi.fn(
+				() =>
+					new Promise<MpdResponse>((_, reject) => {
+						rejectCommand = reject;
+					}),
+			),
+			commandBulk: vi.fn(),
+		};
+
+		await setup([], mpdClient);
+		fillValidFields();
+
+		fireEvent.click(screen.getByRole("button", { name: "Test" }));
+		await waitFor(() => expect(mpdClient.command).toHaveBeenCalledTimes(1));
+
+		fireEvent.change(screen.getByLabelText(/Host/), {
+			target: { value: "192.168.1.10" },
+		});
+
+		rejectCommand(new Error("Connection refused"));
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		expect(screen.queryByText(/Connection refused/)).toBeNull();
+		expect(
+			(screen.getByRole("button", { name: "Save" }) as HTMLButtonElement)
+				.disabled,
+		).toBe(true);
 	});
 });

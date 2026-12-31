@@ -8,7 +8,7 @@ import {
 } from "@mantine/core";
 import { isInRange, isNotEmpty, useForm } from "@mantine/form";
 import { useAtomValue } from "jotai";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useNotification } from "../../../lib/mantine/hooks/useNotification";
 import {
 	buildProfileInputFromForm,
@@ -34,6 +34,7 @@ export function MpdProfileForm(props: MpdProfileFormProps) {
 	const [validationErrorMessage, setValidationErrorMessage] = useState<
 		string | undefined
 	>(undefined);
+	const validationGenerationRef = useRef(0);
 
 	const form = useForm({
 		mode: "uncontrolled",
@@ -56,6 +57,7 @@ export function MpdProfileForm(props: MpdProfileFormProps) {
 			),
 		},
 		onValuesChange: () => {
+			validationGenerationRef.current += 1;
 			setIsValidated(false);
 			setValidationErrorMessage(undefined);
 		},
@@ -63,6 +65,7 @@ export function MpdProfileForm(props: MpdProfileFormProps) {
 
 	const handleTest = useCallback(
 		async (values: typeof form.values) => {
+			const generation = ++validationGenerationRef.current;
 			if (form.validate().hasErrors) {
 				setIsValidated(false);
 				setValidationErrorMessage(undefined);
@@ -70,6 +73,9 @@ export function MpdProfileForm(props: MpdProfileFormProps) {
 			}
 			const profileInput = buildProfileInputFromForm(values);
 			const result = await validateMpdProfile(profileInput);
+			if (generation !== validationGenerationRef.current) {
+				return;
+			}
 			if (result.isValid) {
 				setValidationErrorMessage(undefined);
 				setIsValidated(true);
@@ -83,6 +89,7 @@ export function MpdProfileForm(props: MpdProfileFormProps) {
 
 	const handleSubmit = useCallback(
 		async (values: typeof form.values) => {
+			validationGenerationRef.current += 1;
 			const profileInput = buildProfileInputFromForm(values);
 			const saved = await addMpdProfile(profileInput);
 			if (!saved) {
@@ -102,6 +109,7 @@ export function MpdProfileForm(props: MpdProfileFormProps) {
 	);
 
 	const handleClose = useCallback(() => {
+		validationGenerationRef.current += 1;
 		setIsValidated(false);
 		setValidationErrorMessage(undefined);
 		form.reset();
