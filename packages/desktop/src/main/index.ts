@@ -19,6 +19,7 @@ import { registerResourceHandlers } from "#backend/registerResourceHandlers.js";
 import { sweepViewStateBlobsUseCase } from "#backend/view_state_blobs/application/sweepViewStateBlobsUseCase.js";
 import { MessagingServerElectronIpc } from "../lib/messaging/MessagingServerElectronIpc.js";
 import { ResourceServerElectronProtocol } from "../lib/resources/ResourceServerElectronProtocol.js";
+import { isAllowedSessionPermission } from "./permissions.js";
 import {
 	isAllowedAppUrl,
 	resolveRendererFilePath,
@@ -63,11 +64,21 @@ protocol.registerSchemesAsPrivileged([
 
 app.whenReady().then(async () => {
 	session.defaultSession.setPermissionRequestHandler(
-		(_webContents, _permission, callback) => {
-			callback(false);
+		(webContents, permission, callback, details) => {
+			const requestingUrl = details?.requestingUrl || webContents.getURL();
+			callback(isAllowedSessionPermission(permission, requestingUrl));
 		},
 	);
-	session.defaultSession.setPermissionCheckHandler(() => false);
+	session.defaultSession.setPermissionCheckHandler(
+		(webContents, permission, requestingOrigin, details) => {
+			const requestingUrl =
+				requestingOrigin ||
+				details?.requestingUrl ||
+				webContents?.getURL() ||
+				"";
+			return isAllowedSessionPermission(permission, requestingUrl);
+		},
+	);
 
 	const resourceServer = new ResourceServerElectronProtocol();
 	protocol.handle("sola", async (request) => {
