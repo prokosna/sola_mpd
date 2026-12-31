@@ -11,9 +11,10 @@ export const replaceQueueWithSongsActionAtom = atom(
 	async (get, _set, songs: Song[]) => {
 		const mpdClient = get(mpdClientAtom);
 		const profile = get(currentMpdProfileAtom);
-		if (mpdClient !== undefined && profile !== undefined) {
-			await replaceQueueWithSongs(mpdClient, songs, profile);
+		if (mpdClient === undefined || profile === undefined) {
+			return;
 		}
+		await replaceQueueWithSongs(mpdClient, songs, profile);
 		showNotification({
 			status: "success",
 			title: "Replaced queue with selected songs",

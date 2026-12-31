@@ -4,6 +4,7 @@ import {
 	SavedSearchesSchema,
 	SearchSchema,
 } from "@sola_mpd/shared/src/models/search_pb.js";
+import { Song_MetadataTag } from "@sola_mpd/shared/src/models/song_pb.js";
 import { act, renderHook } from "@testing-library/react";
 import { createStore } from "jotai";
 import { Provider } from "jotai/react";
@@ -15,7 +16,10 @@ import {
 	savedSearchesAtom,
 } from "../states/atoms/savedSearchesAtom";
 import { savedSearchesRepositoryAtom } from "../states/atoms/savedSearchesRepositoryAtom";
-import { editingSearchStatusAtom } from "../states/atoms/searchEditAtom";
+import {
+	editingSearchStatusAtom,
+	searchEditColumnsAtom,
+} from "../states/atoms/searchEditAtom";
 import {
 	EditingSearchStatus,
 	type SearchFormValues,
@@ -82,5 +86,25 @@ describe("useSearchQueryEditorHandlers handleSave", () => {
 			"a",
 		]);
 		errorSpy.mockRestore();
+	});
+});
+
+describe("useSearchQueryEditorHandlers handleReset", () => {
+	it("clears staged columns and resets editing status to NOT_SAVED", async () => {
+		const { store, result } = await setup(vi.fn(async () => {}));
+		store.set(searchEditColumnsAtom, {
+			columnTags: [Song_MetadataTag.ARTIST],
+			sort: [{ tag: Song_MetadataTag.ARTIST, isDesc: false }],
+		});
+		store.set(editingSearchStatusAtom, EditingSearchStatus.SAVED);
+
+		act(() => {
+			result.current.handleReset();
+		});
+
+		expect(store.get(searchEditColumnsAtom)).toBeUndefined();
+		expect(store.get(editingSearchStatusAtom)).toBe(
+			EditingSearchStatus.NOT_SAVED,
+		);
 	});
 });

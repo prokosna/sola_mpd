@@ -6,7 +6,7 @@ import {
 } from "./HttpClient.js";
 
 const MAX_REDIRECTS = 5;
-const TIMEOUT_MS = 5000;
+const DEFAULT_TIMEOUT_MS = 5000;
 const REDIRECT_STATUSES = [301, 302, 303, 307, 308];
 
 function checkUrl(url: URL, allowedHosts: string[]): void {
@@ -64,15 +64,26 @@ async function readBody(
 	return new Uint8Array(Buffer.concat(chunks, length));
 }
 
+export type HttpClientFetchOptions = {
+	timeoutMs?: number;
+};
+
 export class HttpClientFetch implements HttpClient {
-	constructor(private readonly fetchFn: typeof fetch = fetch) {}
+	private readonly timeoutMs: number;
+
+	constructor(
+		private readonly fetchFn: typeof fetch = fetch,
+		options?: HttpClientFetchOptions,
+	) {
+		this.timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+	}
 
 	async get(url: string, options: HttpRequestOptions): Promise<HttpResponse> {
 		// One deadline for every hop and the body.
 		const abort = new AbortController();
 		const timer = setTimeout(() => {
-			abort.abort(new Error(`Timed out after ${TIMEOUT_MS} ms`));
-		}, TIMEOUT_MS);
+			abort.abort(new Error(`Timed out after ${this.timeoutMs} ms`));
+		}, this.timeoutMs);
 		try {
 			return await this.follow(new URL(url), options, abort.signal);
 		} finally {

@@ -5,7 +5,13 @@ import {
 	PluginSchema,
 	PluginStateSchema,
 } from "@sola_mpd/shared/src/models/plugin/plugin_pb.js";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+	createEvent,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from "@testing-library/react";
 import { getDefaultStore } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,7 +49,7 @@ function setup(save: () => Promise<void>) {
 	fireEvent.change(screen.getByLabelText("token"), {
 		target: { value: "secret" },
 	});
-	fireEvent.click(screen.getByText("Add"));
+	fireEvent.click(screen.getByRole("button", { name: "Add" }));
 	return { pluginToAdd, handleModalClosed };
 }
 
@@ -78,5 +84,42 @@ describe("PluginAddModalRegister", () => {
 			expect.objectContaining({ status: "success" }),
 		);
 		expect(pluginToAdd.pluginParameters).toEqual({});
+	});
+
+	it("prevents default and saves once when the form is submitted", async () => {
+		const save = vi.fn(async () => {});
+		const store = getDefaultStore();
+		store.set(pluginStateRepositoryAtom, { fetch: vi.fn(), save });
+		store.set(pluginAsyncAtom, create(PluginStateSchema, {}));
+		const pluginToAdd = create(PluginSchema, {
+			host: "localhost",
+			port: 1234,
+			info: create(PluginInfoSchema, {
+				name: "p",
+				requiredPluginParameters: ["token"],
+			}),
+		});
+		const handleModalClosed = vi.fn();
+		const { container } = render(
+			<MantineProvider>
+				<PluginAddModalRegister
+					pluginToAdd={pluginToAdd}
+					handleModalClosed={handleModalClosed}
+				/>
+			</MantineProvider>,
+		);
+
+		const form = container.querySelector("form");
+		expect(form).not.toBeNull();
+		if (form === null) {
+			return;
+		}
+
+		const submitEvent = createEvent.submit(form);
+		fireEvent(form, submitEvent);
+
+		expect(submitEvent.defaultPrevented).toBe(true);
+		await waitFor(() => expect(handleModalClosed).toHaveBeenCalledTimes(1));
+		expect(save).toHaveBeenCalledTimes(1);
 	});
 });

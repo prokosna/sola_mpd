@@ -38,10 +38,34 @@ async function unprocessableMessage(response: Response): Promise<string> {
 	return `Lainbow cannot run this search: ${detail}`;
 }
 
+// Must stay below the frontend's 30s messaging ACK timeout so backend errors surface first.
+const DEFAULT_TIMEOUT_MS = 20_000;
+
+export type AdvancedSearchApiHttpOptions = {
+	timeoutMs?: number;
+};
+
+function buildUrl(endpoint: string, path: string): string {
+	return `${endpoint.replace(/\/+$/, "")}${path}`;
+}
+
 export class AdvancedSearchApiHttp implements AdvancedSearchApi {
+	private readonly timeoutMs: number;
+
+	constructor(options: AdvancedSearchApiHttpOptions = {}) {
+		this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+	}
+
+	private fetchWithTimeout(url: string, init?: RequestInit): Promise<Response> {
+		return fetch(url, {
+			...init,
+			signal: AbortSignal.timeout(this.timeoutMs),
+		});
+	}
+
 	async fetchStats(endpoint: string) {
-		const url = `${endpoint}/api/v1/stats`;
-		const response = await fetch(url);
+		const url = buildUrl(endpoint, "/api/v1/stats");
+		const response = await this.fetchWithTimeout(url);
 		if (!response.ok) {
 			throw new Error(`Health check failed with status ${response.status}`);
 		}
@@ -72,8 +96,11 @@ export class AdvancedSearchApiHttp implements AdvancedSearchApi {
 			params.append("limit", input.limit.toString());
 		}
 
-		const url = `${input.endpoint}/api/v1/songs/search?${params.toString()}`;
-		const response = await fetch(url);
+		const url = buildUrl(
+			input.endpoint,
+			`/api/v1/songs/search?${params.toString()}`,
+		);
+		const response = await this.fetchWithTimeout(url);
 		if (!response.ok) {
 			if (response.status === 503) {
 				return { kind: "error", message: TEXT_SEARCH_NOT_READY_MESSAGE };
@@ -111,8 +138,11 @@ export class AdvancedSearchApiHttp implements AdvancedSearchApi {
 		}
 
 		const encodedFilePath = encodeURIComponent(input.songPath);
-		const url = `${input.endpoint}/api/v1/songs/${encodedFilePath}/similar?${params.toString()}`;
-		const response = await fetch(url);
+		const url = buildUrl(
+			input.endpoint,
+			`/api/v1/songs/${encodedFilePath}/similar?${params.toString()}`,
+		);
+		const response = await this.fetchWithTimeout(url);
 
 		if (!response.ok) {
 			if (response.status === 404) {
@@ -173,8 +203,8 @@ export class AdvancedSearchApiHttp implements AdvancedSearchApi {
 	}
 
 	async scanLibrary(endpoint: string): Promise<void> {
-		const url = `${endpoint}/api/v1/batch/scan/run`;
-		const response = await fetch(url, {
+		const url = buildUrl(endpoint, "/api/v1/batch/scan/run");
+		const response = await this.fetchWithTimeout(url, {
 			method: "POST",
 		});
 		if (!response.ok) {
@@ -183,8 +213,8 @@ export class AdvancedSearchApiHttp implements AdvancedSearchApi {
 	}
 
 	async analyze(endpoint: string): Promise<void> {
-		const url = `${endpoint}/api/v1/batch/analyze/run`;
-		const response = await fetch(url, {
+		const url = buildUrl(endpoint, "/api/v1/batch/analyze/run");
+		const response = await this.fetchWithTimeout(url, {
 			method: "POST",
 		});
 		if (!response.ok) {

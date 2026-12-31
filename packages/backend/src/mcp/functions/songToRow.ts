@@ -21,6 +21,8 @@ export type IndexedSongRow = {
 	genre: string;
 	composer: string;
 	label: string;
+	track: number | null;
+	disc: number | null;
 	date: string;
 	year: number | null;
 	format: string;
@@ -41,11 +43,35 @@ function readDuration(song: Song): number | undefined {
 	return seconds;
 }
 
+function readLeadingInt(song: Song, tag: Song_MetadataTag): number | undefined {
+	const value = song.metadata[tag];
+	if (value === undefined) {
+		return undefined;
+	}
+	switch (value.value.case) {
+		case "intValue":
+		case "floatValue": {
+			const n = value.value.value.value;
+			return Number.isSafeInteger(n) && n >= 0 ? n : undefined;
+		}
+		case "stringValue": {
+			const match = value.value.value.value.match(/^\s*(\d+)/);
+			if (match === null) {
+				return undefined;
+			}
+			const parsed = Number(match[1]);
+			return Number.isSafeInteger(parsed) ? parsed : undefined;
+		}
+		default:
+			return undefined;
+	}
+}
+
 function readYear(date: string): number | undefined {
 	if (date === "") {
 		return undefined;
 	}
-	const match = date.match(/(\d{4})/);
+	const match = date.match(/^\s*(\d{4})/);
 	if (match === null) {
 		return undefined;
 	}
@@ -76,6 +102,8 @@ export function songToRow(song: Song): IndexedSongRow {
 		genre: s(Song_MetadataTag.GENRE),
 		composer: s(Song_MetadataTag.COMPOSER),
 		label: s(Song_MetadataTag.LABEL),
+		track: readLeadingInt(song, Song_MetadataTag.TRACK) ?? null,
+		disc: readLeadingInt(song, Song_MetadataTag.DISC) ?? null,
 		date,
 		year: readYear(date) ?? null,
 		format: readFormat(song),

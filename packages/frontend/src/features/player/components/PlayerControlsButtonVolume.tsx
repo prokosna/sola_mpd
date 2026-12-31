@@ -6,19 +6,10 @@ import {
 	useMantineTheme,
 } from "@mantine/core";
 import { IconVolumeOff } from "@tabler/icons-react";
-import { useAtomValue, useSetAtom } from "jotai";
-import { useIsCompactMode } from "../../user_device";
-import { usePlayerVolumeSlider } from "../hooks/usePlayerVolumeSlider";
-import { setVolumeActionAtom } from "../states/actions/setVolumeActionAtom";
-import { playerVolumeAtom } from "../states/atoms/playerVolumeAtom";
+import { usePlayerVolumeControl } from "../hooks/usePlayerVolumeControl";
 
 export function PlayerControlsButtonVolume() {
-	const playerVolume = useAtomValue(playerVolumeAtom);
-	const setVolume = useSetAtom(setVolumeActionAtom);
-	const isCompact = useIsCompactMode();
-
-	const volume = playerVolume?.volume !== undefined ? playerVolume.volume : -1;
-	const slider = usePlayerVolumeSlider(volume, setVolume);
+	const { isCompact, volume, slider } = usePlayerVolumeControl();
 
 	const theme = useMantineTheme();
 
@@ -29,7 +20,12 @@ export function PlayerControlsButtonVolume() {
 					label={"Volume disabled"}
 					position={isCompact ? "top" : "left-start"}
 				>
-					<ActionIcon disabled={true} variant="transparent" m={2}>
+					<ActionIcon
+						disabled={true}
+						variant="transparent"
+						aria-label="Volume"
+						m={2}
+					>
 						<IconVolumeOff size={"24"} />
 					</ActionIcon>
 				</Tooltip>
@@ -37,6 +33,7 @@ export function PlayerControlsButtonVolume() {
 				<Box w={90} m={2}>
 					<Slider
 						color={theme.primaryColor}
+						thumbLabel="Volume"
 						value={slider.value}
 						min={0}
 						max={100}

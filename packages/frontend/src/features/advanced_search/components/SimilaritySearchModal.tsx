@@ -102,7 +102,7 @@ export function SimilaritySearchModal() {
 								border: "1px solid var(--mantine-color-default-border)",
 							}}
 						>
-							{searchResult?.kind === "error" ? (
+							{!songTableProps.isLoading && searchResult?.kind === "error" ? (
 								<Alert color="gray" title="Not available yet" m="md">
 									{searchResult.message}
 								</Alert>

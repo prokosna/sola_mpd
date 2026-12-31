@@ -1,6 +1,6 @@
 import type { Song } from "@sola_mpd/shared/src/models/song_pb.js";
 
-import type { SubsonicPlaylist, SubsonicSong } from "../types.js";
+import type { SubsonicPlaylist, SubsonicSong } from "../types/subsonicTypes.js";
 
 export interface SubsonicApi {
 	find(song: Song): Promise<SubsonicSong | undefined>;

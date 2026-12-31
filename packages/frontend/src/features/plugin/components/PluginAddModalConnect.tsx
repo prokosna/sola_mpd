@@ -17,7 +17,12 @@ export function PluginAddModalConnect(props: PluginAddModalConnectProps) {
 	);
 
 	return (
-		<form>
+		<form
+			onSubmit={(e) => {
+				e.preventDefault();
+				void handlePluginConnected();
+			}}
+		>
 			<Stack gap={2}>
 				<TextInput
 					ref={endpointRef}
@@ -28,7 +33,7 @@ export function PluginAddModalConnect(props: PluginAddModalConnectProps) {
 				{errorMessage !== "" && <Text c="red">{errorMessage}</Text>}
 
 				<Group justify="flex-end">
-					<Button onClick={handlePluginConnected}>Connect</Button>
+					<Button type="submit">Connect</Button>
 				</Group>
 			</Stack>
 		</form>

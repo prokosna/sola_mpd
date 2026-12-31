@@ -8,7 +8,7 @@ export function RootPage() {
 	const navigate = useNavigate();
 
 	useEffect(() => {
-		navigate(ROUTE_LANDING);
+		navigate(ROUTE_LANDING, { replace: true });
 	}, [navigate]);
 
 	return <CenterSpinner />;
