@@ -57,4 +57,47 @@ describe("WorkspaceSettingsRepositoryConfig", () => {
 			"http://localhost:8000",
 		);
 	});
+
+	it("returns a clone of the un-defaulted stored document from getStored", () => {
+		const { repository, stored } = setup({
+			advancedSearchEndpoint: "http://lainbow:8000",
+		});
+
+		const raw = repository.getStored();
+		expect(raw.coverArt).toBeUndefined();
+		expect(raw.advancedSearch).toBeUndefined();
+
+		raw.schemaVersion = 999;
+		expect(stored().schemaVersion).toBe(0);
+	});
+
+	it("keeps advancedSearch undefined in stored document when only coverArt is saved", () => {
+		let stored = create(WorkspaceSettingsSchema);
+		const configRepo = {
+			get: () => stored,
+			update: (value: WorkspaceSettings) => {
+				stored = value;
+			},
+		};
+		const repoV1 = new WorkspaceSettingsRepositoryConfig(configRepo, {
+			advancedSearchEndpoint: "http://lainbow:8000",
+		});
+
+		const next = repoV1.getStored();
+		next.coverArt = create(WorkspaceSettingsSchema, {
+			coverArt: { webSourcesEnabled: true },
+		}).coverArt;
+		repoV1.save(next);
+
+		expect(stored.advancedSearch).toBeUndefined();
+		expect(repoV1.getStored().advancedSearch).toBeUndefined();
+		expect(repoV1.get().advancedSearch?.endpoint).toBe("http://lainbow:8000");
+
+		const repoV2 = new WorkspaceSettingsRepositoryConfig(configRepo, {
+			advancedSearchEndpoint: "http://lainbow-v2:9000",
+		});
+		expect(repoV2.get().advancedSearch?.endpoint).toBe(
+			"http://lainbow-v2:9000",
+		);
+	});
 });

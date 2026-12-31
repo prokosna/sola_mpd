@@ -54,7 +54,11 @@ describe("registerWorkspaceSettingsHandlers", () => {
 		changed.mockClear();
 		fake = createFakeMessagingServer();
 		registerWorkspaceSettingsHandlers(fake.server, {
-			workspaceSettingsRepository: { get: () => value, save },
+			workspaceSettingsRepository: {
+				get: () => value,
+				getStored: () => value,
+				save,
+			},
 			workspaceSettingsChangeNotifier: { changed },
 		});
 		vi.spyOn(console, "error").mockImplementation(() => {});

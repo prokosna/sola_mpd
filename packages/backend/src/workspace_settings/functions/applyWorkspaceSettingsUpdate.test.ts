@@ -84,4 +84,28 @@ describe("applyWorkspaceSettingsUpdate", () => {
 			),
 		).toThrow("http or https");
 	});
+
+	it("leaves unset advancedSearch undefined when updating coverArt", () => {
+		const stored = create(WorkspaceSettingsSchema);
+
+		const result = applyWorkspaceSettingsUpdate(
+			stored,
+			updateCoverArt({ webSourcesEnabled: true }),
+		);
+
+		expect(result.coverArt?.webSourcesEnabled).toBe(true);
+		expect(result.advancedSearch).toBeUndefined();
+	});
+
+	it("leaves unset coverArt undefined when updating advancedSearch", () => {
+		const stored = create(WorkspaceSettingsSchema);
+
+		const result = applyWorkspaceSettingsUpdate(
+			stored,
+			updateAdvancedSearch({ endpoint: "http://lainbow:8000" }),
+		);
+
+		expect(result.advancedSearch?.endpoint).toBe("http://lainbow:8000");
+		expect(result.coverArt).toBeUndefined();
+	});
 });

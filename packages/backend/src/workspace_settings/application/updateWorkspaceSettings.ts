@@ -12,7 +12,11 @@ export const updateWorkspaceSettings = (
 	notifier: WorkspaceSettingsChangeNotifier,
 	command: WorkspaceSettingsUpdate,
 ): WorkspaceSettings => {
-	repository.save(applyWorkspaceSettingsUpdate(repository.get(), command));
+	const nextStored = applyWorkspaceSettingsUpdate(
+		repository.getStored(),
+		command,
+	);
+	repository.save(nextStored);
 	notifier.changed();
 	return repository.get();
 };

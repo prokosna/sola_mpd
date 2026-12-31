@@ -23,6 +23,10 @@ export class WorkspaceSettingsRepositoryConfig
 		return resolveWorkspaceSettings(this.configRepository.get(), this.defaults);
 	}
 
+	getStored(): WorkspaceSettings {
+		return clone(WorkspaceSettingsSchema, this.configRepository.get());
+	}
+
 	save(settings: WorkspaceSettings): void {
 		this.configRepository.update(clone(WorkspaceSettingsSchema, settings));
 	}

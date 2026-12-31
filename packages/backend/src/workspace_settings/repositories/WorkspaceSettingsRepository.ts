@@ -3,6 +3,8 @@ import type { WorkspaceSettings } from "@sola_mpd/shared/src/models/workspace_se
 export interface WorkspaceSettingsRepository {
 	/** Always resolved: every section present, defaults applied. */
 	get: () => WorkspaceSettings;
+	/** Raw stored document with unset sections left undefined. */
+	getStored: () => WorkspaceSettings;
 	save: (settings: WorkspaceSettings) => void;
 }
 

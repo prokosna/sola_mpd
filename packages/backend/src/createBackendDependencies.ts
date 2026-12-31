@@ -91,12 +91,23 @@ export function createBackendDependencies(options: {
 			sizeOf: (coverArt) => coverArt?.data.byteLength ?? 0,
 			clock,
 		});
+	const envLainbowName =
+		process.env.LAINBOW_ENDPOINT !== undefined
+			? "LAINBOW_ENDPOINT"
+			: process.env.VITE_LAINBOW_ENDPOINT !== undefined
+				? "VITE_LAINBOW_ENDPOINT"
+				: undefined;
 	const envLainbow =
-		process.env.LAINBOW_ENDPOINT ?? process.env.VITE_LAINBOW_ENDPOINT;
+		envLainbowName === undefined ? undefined : process.env[envLainbowName];
 	const envEndpointValidation =
 		envLainbow === undefined
 			? undefined
 			: validateAndNormalizeAdvancedSearchEndpoint(envLainbow);
+	if (envEndpointValidation !== undefined && !envEndpointValidation.ok) {
+		console.warn(
+			`Ignoring invalid ${envLainbowName} (${JSON.stringify(envLainbow)}): ${envEndpointValidation.message}`,
+		);
+	}
 	const advancedSearchEndpoint = envEndpointValidation?.ok
 		? envEndpointValidation.endpoint
 		: "";
