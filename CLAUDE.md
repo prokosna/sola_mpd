@@ -10,6 +10,7 @@ Electron desktop app. TypeScript monorepo managed with pnpm workspaces.
 | `packages/desktop`  | Electron shell; IPC transport adapters replacing Socket.IO (experimental)            |
 | `packages/e2e`      | Playwright end-to-end tests; scenarios shared across app targets (desktop, web)      |
 | `packages/shared`   | Protobuf-generated domain models plus constants and utilities shared across packages |
+| `packages/website`  | Astro landing page deployed to GitHub Pages                                          |
 | `plugins/subsonic`  | Subsonic integration plugin                                                          |
 
 The frontend never talks to MPD directly. It reaches the backend through a transport port,
