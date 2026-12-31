@@ -27,6 +27,7 @@ vi.mock("../../song_table", () => ({
 	useColumnEditModalProps: () => undefined,
 }));
 vi.mock("../states/atoms/similaritySearchAtom", () => ({
+	similaritySearchSongsAsyncAtom: atom(undefined),
 	similaritySearchSongsAtom: atom(undefined),
 }));
 vi.mock("../hooks/useSimilaritySearchSongTableProps", () => ({
