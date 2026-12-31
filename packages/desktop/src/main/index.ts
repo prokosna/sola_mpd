@@ -18,14 +18,13 @@ import { registerResourceHandlers } from "#backend/registerResourceHandlers.js";
 import { sweepViewStateBlobsUseCase } from "#backend/view_state_blobs/application/sweepViewStateBlobsUseCase.js";
 import { MessagingServerElectronIpc } from "../lib/messaging/MessagingServerElectronIpc.js";
 import { ResourceServerElectronProtocol } from "../lib/resources/ResourceServerElectronProtocol.js";
+import { buildApplicationMenuTemplate } from "./applicationMenu.js";
 import { resolveRendererFilePath, resolveResourceName } from "./protocol.js";
 import {
 	DEFAULT_WINDOW_STATE,
 	parseWindowState,
 	type WindowState,
 } from "./windowState.js";
-
-Menu.setApplicationMenu(null);
 
 if (process.env.SOLA_USER_DATA_DIR) {
 	const customUserDataDir = path.resolve(process.env.SOLA_USER_DATA_DIR);
@@ -41,75 +40,102 @@ function getRendererPath(): string {
 		: path.join(__dirname, "..", "..", "..", "frontend", "dist");
 }
 
-// Intercept requests with absolute paths (e.g. /assets/...) and serve them
-// from the frontend dist directory. This is necessary because Vite builds
-// with base "/" which produces absolute asset references that fail under
-// the file:// protocol.
-protocol.registerSchemesAsPrivileged([
-	{
-		scheme: "sola",
-		privileges: {
-			standard: true,
-			secure: true,
-			supportFetchAPI: true,
+// Acquire the single-instance lock after setting userData so E2E runs with
+// distinct SOLA_USER_DATA_DIR values each get an independent lock.
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+
+if (!gotSingleInstanceLock) {
+	app.quit();
+} else {
+	const menuTemplate = buildApplicationMenuTemplate(process.platform);
+	Menu.setApplicationMenu(
+		menuTemplate === undefined ? null : Menu.buildFromTemplate(menuTemplate),
+	);
+
+	// Intercept requests with absolute paths (e.g. /assets/...) and serve them
+	// from the frontend dist directory. This is necessary because Vite builds
+	// with base "/" which produces absolute asset references that fail under
+	// the file:// protocol.
+	protocol.registerSchemesAsPrivileged([
+		{
+			scheme: "sola",
+			privileges: {
+				standard: true,
+				secure: true,
+				supportFetchAPI: true,
+			},
 		},
-	},
-]);
+	]);
 
-app.whenReady().then(async () => {
-	const resourceServer = new ResourceServerElectronProtocol();
-	protocol.handle("sola", async (request) => {
-		const resourceName = resolveResourceName(request.url);
-		if (resourceName !== undefined) {
-			return resourceServer.respond(resourceName, request);
+	app.on("second-instance", () => {
+		const [existingWindow] = BrowserWindow.getAllWindows();
+		if (existingWindow !== undefined) {
+			if (existingWindow.isMinimized()) {
+				existingWindow.restore();
+			}
+			existingWindow.focus();
+			return;
 		}
-		const filePath = await resolveRendererFilePath(
-			getRendererPath(),
-			request.url,
-			(target) => fs.promises.stat(target),
-		);
-		return net.fetch(pathToFileURL(filePath).toString());
-	});
-
-	const dbDir = path.join(app.getPath("userData"), "db");
-	try {
-		const messagingServer = new MessagingServerElectronIpc(ipcMain);
-		const deps = createBackendDependencies({
-			dbDirectory: dbDir,
-			messagingServer,
-			appVersion: __APP_VERSION__,
-		});
-		registerMessagingHandlers(messagingServer, deps);
-		registerResourceHandlers(resourceServer, deps);
-		try {
-			sweepViewStateBlobsUseCase(deps.viewStateBlobRepository);
-		} catch (err) {
-			console.error("Failed to sweep view state blobs on startup:", err);
-		}
-	} catch (err) {
-		const message = err instanceof Error ? err.message : String(err);
-		dialog.showErrorBox(
-			"Sola MPD failed to start",
-			`${message}\n\nData directory: ${dbDir}`,
-		);
-		app.quit();
-		return;
-	}
-
-	createWindow();
-
-	app.on("activate", () => {
-		if (BrowserWindow.getAllWindows().length === 0) {
+		if (app.isReady()) {
 			createWindow();
 		}
 	});
-});
 
-app.on("window-all-closed", () => {
-	if (process.platform !== "darwin") {
-		app.quit();
-	}
-});
+	app.whenReady().then(async () => {
+		const resourceServer = new ResourceServerElectronProtocol();
+		protocol.handle("sola", async (request) => {
+			const resourceName = resolveResourceName(request.url);
+			if (resourceName !== undefined) {
+				return resourceServer.respond(resourceName, request);
+			}
+			const filePath = await resolveRendererFilePath(
+				getRendererPath(),
+				request.url,
+				(target) => fs.promises.stat(target),
+			);
+			return net.fetch(pathToFileURL(filePath).toString());
+		});
+
+		const dbDir = path.join(app.getPath("userData"), "db");
+		try {
+			const messagingServer = new MessagingServerElectronIpc(ipcMain);
+			const deps = createBackendDependencies({
+				dbDirectory: dbDir,
+				messagingServer,
+				appVersion: __APP_VERSION__,
+			});
+			registerMessagingHandlers(messagingServer, deps);
+			registerResourceHandlers(resourceServer, deps);
+			try {
+				sweepViewStateBlobsUseCase(deps.viewStateBlobRepository);
+			} catch (err) {
+				console.error("Failed to sweep view state blobs on startup:", err);
+			}
+		} catch (err) {
+			const message = err instanceof Error ? err.message : String(err);
+			dialog.showErrorBox(
+				"Sola MPD failed to start",
+				`${message}\n\nData directory: ${dbDir}`,
+			);
+			app.quit();
+			return;
+		}
+
+		createWindow();
+
+		app.on("activate", () => {
+			if (BrowserWindow.getAllWindows().length === 0) {
+				createWindow();
+			}
+		});
+	});
+
+	app.on("window-all-closed", () => {
+		if (process.platform !== "darwin") {
+			app.quit();
+		}
+	});
+}
 
 function getWindowStatePath(): string {
 	return path.join(app.getPath("userData"), "window-state.json");
