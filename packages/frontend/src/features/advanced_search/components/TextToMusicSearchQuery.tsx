@@ -6,6 +6,7 @@ import {
 	Stack,
 	Text,
 	TextInput,
+	ThemeIcon,
 	useComputedColorScheme,
 	useMantineTheme,
 } from "@mantine/core";
@@ -90,14 +91,16 @@ export function TextToMusicSearchQuery() {
 						w="500"
 						maw="50%"
 						leftSection={
-							<ActionIcon variant="transparent" color="gray.5">
+							<ThemeIcon variant="transparent" color="gray.5">
 								<IconSearch />
-							</ActionIcon>
+							</ThemeIcon>
 						}
+						leftSectionPointerEvents="none"
 						rightSection={
 							<ActionIcon
 								variant="transparent"
 								color="gray.5"
+								aria-label="Clear search query"
 								onClick={() => {
 									form.reset();
 								}}

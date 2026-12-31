@@ -144,6 +144,7 @@ export function SearchNavigationQueryEditor({
 												<ActionIcon
 													size="sm"
 													variant="outline"
+													aria-label="Add condition"
 													onClick={() => handleAddCondition(queryIndex)}
 													disabled={
 														conditionIndex < query.conditions.length - 1
@@ -231,6 +232,7 @@ export function SearchNavigationQueryEditor({
 												<ActionIcon
 													size="sm"
 													variant="outline"
+													aria-label="Delete condition"
 													onClick={() =>
 														handleDeleteCondition(queryIndex, conditionIndex)
 													}
