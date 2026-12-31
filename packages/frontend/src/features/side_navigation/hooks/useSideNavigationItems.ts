@@ -9,16 +9,12 @@ export function useSideNavigationItems(
 ): SideNavigationItemProps[] {
 	const pathname = useAtomValue(pathnameAtom);
 
-	const navItems = useMemo(() => {
-		return baseItems.map((item) => {
-			if (item.link === pathname) {
-				item.isSelected = true;
-			} else {
-				item.isSelected = false;
-			}
-			return item;
-		});
-	}, [baseItems, pathname]);
-
-	return navItems;
+	return useMemo(
+		() =>
+			baseItems.map((item) => ({
+				...item,
+				isSelected: item.link === pathname,
+			})),
+		[baseItems, pathname],
+	);
 }

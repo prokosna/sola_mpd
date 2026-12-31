@@ -34,6 +34,7 @@ describe("PluginExecutionModalStart", () => {
 		vi.mocked(usePluginExecutionModalStartProps).mockReturnValue({
 			isPreviousPluginStillRunning: false,
 			parameterValues: new Map(),
+			errorMessage: "",
 			onParameterChanged,
 			onExecuted,
 			onCanceled,
@@ -76,6 +77,7 @@ describe("PluginExecutionModalStart", () => {
 		vi.mocked(usePluginExecutionModalStartProps).mockReturnValue({
 			isPreviousPluginStillRunning: true,
 			parameterValues: new Map(),
+			errorMessage: "",
 			onParameterChanged,
 			onExecuted,
 			onCanceled,

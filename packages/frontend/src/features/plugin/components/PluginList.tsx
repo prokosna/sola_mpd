@@ -19,7 +19,10 @@ export function PluginList(props: PluginListProps) {
 	return (
 		<Flex gap={20} wrap="wrap">
 			{pluginState.plugins.map((plugin) => (
-				<PluginListInfoCard key={plugin.info?.name} {...{ plugin }} />
+				<PluginListInfoCard
+					key={`${plugin.host}:${plugin.port}`}
+					{...{ plugin }}
+				/>
 			))}
 			<Card w={300} h={350} withBorder>
 				<Center w="100%" h="100%">
