@@ -3,7 +3,10 @@ import Database from "better-sqlite3";
 
 import { songToRow } from "../functions/songToRow.js";
 import type { LibraryGroupableTag } from "../functions/tagNameToMetadataTag.js";
-import { validateSelectSql } from "../functions/validateSelectSql.js";
+import {
+	stripExplainPrefix,
+	stripLeadingSqlNoise,
+} from "../functions/validateSelectSql.js";
 import type {
 	LibraryAggregated,
 	LibraryAggregationRow,
@@ -355,7 +358,6 @@ export class LibraryIndexSqlite implements LibraryIndex {
 	}
 
 	querySql(sql: string, params: unknown[], rowLimit: number): LibrarySqlResult {
-		validateSelectSql(sql);
 		const effectiveLimit = Number.isFinite(rowLimit)
 			? Math.min(Math.max(0, Math.trunc(rowLimit)), MAX_SQL_ROW_LIMIT)
 			: MAX_SQL_ROW_LIMIT;
@@ -371,12 +373,37 @@ export class LibraryIndexSqlite implements LibraryIndex {
 					"Only read-only SELECT / WITH / EXPLAIN statements are allowed in library_query_sql.",
 				);
 			}
+			const bindableParams = params.map(toBindable);
+			const explainInnerSql = stripExplainPrefix(sql);
+			if (explainInnerSql !== undefined) {
+				const innerStmt = this.db.prepare(explainInnerSql);
+				if (!innerStmt.reader || !innerStmt.readonly) {
+					throw new Error(
+						"Only read-only SELECT / WITH / EXPLAIN statements are allowed in library_query_sql.",
+					);
+				}
+			} else {
+				const planRows = this.db
+					.prepare(`EXPLAIN QUERY PLAN ${stripLeadingSqlNoise(sql)}`)
+					.all(...bindableParams) as { detail?: unknown }[];
+				if (
+					planRows.some(
+						(row) =>
+							typeof row.detail === "string" &&
+							/\bRECURSIVE STEP\b/i.test(row.detail),
+					)
+				) {
+					throw new Error(
+						"Recursive queries are not allowed in library_query_sql.",
+					);
+				}
+			}
 			const columns = stmt.columns().map((c) => c.name);
 			const rows: unknown[][] = [];
 			let truncated = false;
 			let count = 0;
 			stmt.raw(true);
-			for (const row of stmt.iterate(...params.map(toBindable))) {
+			for (const row of stmt.iterate(...bindableParams)) {
 				if (count >= effectiveLimit) {
 					truncated = true;
 					break;

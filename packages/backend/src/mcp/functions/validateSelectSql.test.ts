@@ -6,20 +6,18 @@ describe("validateSelectSql", () => {
 	it("accepts a plain SELECT and optional trailing semicolon", () => {
 		expect(() => validateSelectSql("SELECT * FROM songs")).not.toThrow();
 		expect(() => validateSelectSql("SELECT * FROM songs;")).not.toThrow();
+		expect(() =>
+			validateSelectSql("SELECT * FROM songs; -- trailing"),
+		).not.toThrow();
 	});
 
-	it("accepts non-recursive WITH and EXPLAIN", () => {
+	it("accepts WITH and EXPLAIN", () => {
 		expect(() =>
 			validateSelectSql("WITH t AS (SELECT 1) SELECT * FROM t"),
 		).not.toThrow();
 		expect(() =>
 			validateSelectSql(
 				"WITH artist AS (SELECT artist FROM songs) SELECT * FROM artist",
-			),
-		).not.toThrow();
-		expect(() =>
-			validateSelectSql(
-				"WITH a AS (SELECT 1), b AS (SELECT * FROM a) SELECT * FROM b",
 			),
 		).not.toThrow();
 		expect(() =>
@@ -30,15 +28,16 @@ describe("validateSelectSql", () => {
 		).not.toThrow();
 	});
 
-	it("ignores leading whitespace, line comments and block comments", () => {
+	it("ignores leading whitespace, comments, and semicolons inside quotes", () => {
 		expect(() =>
 			validateSelectSql("   -- pick everything\n  SELECT 1"),
 		).not.toThrow();
 		expect(() => validateSelectSql("/* multi\nline */ SELECT 1")).not.toThrow();
 		expect(() =>
-			validateSelectSql(
-				"SELECT * FROM songs WHERE title = 'WITH RECURSIVE r AS (SELECT 1 FROM r)' /* WITH RECURSIVE */",
-			),
+			validateSelectSql("SELECT * FROM songs WHERE title = 'a; b' /* ; */"),
+		).not.toThrow();
+		expect(() =>
+			validateSelectSql('SELECT "a;b" FROM songs WHERE [c;d] = `e;f`'),
 		).not.toThrow();
 	});
 
@@ -53,47 +52,6 @@ describe("validateSelectSql", () => {
 		expect(() => validateSelectSql("EXPLAIN DELETE FROM songs")).toThrow();
 		expect(() =>
 			validateSelectSql("EXPLAIN QUERY PLAN PRAGMA table_info(songs)"),
-		).toThrow();
-	});
-
-	it("rejects recursive CTEs with or without the RECURSIVE keyword", () => {
-		expect(() =>
-			validateSelectSql(
-				"WITH RECURSIVE r(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM r) SELECT * FROM r",
-			),
-		).toThrow();
-		expect(() =>
-			validateSelectSql("WITH RECURSIVE t(x) AS (SELECT 1) SELECT * FROM t"),
-		).toThrow();
-		expect(() =>
-			validateSelectSql(
-				"WITH r(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM r) SELECT * FROM r",
-			),
-		).toThrow();
-		expect(() =>
-			validateSelectSql(
-				"WITH r(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM songs JOIN r ON 1=1) SELECT * FROM r",
-			),
-		).toThrow();
-		expect(() =>
-			validateSelectSql(
-				"WITH r(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM songs, r) SELECT * FROM r",
-			),
-		).toThrow();
-		expect(() =>
-			validateSelectSql(
-				'WITH "r"(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM "r") SELECT * FROM "r"',
-			),
-		).toThrow();
-		expect(() =>
-			validateSelectSql(
-				"WITH r(x) AS NOT MATERIALIZED (SELECT 1 WHERE EXISTS (SELECT 1 FROM r)) SELECT * FROM r",
-			),
-		).toThrow();
-		expect(() =>
-			validateSelectSql(
-				"SELECT * FROM (WITH r(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM r) SELECT * FROM r)",
-			),
 		).toThrow();
 	});
 

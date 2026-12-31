@@ -369,6 +369,8 @@ describe("LibraryIndexSqlite", () => {
 		try {
 			idx.refreshIfNeeded(songs);
 
+			// SQLite EXPLAIN QUERY PLAN reports RECURSIVE STEP for all recursive
+			// CTE forms, including implicit recursion and FROM (c) / FROM 'c'.
 			expect(() =>
 				idx.querySql(
 					"WITH RECURSIVE r(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM r) SELECT COUNT(*) FROM r",
@@ -378,12 +380,50 @@ describe("LibraryIndexSqlite", () => {
 			).toThrow();
 			expect(() =>
 				idx.querySql(
-					"WITH r(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM r) SELECT COUNT(*) FROM r",
+					"WITH c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT COUNT(*) FROM c",
 					[],
 					10,
 				),
 			).toThrow();
+			expect(() =>
+				idx.querySql(
+					"WITH c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM (c)) SELECT COUNT(*) FROM c",
+					[],
+					10,
+				),
+			).toThrow();
+			expect(() =>
+				idx.querySql(
+					"WITH c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM 'c') SELECT COUNT(*) FROM c",
+					[],
+					10,
+				),
+			).toThrow();
+			expect(() =>
+				idx.querySql(
+					"SELECT * FROM (WITH c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM (c)) SELECT * FROM c)",
+					[],
+					10,
+				),
+			).toThrow();
+			expect(() =>
+				idx.querySql(
+					"WITH c(x) AS (SELECT ? UNION ALL SELECT x + 1 FROM c) SELECT * FROM c",
+					[1],
+					10,
+				),
+			).toThrow();
 			expect(() => idx.querySql("EXPLAIN DELETE FROM songs", [], 10)).toThrow();
+			expect(() =>
+				idx.querySql("EXPLAIN PRAGMA query_only = OFF", [], 10),
+			).toThrow();
+
+			const nonRecursive = idx.querySql(
+				"WITH t AS (SELECT DISTINCT artist FROM songs) SELECT COUNT(*) AS n FROM t",
+				[],
+				10,
+			);
+			expect(nonRecursive.rows).toEqual([[101]]);
 
 			const capped = idx.querySql(
 				"SELECT a.path FROM songs a, songs b",
