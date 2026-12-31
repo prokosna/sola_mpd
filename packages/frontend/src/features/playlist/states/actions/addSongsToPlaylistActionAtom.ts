@@ -11,16 +11,18 @@ export const addSongsToPlaylistActionAtom = atom(
 	async (get, _set, params: { songs: Song[]; playlistName: string }) => {
 		const mpdClient = get(mpdClientAtom);
 		const profile = get(currentMpdProfileAtom);
-		if (mpdClient !== undefined && profile !== undefined) {
-			const commands = buildAddSongsToPlaylistCommands(
-				params.songs,
-				params.playlistName,
-				profile,
-			);
-			if (commands.length > 0) {
-				await mpdClient.commandBulk(commands);
-			}
+		if (mpdClient === undefined || profile === undefined) {
+			return;
 		}
+		const commands = buildAddSongsToPlaylistCommands(
+			params.songs,
+			params.playlistName,
+			profile,
+		);
+		if (commands.length === 0) {
+			return;
+		}
+		await mpdClient.commandBulk(commands);
 		showNotification({
 			status: "success",
 			title: "Songs successfully added",

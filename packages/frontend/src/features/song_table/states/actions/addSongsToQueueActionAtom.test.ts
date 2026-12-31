@@ -19,7 +19,7 @@ vi.mock("../../../../lib/mantine/showNotification", () => ({
 	showNotification: vi.fn(),
 }));
 
-async function setup(mpdClient?: Partial<MpdClient>) {
+async function setup(mpdClient?: Partial<MpdClient>, withProfile = true) {
 	const profile = create(MpdProfileSchema, { name: "default" });
 	const store = createStore();
 	store.set(deviceSettingsRepositoryAtom, {
@@ -28,13 +28,20 @@ async function setup(mpdClient?: Partial<MpdClient>) {
 		remove: () => {},
 		listKeys: () => [],
 	});
-	store.set(selectedProfileNameAtom, "default");
+	store.set(selectedProfileNameAtom, withProfile ? "default" : undefined);
 	store.set(
 		mpdProfileStateAsyncAtom,
-		create(MpdProfileStateSchema, {
-			currentProfile: profile,
-			profiles: [profile],
-		}),
+		create(
+			MpdProfileStateSchema,
+			withProfile
+				? {
+						currentProfile: profile,
+						profiles: [profile],
+					}
+				: {
+						profiles: [],
+					},
+		),
 	);
 	const commandBulk = vi.fn<MpdClient["commandBulk"]>(async () => undefined);
 	store.set(mpdClientAtom, { commandBulk, ...mpdClient } as MpdClient);
@@ -70,6 +77,26 @@ describe("addSongsToQueueActionAtom", () => {
 		await expect(
 			store.set(addSongsToQueueActionAtom, [create(SongSchema, { path: "a" })]),
 		).rejects.toThrow("ACK");
+		expect(showNotification).not.toHaveBeenCalled();
+	});
+
+	it("does not notify success when profile is undefined", async () => {
+		const { store, commandBulk } = await setup(undefined, false);
+
+		await store.set(addSongsToQueueActionAtom, [
+			create(SongSchema, { path: "a" }),
+		]);
+
+		expect(commandBulk).not.toHaveBeenCalled();
+		expect(showNotification).not.toHaveBeenCalled();
+	});
+
+	it("does not notify success when songs is empty", async () => {
+		const { store, commandBulk } = await setup();
+
+		await store.set(addSongsToQueueActionAtom, []);
+
+		expect(commandBulk).not.toHaveBeenCalled();
 		expect(showNotification).not.toHaveBeenCalled();
 	});
 });

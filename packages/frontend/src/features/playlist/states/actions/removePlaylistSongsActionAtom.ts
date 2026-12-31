@@ -23,19 +23,21 @@ export const removePlaylistSongsActionAtom = atom(
 		const profile = get(currentMpdProfileAtom);
 		const allSongs = get(playlistSongsAtom);
 		if (
-			mpdClient !== undefined &&
-			profile !== undefined &&
-			allSongs !== undefined
+			mpdClient === undefined ||
+			profile === undefined ||
+			allSongs === undefined ||
+			params.targetSongs.length === 0
 		) {
-			const commands = buildRemovePlaylistSongsCommands(
-				params.targetSongs,
-				allSongs,
-				params.playlistName,
-				profile,
-				params.songTableKeyType,
-			);
-			await mpdClient.commandBulk(commands);
+			return;
 		}
+		const commands = buildRemovePlaylistSongsCommands(
+			params.targetSongs,
+			allSongs,
+			params.playlistName,
+			profile,
+			params.songTableKeyType,
+		);
+		await mpdClient.commandBulk(commands);
 		showNotification({
 			status: "success",
 			title: "Songs successfully removed",
