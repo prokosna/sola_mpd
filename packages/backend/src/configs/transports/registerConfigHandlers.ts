@@ -4,20 +4,24 @@ import {
 	SOCKETIO_CONFIG_SAVE,
 } from "@sola_mpd/shared/src/const/socketio.js";
 import type { MessagingServer } from "../../lib/messaging/MessagingServer.js";
+import type { MpdClient } from "../../mpd/services/MpdClient.js";
 import type { ConfigRepositories } from "../repositories/ConfigRepository.js";
 import { createConfigBindings } from "./configBindings.js";
 
 export function registerConfigHandlers(
 	server: MessagingServer,
-	deps: { configRepositories: ConfigRepositories },
+	deps: { configRepositories: ConfigRepositories; mpdClient: MpdClient },
 ): void {
-	const bindings = createConfigBindings(deps.configRepositories);
+	const bindings = createConfigBindings(
+		deps.configRepositories,
+		deps.mpdClient,
+	);
 
 	for (const [key, binding] of Object.entries(bindings)) {
 		server.handle(`${SOCKETIO_CONFIG_FETCH}_${key}`, () => binding.read());
 
-		server.handle(`${SOCKETIO_CONFIG_SAVE}_${key}`, (msg, peer) => {
-			binding.update(Buffer.from(msg));
+		server.handle(`${SOCKETIO_CONFIG_SAVE}_${key}`, async (msg, peer) => {
+			await binding.update(Buffer.from(msg));
 			try {
 				// "Except sender" broadcast: the saving client already has the
 				// new value locally, so echoing back to it would trigger a

@@ -422,3 +422,126 @@ describe("MpdClientMpd3 listPlaylistEntries", () => {
 		).resolves.toHaveLength(256);
 	});
 });
+
+describe("MpdClientMpd3 pruneProfiles", () => {
+	beforeEach(() => {
+		connect.mockClear();
+		vi.spyOn(console, "info").mockImplementation(() => {});
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+	});
+
+	it("disconnects and evicts deleted profiles while keeping active profiles", async () => {
+		const mpd = new MpdClientMpd3();
+		const active = createProfile();
+		const deleted = createProfile();
+		const activeClient = new FakeClient();
+		const deletedClient = new FakeClient();
+		connect
+			.mockResolvedValueOnce(activeClient)
+			.mockResolvedValueOnce(deletedClient);
+
+		await mpd.execute(
+			create(MpdRequestSchema, {
+				profile: active,
+				command: { case: "listAllSongs", value: {} },
+			}),
+		);
+		await mpd.execute(
+			create(MpdRequestSchema, {
+				profile: deleted,
+				command: { case: "listAllSongs", value: {} },
+			}),
+		);
+
+		await mpd.pruneProfiles([active]);
+
+		expect(deletedClient.disconnect).toHaveBeenCalledTimes(1);
+		expect(activeClient.disconnect).not.toHaveBeenCalled();
+
+		// Active profile reuses its cached connection and allSongsCache.
+		await mpd.execute(
+			create(MpdRequestSchema, {
+				profile: active,
+				command: { case: "listAllSongs", value: {} },
+			}),
+		);
+		expect(connect).toHaveBeenCalledTimes(2);
+		expect(activeClient.streamCommand).toHaveBeenCalledTimes(1);
+
+		// Deleted profile must reconnect and refetch if used again.
+		const reconnectedClient = new FakeClient();
+		connect.mockResolvedValueOnce(reconnectedClient);
+		await mpd.execute(
+			create(MpdRequestSchema, {
+				profile: deleted,
+				command: { case: "listAllSongs", value: {} },
+			}),
+		);
+		expect(connect).toHaveBeenCalledTimes(3);
+		expect(reconnectedClient.streamCommand).toHaveBeenCalledTimes(1);
+	});
+
+	it.each([
+		["name", { name: "renamed" }],
+		["host", { host: "other-host" }],
+		["port", { port: 6699 }],
+		["password", { password: "secret" }],
+	] as const)(
+		"disconnects and evicts a profile when its %s changes",
+		async (_field, patch) => {
+			const mpd = new MpdClientMpd3();
+			const original = createProfile();
+			const originalClient = new FakeClient();
+			connect.mockResolvedValueOnce(originalClient);
+
+			await mpd.execute(
+				create(MpdRequestSchema, {
+					profile: original,
+					command: { case: "listAllSongs", value: {} },
+				}),
+			);
+
+			const modified = create(MpdProfileSchema, {
+				...original,
+				...patch,
+			});
+			await mpd.pruneProfiles([modified]);
+
+			expect(originalClient.disconnect).toHaveBeenCalledTimes(1);
+
+			const nextClient = new FakeClient();
+			connect.mockResolvedValueOnce(nextClient);
+			await mpd.execute(
+				create(MpdRequestSchema, {
+					profile: original,
+					command: { case: "listAllSongs", value: {} },
+				}),
+			);
+			expect(connect).toHaveBeenCalledTimes(2);
+			expect(nextClient.streamCommand).toHaveBeenCalledTimes(1);
+		},
+	);
+
+	it("continues pruning other stale profiles when one disconnect fails", async () => {
+		const mpd = new MpdClientMpd3();
+		const failingProfile = createProfile();
+		const healthyProfile = createProfile();
+		const failingClient = new FakeClient();
+		const healthyClient = new FakeClient();
+		failingClient.disconnect.mockRejectedValueOnce(new Error("dead socket"));
+		connect
+			.mockResolvedValueOnce(failingClient)
+			.mockResolvedValueOnce(healthyClient);
+
+		const callback = vi.fn();
+		await mpd.subscribe(failingProfile, callback);
+		await mpd.subscribe(healthyProfile, callback);
+
+		await expect(mpd.pruneProfiles([])).resolves.toBeUndefined();
+		expect(failingClient.disconnect).toHaveBeenCalledTimes(1);
+		expect(healthyClient.disconnect).toHaveBeenCalledTimes(1);
+		// Subscriptions on both clients are cleaned up even when disconnect failed without emitting close.
+		expect(failingClient.listenerCount("system")).toBe(0);
+		expect(healthyClient.listenerCount("system")).toBe(0);
+	});
+});
