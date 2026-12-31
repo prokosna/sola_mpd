@@ -28,10 +28,23 @@ export type SongOutput = {
 	updated_at: string | null;
 	label: string;
 	comment: string;
+	queue_position?: number;
+	queue_id?: number;
 };
 
 function metadataNumber(song: Song, tag: Song_MetadataTag): number | null {
 	return getSongMetadataAsNumber(song, tag) ?? null;
+}
+
+function metadataNonNegativeInt(
+	song: Song,
+	tag: Song_MetadataTag,
+): number | undefined {
+	const value = getSongMetadataAsNumber(song, tag);
+	if (value === undefined || !Number.isInteger(value) || value < 0) {
+		return undefined;
+	}
+	return value;
 }
 
 function metadataTimestampIso(
@@ -55,6 +68,8 @@ function metadataFormatString(song: Song, tag: Song_MetadataTag): string {
 export function songToOutput(song: Song): SongOutput {
 	const s = (tag: Song_MetadataTag) => getSongMetadataAsString(song, tag);
 	const duration = metadataNumber(song, Song_MetadataTag.DURATION);
+	const queuePosition = metadataNonNegativeInt(song, Song_MetadataTag.POSITION);
+	const queueId = metadataNonNegativeInt(song, Song_MetadataTag.ID);
 	return {
 		path: song.path,
 		title: s(Song_MetadataTag.TITLE),
@@ -73,5 +88,7 @@ export function songToOutput(song: Song): SongOutput {
 		updated_at: metadataTimestampIso(song, Song_MetadataTag.UPDATED_AT),
 		label: s(Song_MetadataTag.LABEL),
 		comment: s(Song_MetadataTag.COMMENT),
+		...(queuePosition !== undefined ? { queue_position: queuePosition } : {}),
+		...(queueId !== undefined ? { queue_id: queueId } : {}),
 	};
 }

@@ -33,7 +33,7 @@ export function registerQueueTools(
 		{
 			title: "Get current play queue",
 			description:
-				"Returns songs currently in the play queue. Omitting profile uses the workspace default profile.",
+				"Returns songs currently in the play queue, including each entry's 0-indexed `queue_position` (for `playback_control` with `action=play`) and `queue_id`. Omitting profile uses the workspace default profile.",
 			inputSchema: z.object({
 				limit: z
 					.number()

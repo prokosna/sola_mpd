@@ -1,6 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import {
 	FloatValueSchema,
+	Int32ValueSchema,
 	StringValueSchema,
 	timestampFromDate,
 } from "@bufbuild/protobuf/wkt";
@@ -30,6 +31,15 @@ function floatMetadata(value: number) {
 		value: {
 			case: "floatValue",
 			value: create(FloatValueSchema, { value }),
+		},
+	});
+}
+
+function intMetadata(value: number) {
+	return create(Song_MetadataValueSchema, {
+		value: {
+			case: "intValue",
+			value: create(Int32ValueSchema, { value }),
 		},
 	});
 }
@@ -107,9 +117,54 @@ describe("songToRow", () => {
 		const songWithYearOnly = makeSong();
 		songWithYearOnly.metadata[Song_MetadataTag.DATE] = stringMetadata("1999");
 		expect(songToRow(songWithYearOnly).year).toBe(1999);
+		const songWithLeadingSlash = makeSong();
+		songWithLeadingSlash.metadata[Song_MetadataTag.DATE] =
+			stringMetadata(" 1999/01");
+		expect(songToRow(songWithLeadingSlash).year).toBe(1999);
+		const songWithNonLeading = makeSong();
+		songWithNonLeading.metadata[Song_MetadataTag.DATE] =
+			stringMetadata("circa 1999");
+		expect(songToRow(songWithNonLeading).year).toBeNull();
+		const songWithEightDigits = makeSong();
+		songWithEightDigits.metadata[Song_MetadataTag.DATE] =
+			stringMetadata("20240512");
+		expect(songToRow(songWithEightDigits).year).toBeNull();
 		const songWithJunk = makeSong();
 		songWithJunk.metadata[Song_MetadataTag.DATE] = stringMetadata("unknown");
 		expect(songToRow(songWithJunk).year).toBeNull();
+	});
+
+	it("parses track and disc as leading integers or null", () => {
+		const missing = songToRow(makeSong());
+		expect(missing.track).toBeNull();
+		expect(missing.disc).toBeNull();
+
+		const numeric = songToRow(
+			makeSong({
+				[Song_MetadataTag.TRACK]: intMetadata(5),
+				[Song_MetadataTag.DISC]: stringMetadata("01"),
+			}),
+		);
+		expect(numeric.track).toBe(5);
+		expect(numeric.disc).toBe(1);
+
+		const slash = songToRow(
+			makeSong({
+				[Song_MetadataTag.TRACK]: stringMetadata("3/12"),
+				[Song_MetadataTag.DISC]: stringMetadata("2/2"),
+			}),
+		);
+		expect(slash.track).toBe(3);
+		expect(slash.disc).toBe(2);
+
+		const nonLeading = songToRow(
+			makeSong({
+				[Song_MetadataTag.TRACK]: stringMetadata("Track 3"),
+				[Song_MetadataTag.DISC]: stringMetadata(""),
+			}),
+		);
+		expect(nonLeading.track).toBeNull();
+		expect(nonLeading.disc).toBeNull();
 	});
 
 	it("treats negative epoch timestamps as null", () => {
