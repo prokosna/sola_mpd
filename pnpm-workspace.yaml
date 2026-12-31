@@ -2,6 +2,8 @@ packages:
   - packages/*
   - plugins/*
 
+# Force patched major versions for transitive security advisories; remove once
+# app-builder-lib (electron-builder) and svgo (astro) update their dependency ranges.
 overrides:
   "css-what@^7.0.0": "^8.1.0"
   "domutils@^3.2.2": "^4.1.2"
