@@ -2,6 +2,14 @@ packages:
   - packages/*
   - plugins/*
 
+overrides:
+  "css-what@^7.0.0": "^8.1.0"
+  "domutils@^3.2.2": "^4.1.2"
+  "minimatch@^9.0.0": "^11.0.8"
+  "minimatch@^10.0.0": "^11.0.8"
+  "semver@~7.7.3": "^7.8.6"
+  "tar@^7.5.7": "^8.2.3"
+
 allowBuilds:
   "@bufbuild/buf": false
   better-sqlite3: false
