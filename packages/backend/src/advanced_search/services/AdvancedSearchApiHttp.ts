@@ -38,7 +38,8 @@ async function unprocessableMessage(response: Response): Promise<string> {
 	return `Lainbow cannot run this search: ${detail}`;
 }
 
-const DEFAULT_TIMEOUT_MS = 30_000;
+// Must stay below the frontend's 30s messaging ACK timeout so backend errors surface first.
+const DEFAULT_TIMEOUT_MS = 20_000;
 
 export type AdvancedSearchApiHttpOptions = {
 	timeoutMs?: number;

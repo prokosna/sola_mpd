@@ -184,6 +184,16 @@ describe("AdvancedSearchApiHttp", () => {
 		},
 	);
 
+	it("uses the 20s default timeout when timeoutMs is not provided", async () => {
+		const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
+		mockFetch(200, { songs: [] });
+
+		await advancedSearchApiHttp.searchTextToMusic(textInput);
+
+		expect(timeoutSpy).toHaveBeenCalledWith(20_000);
+		timeoutSpy.mockRestore();
+	});
+
 	it("attaches a timeout AbortSignal to fetch calls", async () => {
 		const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
 		const client = new AdvancedSearchApiHttp({ timeoutMs: 1234 });
