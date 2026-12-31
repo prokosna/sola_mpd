@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import type { TestMpdServer } from "../support/mpd.js";
+import { runMpdCommand, type TestMpdServer } from "../support/mpd.js";
 import { uniqueName } from "../support/unique.js";
 import type { TargetSession } from "../targets/session.js";
 
@@ -14,11 +14,15 @@ async function openSettingsTab(page: Page, tabName: string): Promise<void> {
 
 export async function persistsSharedCoverArtSetting(
 	session: TargetSession,
+	mpd: TestMpdServer,
 ): Promise<void> {
 	const { page, errors } = session;
 	const coverArtSwitch = page.getByRole("switch", {
 		name: "Fetch missing covers from the web",
 	});
+
+	await runMpdCommand(mpd, "stop");
+	await runMpdCommand(mpd, "clear");
 
 	await openSettingsTab(page, "Shared");
 	await expect(page).toHaveURL(/\/home\/settings\/shared/, TIMEOUT);
@@ -26,7 +30,7 @@ export async function persistsSharedCoverArtSetting(
 	await expect(coverArtSwitch).not.toBeChecked(TIMEOUT);
 
 	try {
-		await coverArtSwitch.check();
+		await coverArtSwitch.click();
 		await expect(coverArtSwitch).toBeChecked(TIMEOUT);
 
 		await session.reload();
@@ -34,7 +38,7 @@ export async function persistsSharedCoverArtSetting(
 		await expect(coverArtSwitch).toBeEnabled(TIMEOUT);
 		await expect(coverArtSwitch).toBeChecked(TIMEOUT);
 
-		await coverArtSwitch.uncheck();
+		await coverArtSwitch.click();
 		await expect(coverArtSwitch).not.toBeChecked(TIMEOUT);
 		expect(errors).toEqual([]);
 	} finally {
@@ -42,7 +46,7 @@ export async function persistsSharedCoverArtSetting(
 			(await coverArtSwitch.isEnabled()) &&
 			(await coverArtSwitch.isChecked())
 		) {
-			await coverArtSwitch.uncheck();
+			await coverArtSwitch.click();
 			await expect(coverArtSwitch).not.toBeChecked(TIMEOUT);
 		}
 	}
