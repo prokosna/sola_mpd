@@ -1,14 +1,23 @@
 import { atom } from "jotai";
-import { loadable } from "jotai/utils";
+import { unwrap } from "jotai/utils";
 
 import { similaritySearchSongsAsyncAtom } from "./similaritySearchAtom";
 
-const similaritySearchSongsLoadableAtom = loadable(
-	similaritySearchSongsAsyncAtom,
+const similaritySearchSettledAtom = unwrap(
+	atom((get) => {
+		const value = get(similaritySearchSongsAsyncAtom);
+		return value instanceof Promise
+			? value.then(
+					() => true,
+					() => true,
+				)
+			: true;
+	}),
+	() => false,
 );
 
 export const isSimilaritySearchLoadingAtom = atom(
-	(get) => get(similaritySearchSongsLoadableAtom).state === "loading",
+	(get) => !get(similaritySearchSettledAtom),
 );
 
 export const isSimilaritySearchModalOpenAtom = atom<boolean>(false);
