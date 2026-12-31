@@ -58,6 +58,15 @@ function toMpd3Command(req: MpdRequest): Command {
 	return Command.cmd(spec.name, spec.args);
 }
 
+function isSameMpdProfile(a: MpdProfile, b: MpdProfile): boolean {
+	return (
+		a.name === b.name &&
+		a.host === b.host &&
+		a.port === b.port &&
+		a.password === b.password
+	);
+}
+
 export class MpdClientMpd3 implements MpdClient {
 	private clients: DeepMap<MpdProfile, Promise<Client>> = new DeepMap(
 		new Map(),
@@ -201,6 +210,50 @@ export class MpdClientMpd3 implements MpdClient {
 		subscription.client.off("system", handle);
 		subscription.client.off("close", subscription.handleClose);
 		this.subscriptions.delete(handle);
+	}
+
+	pruneProfiles(activeProfiles: readonly MpdProfile[]): void {
+		const isActive = (profile: MpdProfile) =>
+			activeProfiles.some((active) => isSameMpdProfile(profile, active));
+
+		for (const [profile] of [...this.allSongsCache]) {
+			if (!isActive(profile)) {
+				this.allSongsCache.delete(profile);
+			}
+		}
+
+		for (const [profile, clientPromise] of [...this.clients]) {
+			if (!isActive(profile)) {
+				this.clients.delete(profile);
+				this.disconnectStaleClient(profile, clientPromise);
+			}
+		}
+	}
+
+	private disconnectStaleClient(
+		profile: MpdProfile,
+		clientPromise: Promise<Client>,
+	): void {
+		let client: Client | undefined;
+		void clientPromise
+			.then(async (resolved) => {
+				client = resolved;
+				await resolved.disconnect();
+			})
+			.catch((error) => {
+				console.warn(
+					`Failed to disconnect stale MPD client for ${profile.name}: ${error instanceof Error ? error.message : String(error)}`,
+				);
+			})
+			.finally(() => {
+				if (client !== undefined) {
+					for (const [handle, subscription] of [...this.subscriptions]) {
+						if (subscription.client === client) {
+							this.detachSubscription(handle);
+						}
+					}
+				}
+			});
 	}
 
 	async listPlaylistEntries(
