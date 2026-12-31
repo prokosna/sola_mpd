@@ -140,4 +140,116 @@ describe("SubsonicApiHttp", () => {
 			album: "Greatest Hits",
 		});
 	});
+
+	it("returns undefined without searching when MPD title tag is empty", async () => {
+		const fetchSpy = vi.spyOn(globalThis, "fetch");
+		const client = new SubsonicApiHttp("http://localhost:4533/rest", "u", "p");
+		const song = create(SongSchema, {
+			metadata: {
+				[Song_MetadataTag.ARTIST]: create(Song_MetadataValueSchema, {
+					value: {
+						case: "stringValue",
+						value: create(StringValueSchema, { value: "Artist 1" }),
+					},
+				}),
+				[Song_MetadataTag.ALBUM]: create(Song_MetadataValueSchema, {
+					value: {
+						case: "stringValue",
+						value: create(StringValueSchema, { value: "Greatest Hits" }),
+					},
+				}),
+			},
+		});
+
+		const result = await client.find(song);
+		expect(result).toBeUndefined();
+		expect(fetchSpy).not.toHaveBeenCalled();
+	});
+
+	it("does not match a title-only MPD song against a candidate with artist and album", async () => {
+		vi.spyOn(globalThis, "fetch").mockResolvedValue(
+			new Response(
+				JSON.stringify({
+					"subsonic-response": {
+						status: "ok",
+						searchResult3: {
+							song: [
+								{
+									id: "s1",
+									title: "Track 1",
+									artist: "Other Artist",
+									album: "Other Album",
+								},
+							],
+						},
+					},
+				}),
+				{ status: 200 },
+			),
+		);
+		const client = new SubsonicApiHttp("http://localhost:4533/rest", "u", "p");
+		const song = create(SongSchema, {
+			metadata: {
+				[Song_MetadataTag.TITLE]: create(Song_MetadataValueSchema, {
+					value: {
+						case: "stringValue",
+						value: create(StringValueSchema, { value: "Track 1" }),
+					},
+				}),
+			},
+		});
+
+		const result = await client.find(song);
+		expect(result).toBeUndefined();
+	});
+
+	it.each([
+		{
+			input: "http://localhost:4533",
+			expectedPrefix: "http://localhost:4533/rest/getPlaylists?",
+		},
+		{
+			input: "http://localhost:4533/",
+			expectedPrefix: "http://localhost:4533/rest/getPlaylists?",
+		},
+		{
+			input: "https://music.example.com/subsonic",
+			expectedPrefix: "https://music.example.com/subsonic/rest/getPlaylists?",
+		},
+		{
+			input: "http://localhost:4533/rest",
+			expectedPrefix: "http://localhost:4533/rest/getPlaylists?",
+		},
+		{
+			input: "http://localhost:4533/rest/",
+			expectedPrefix: "http://localhost:4533/rest/getPlaylists?",
+		},
+	])(
+		"normalizes base URL $input to $expectedPrefix",
+		async ({ input, expectedPrefix }) => {
+			const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+				new Response(
+					JSON.stringify({
+						"subsonic-response": {
+							status: "ok",
+							playlists: {
+								playlist: [{ id: "pl-1", name: "Test" }],
+							},
+						},
+					}),
+					{ status: 200 },
+				),
+			);
+			const client = new SubsonicApiHttp(input, "u", "p");
+
+			await client.getOrCreatePlaylist("Test");
+
+			expect(fetchSpy).toHaveBeenCalledTimes(1);
+			const calledUrl = fetchSpy.mock.calls[0]?.[0];
+			expect(typeof calledUrl).toBe("string");
+			expect(calledUrl).toMatch(
+				new RegExp(`^${RegExp.escape(expectedPrefix)}`),
+			);
+		},
+	);
 });
