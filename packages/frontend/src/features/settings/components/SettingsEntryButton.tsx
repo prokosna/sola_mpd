@@ -10,6 +10,7 @@ export function SettingsEntryButton() {
 		<ActionIcon
 			size="md"
 			variant="transparent"
+			aria-label="Settings"
 			onClick={() => {
 				navigate(ROUTE_HOME_SETTINGS);
 			}}

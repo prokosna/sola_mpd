@@ -39,6 +39,7 @@ export function PlayerSeekBar() {
 			min={0}
 			max={100}
 			thumbSize={0}
+			thumbLabel="Seek"
 			disabled={!seekable}
 			value={slider.value}
 			label={displayDuration(labelElapsed ?? 0)}

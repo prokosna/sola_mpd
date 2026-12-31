@@ -29,7 +29,12 @@ export function PlayerControlsButtonVolume() {
 					label={"Volume disabled"}
 					position={isCompact ? "top" : "left-start"}
 				>
-					<ActionIcon disabled={true} variant="transparent" m={2}>
+					<ActionIcon
+						disabled={true}
+						variant="transparent"
+						aria-label="Volume"
+						m={2}
+					>
 						<IconVolumeOff size={"24"} />
 					</ActionIcon>
 				</Tooltip>
@@ -37,6 +42,7 @@ export function PlayerControlsButtonVolume() {
 				<Box w={90} m={2}>
 					<Slider
 						color={theme.primaryColor}
+						thumbLabel="Volume"
 						value={slider.value}
 						min={0}
 						max={100}
