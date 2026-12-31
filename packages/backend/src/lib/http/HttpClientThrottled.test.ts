@@ -6,7 +6,10 @@ import {
 	HttpRequestSkippedError,
 	type HttpResponse,
 } from "./HttpClient.js";
-import { HttpClientThrottled } from "./HttpClientThrottled.js";
+import {
+	HttpClientThrottled,
+	type HttpClientThrottledOptions,
+} from "./HttpClientThrottled.js";
 
 const options: HttpRequestOptions = { maxBytes: 1, allowedHosts: [] };
 const response = (status = 200, retryAfter?: string): HttpResponse => ({
@@ -15,14 +18,22 @@ const response = (status = 200, retryAfter?: string): HttpResponse => ({
 	body: new Uint8Array(0),
 });
 
-function setup(minIntervalMs = 1000) {
+function setup(
+	minIntervalMs = 1000,
+	extraOptions: Partial<
+		Omit<HttpClientThrottledOptions, "minIntervalMs" | "clock">
+	> = {},
+) {
 	const { clock, advance } = createFakeClock();
 	const started: [string, number][] = [];
 	const get = vi.fn(async (url: string) => {
 		started.push([url, clock.now()]);
 		return response();
 	});
-	const client = new HttpClientThrottled({ get }, { minIntervalMs, clock });
+	const client = new HttpClientThrottled(
+		{ get },
+		{ minIntervalMs, clock, ...extraOptions },
+	);
 	const results = new Map<string, unknown>();
 	const request = (url: string, extra: Partial<HttpRequestOptions> = {}) => {
 		client.get(url, { ...options, ...extra }).then(
@@ -399,6 +410,164 @@ describe("HttpClientThrottled", () => {
 			["c", 200],
 			["b", 200],
 			["a", 200],
+		]);
+	});
+
+	it("does not trigger cooldown on a network error when cooldownOnNetworkError is false", async () => {
+		const { clock, advance } = createFakeClock();
+		const pending: Record<
+			string,
+			{ resolve: (r: HttpResponse) => void; reject: (e: unknown) => void }
+		> = {};
+		const get = vi.fn(
+			(url: string) =>
+				new Promise<HttpResponse>((resolve, reject) => {
+					pending[url] = { resolve, reject };
+				}),
+		);
+		const client = new HttpClientThrottled(
+			{ get },
+			{
+				minIntervalMs: 0,
+				maxConcurrent: 1,
+				cooldownOnNetworkError: false,
+				clock,
+			},
+		);
+
+		const results = new Map<string, unknown>();
+		const track = (url: string) =>
+			client.get(url, options).then(
+				(value) => results.set(url, value.status),
+				(error) => results.set(url, error),
+			);
+
+		const first = track("release");
+		track("queued");
+		pending.release.reject(new Error("Timed out after 10000 ms"));
+		await first;
+
+		expect(results.get("release")).toBeInstanceOf(Error);
+		// Immediate fallback succeeds without waiting 30s; queued request also proceeds.
+		const fallback = track("release-group");
+		await advance(0);
+		expect(get).toHaveBeenCalledTimes(2);
+		pending.queued.resolve(response(200));
+		await advance(0);
+		pending["release-group"].resolve(response(200));
+		await fallback;
+
+		expect(results.get("queued")).toBe(200);
+		expect(results.get("release-group")).toBe(200);
+	});
+
+	it.each([503, 429])(
+		"still backs off on HTTP %i even when cooldownOnNetworkError is false",
+		async (status) => {
+			const { get, request, results, advance } = setup(0, {
+				cooldownOnNetworkError: false,
+			});
+			get.mockImplementationOnce(async () => response(status));
+			request("a");
+			await advance(0);
+
+			await advance(29_999);
+			request("b");
+			await advance(0);
+			expect(results.get("b")).toBeInstanceOf(HttpRequestSkippedError);
+			expect(get).toHaveBeenCalledTimes(1);
+
+			await advance(1);
+			request("c");
+			await advance(0);
+			expect(results.get("c")).toBe(200);
+		},
+	);
+
+	it("bounds concurrent in-flight requests to maxConcurrent", async () => {
+		const { clock, advance } = createFakeClock();
+		const pending = new Map<string, (value: HttpResponse) => void>();
+		const started: string[] = [];
+		let inFlight = 0;
+		let maxInFlight = 0;
+		const client = new HttpClientThrottled(
+			{
+				get: (url) => {
+					started.push(url);
+					inFlight++;
+					maxInFlight = Math.max(maxInFlight, inFlight);
+					return new Promise((resolve) => {
+						pending.set(url, (res) => {
+							inFlight--;
+							resolve(res);
+						});
+					});
+				},
+			},
+			{ minIntervalMs: 0, maxConcurrent: 2, clock },
+		);
+
+		const results = new Map<string, unknown>();
+		for (const url of ["a", "b", "c", "d", "e", "f"]) {
+			client.get(url, options).then(
+				(value) => results.set(url, value.status),
+				(error) => results.set(url, error),
+			);
+		}
+		await advance(0);
+
+		// Two start immediately; among the four waiting, oldest "c" is displaced.
+		expect(started).toEqual(["a", "b"]);
+		expect(results.get("c")).toBeInstanceOf(HttpRequestSkippedError);
+
+		pending.get("a")?.(response(200));
+		await advance(0);
+		expect(started).toEqual(["a", "b", "f"]);
+
+		pending.get("b")?.(response(200));
+		await advance(0);
+		expect(started).toEqual(["a", "b", "f", "e"]);
+
+		pending.get("f")?.(response(200));
+		await advance(0);
+		expect(started).toEqual(["a", "b", "f", "e", "d"]);
+
+		pending.get("e")?.(response(200));
+		pending.get("d")?.(response(200));
+		await advance(0);
+
+		expect(maxInFlight).toBe(2);
+		for (const url of ["a", "b", "d", "e", "f"]) {
+			expect(results.get(url)).toBe(200);
+		}
+	});
+
+	it("respects both maxConcurrent and minIntervalMs", async () => {
+		const { clock, advance } = createFakeClock();
+		const pending = new Map<string, (value: HttpResponse) => void>();
+		const started: [string, number][] = [];
+		const client = new HttpClientThrottled(
+			{
+				get: (url) => {
+					started.push([url, clock.now()]);
+					return new Promise((resolve) => {
+						pending.set(url, resolve);
+					});
+				},
+			},
+			{ minIntervalMs: 1000, maxConcurrent: 1, clock },
+		);
+
+		void client.get("a", options);
+		void client.get("b", options);
+		await advance(2500);
+		expect(started).toEqual([["a", 0]]);
+
+		pending.get("a")?.(response(200));
+		await advance(0);
+		expect(started).toEqual([
+			["a", 0],
+			["b", 2500],
 		]);
 	});
 });

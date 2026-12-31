@@ -39,6 +39,15 @@ function retryAfterMs(
 	return ms >= 0 ? ms : undefined;
 }
 
+export type HttpClientThrottledOptions = {
+	minIntervalMs: number;
+	clock: Clock;
+	/** Maximum number of concurrent in-flight requests. Defaults to unbounded. */
+	maxConcurrent?: number;
+	/** Whether a non-policy error starts a global cooldown. Defaults to true. */
+	cooldownOnNetworkError?: boolean;
+};
+
 /**
  * Spaces out request starts. The newest waiting request, the likeliest still to
  * be wanted, goes first; beyond the limit the oldest is displaced. A short 503 or
@@ -47,15 +56,21 @@ function retryAfterMs(
  */
 export class HttpClientThrottled implements HttpClient {
 	private readonly waiting: Waiting[] = [];
+	private readonly maxConcurrent: number;
+	private readonly cooldownOnNetworkError: boolean;
 	private nextStartAt = 0;
 	private cooldownUntil = 0;
+	private inFlight = 0;
 	private isDraining = false;
 	private requestCount = 0;
 
 	constructor(
 		private readonly httpClient: HttpClient,
-		private readonly options: { minIntervalMs: number; clock: Clock },
-	) {}
+		private readonly options: HttpClientThrottledOptions,
+	) {
+		this.maxConcurrent = options.maxConcurrent ?? Number.POSITIVE_INFINITY;
+		this.cooldownOnNetworkError = options.cooldownOnNetworkError ?? true;
+	}
 
 	get(url: string, options: HttpRequestOptions): Promise<HttpResponse> {
 		return new Promise((resolve, reject) => {
@@ -68,20 +83,26 @@ export class HttpClientThrottled implements HttpClient {
 				retryDeadline: this.options.clock.now() + RETRY_BUDGET_MS,
 				isStillWanted: options.isStillWanted,
 				start: () => {
-					this.send(url, options).then(({ response, isRetryable }) => {
-						// Checked here, in the same turn as the enqueueing: another request may
-						// have started a cooldown. `nextStartAt` is the earliest retry start.
-						if (
-							isRetryable &&
-							this.options.clock.now() >= this.cooldownUntil &&
-							this.nextStartAt <= request.retryDeadline
-						) {
-							request.busyResponse = response;
-							this.enqueue(request);
-						} else {
-							resolve(response);
-						}
-					}, reject);
+					this.inFlight++;
+					this.send(url, options)
+						.finally(() => {
+							this.inFlight--;
+							void this.drain();
+						})
+						.then(({ response, isRetryable }) => {
+							// Checked here, in the same turn as the enqueueing: another request may
+							// have started a cooldown. `nextStartAt` is the earliest retry start.
+							if (
+								isRetryable &&
+								this.options.clock.now() >= this.cooldownUntil &&
+								this.nextStartAt <= request.retryDeadline
+							) {
+								request.busyResponse = response;
+								this.enqueue(request);
+							} else {
+								resolve(response);
+							}
+						}, reject);
 				},
 				resolve,
 				reject,
@@ -108,29 +129,32 @@ export class HttpClientThrottled implements HttpClient {
 		}
 		this.isDraining = true;
 		const { clock, minIntervalMs } = this.options;
-		while (this.waiting.length > 0) {
-			const delay = this.nextStartAt - clock.now();
-			if (delay > 0) {
-				await clock.sleep(delay);
-				continue;
-			}
-			const next = this.waiting.pop() as Waiting;
-			try {
-				if (next.busyResponse && clock.now() > next.retryDeadline) {
-					next.resolve(next.busyResponse);
+		try {
+			while (this.waiting.length > 0 && this.inFlight < this.maxConcurrent) {
+				const delay = this.nextStartAt - clock.now();
+				if (delay > 0) {
+					await clock.sleep(delay);
 					continue;
 				}
-				if (next.isStillWanted?.() === false) {
-					next.reject(new HttpRequestSkippedError("No longer wanted"));
-					continue;
+				const next = this.waiting.pop() as Waiting;
+				try {
+					if (next.busyResponse && clock.now() > next.retryDeadline) {
+						next.resolve(next.busyResponse);
+						continue;
+					}
+					if (next.isStillWanted?.() === false) {
+						next.reject(new HttpRequestSkippedError("No longer wanted"));
+						continue;
+					}
+					this.nextStartAt = clock.now() + minIntervalMs;
+					next.start();
+				} catch (error) {
+					next.reject(error);
 				}
-				this.nextStartAt = clock.now() + minIntervalMs;
-				next.start();
-			} catch (error) {
-				next.reject(error);
 			}
+		} finally {
+			this.isDraining = false;
 		}
-		this.isDraining = false;
 	}
 
 	private async send(
@@ -145,7 +169,7 @@ export class HttpClientThrottled implements HttpClient {
 				isRetryable: isBusy && this.backOff(response.headers.retryAfter),
 			};
 		} catch (error) {
-			if (!(error instanceof HttpPolicyError)) {
+			if (!(error instanceof HttpPolicyError) && this.cooldownOnNetworkError) {
 				this.coolDown(COOLDOWN_MS);
 			}
 			throw error;
