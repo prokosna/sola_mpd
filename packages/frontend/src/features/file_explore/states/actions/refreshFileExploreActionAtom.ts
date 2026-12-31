@@ -9,6 +9,7 @@ import {
 	selectedFileExploreFolderAtom,
 } from "../atoms/fileExploreFoldersAtom";
 import { fileExploreSongsAsyncAtom } from "../atoms/fileExploreSongsAtom";
+import { setSelectedFileExploreFolderActionAtom } from "./setSelectedFileExploreFolderActionAtom";
 
 /**
  * Listing a folder the update removed makes MPD fail, so the selection is
@@ -48,6 +49,6 @@ export const refreshFileExploreActionAtom = atom(null, async (get, set) => {
 	if (hasFolder(folders, selected.path)) {
 		set(fileExploreSongsAsyncAtom);
 	} else {
-		set(selectedFileExploreFolderAtom, undefined);
+		set(setSelectedFileExploreFolderActionAtom, undefined);
 	}
 });

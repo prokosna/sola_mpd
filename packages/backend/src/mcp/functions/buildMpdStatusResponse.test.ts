@@ -1,5 +1,5 @@
 import { create } from "@bufbuild/protobuf";
-import { StringValueSchema } from "@bufbuild/protobuf/wkt";
+import { Int32ValueSchema, StringValueSchema } from "@bufbuild/protobuf/wkt";
 import {
 	MpdPlayerStatus_PlaybackState,
 	MpdPlayerStatusSchema,
@@ -78,7 +78,7 @@ describe("buildMpdStatusResponse", () => {
 		});
 	});
 
-	it("embeds the current song output when provided", () => {
+	it("embeds the current song output with queue position and id when present", () => {
 		const currentSong = create(SongSchema, {
 			path: "music/track.flac",
 			metadata: {
@@ -88,11 +88,25 @@ describe("buildMpdStatusResponse", () => {
 						value: create(StringValueSchema, { value: "My Song" }),
 					},
 				}),
+				[Song_MetadataTag.POSITION]: create(Song_MetadataValueSchema, {
+					value: {
+						case: "intValue",
+						value: create(Int32ValueSchema, { value: 0 }),
+					},
+				}),
+				[Song_MetadataTag.ID]: create(Song_MetadataValueSchema, {
+					value: {
+						case: "intValue",
+						value: create(Int32ValueSchema, { value: 42 }),
+					},
+				}),
 			},
 		});
 		const result = buildMpdStatusResponse(undefined, currentSong);
 		expect(result.current_song).toBeDefined();
 		expect(result.current_song?.path).toBe("music/track.flac");
 		expect(result.current_song?.title).toBe("My Song");
+		expect(result.current_song?.queue_position).toBe(0);
+		expect(result.current_song?.queue_id).toBe(42);
 	});
 });

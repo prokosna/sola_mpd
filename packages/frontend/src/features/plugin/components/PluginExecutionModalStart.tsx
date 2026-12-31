@@ -35,7 +35,14 @@ export function PluginExecutionModalStart(
 	}
 
 	return (
-		<form>
+		<form
+			onSubmit={(e) => {
+				e.preventDefault();
+				if (!isPreviousPluginStillRunning) {
+					onExecuted();
+				}
+			}}
+		>
 			<Stack gap={2}>
 				<Title size="h2">{plugin.info.contextMenuTitle}</Title>
 
@@ -57,10 +64,10 @@ export function PluginExecutionModalStart(
 				)}
 
 				<Group justify="flex-end">
-					<Button onClick={onExecuted} loading={isPreviousPluginStillRunning}>
+					<Button type="submit" loading={isPreviousPluginStillRunning}>
 						Execute
 					</Button>
-					<Button color="gray" onClick={onCanceled}>
+					<Button type="button" color="gray" onClick={onCanceled}>
 						Cancel
 					</Button>
 				</Group>

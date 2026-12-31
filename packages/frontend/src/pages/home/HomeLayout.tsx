@@ -39,13 +39,21 @@ export function HomeLayout() {
 	const location = useLocation();
 	const navigate = useNavigate();
 	const isCompactMode = useIsCompactMode();
-	const [isOpen, { toggle }] = useDisclosure(!isCompactMode);
+	const [isOpen, { open, close, toggle }] = useDisclosure(!isCompactMode);
 	const userDeviceType = useUserDeviceType();
 	const scheme = useComputedColorScheme();
 
 	useEffect(() => {
+		if (isCompactMode) {
+			close();
+		} else {
+			open();
+		}
+	}, [isCompactMode, close, open]);
+
+	useEffect(() => {
 		if (location.pathname === ROUTE_HOME) {
-			navigate(ROUTE_HOME_PLAY_QUEUE);
+			navigate(ROUTE_HOME_PLAY_QUEUE, { replace: true });
 		}
 	}, [location, navigate]);
 
@@ -71,7 +79,12 @@ export function HomeLayout() {
 						>
 							<BrandLogo />
 							<Space />
-							<ActionIcon size="md" variant="transparent" onClick={toggle}>
+							<ActionIcon
+								size="md"
+								variant="transparent"
+								aria-label="Toggle navigation"
+								onClick={toggle}
+							>
 								<IconMenu2 />
 							</ActionIcon>
 							<Space />

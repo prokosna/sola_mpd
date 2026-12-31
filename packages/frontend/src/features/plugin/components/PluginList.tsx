@@ -26,7 +26,12 @@ export function PluginList(props: PluginListProps) {
 			))}
 			<Card w={300} h={350} withBorder>
 				<Center w="100%" h="100%">
-					<ActionIcon size={48} variant="transparent" onClick={props.onOpen}>
+					<ActionIcon
+						size={48}
+						variant="transparent"
+						aria-label="Add plugin"
+						onClick={props.onOpen}
+					>
 						<IconPlus size={48} />
 					</ActionIcon>
 				</Center>

@@ -10,10 +10,11 @@ export const clearPlaylistActionAtom = atom(
 	async (get, _set, playlistName: string) => {
 		const mpdClient = get(mpdClientAtom);
 		const profile = get(currentMpdProfileAtom);
-		if (mpdClient !== undefined && profile !== undefined) {
-			const commands = buildClearPlaylistCommands(playlistName, profile);
-			await mpdClient.commandBulk(commands);
+		if (mpdClient === undefined || profile === undefined) {
+			return;
 		}
+		const commands = buildClearPlaylistCommands(playlistName, profile);
+		await mpdClient.commandBulk(commands);
 		showNotification({
 			status: "success",
 			title: "Songs successfully cleared",

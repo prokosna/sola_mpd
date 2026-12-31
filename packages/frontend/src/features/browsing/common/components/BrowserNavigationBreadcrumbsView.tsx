@@ -75,6 +75,7 @@ export function BrowserNavigationBreadcrumbsView(
 												size="xs"
 												color="gray.5"
 												variant="transparent"
+												aria-label={`Remove ${value}`}
 												onClick={() => handleCloseClick(entry.tag, value)}
 											>
 												<IconX />

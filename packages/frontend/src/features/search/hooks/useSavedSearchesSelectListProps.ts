@@ -11,12 +11,16 @@ import { mpdClientAtom } from "../../mpd";
 import { currentMpdProfileAtom } from "../../profile";
 import type { SelectListContextMenuItemParams } from "../../select_list";
 import { convertSearchToFormValues } from "../functions/search";
+import { setEditingSearchStatusActionAtom } from "../states/actions/setEditingSearchStatusActionAtom";
 import { setSearchEditColumnsActionAtom } from "../states/actions/setSearchEditColumnsActionAtom";
 import { setTargetSearchActionAtom } from "../states/actions/setTargetSearchActionAtom";
 import { updateSavedSearchesActionAtom } from "../states/actions/updateSavedSearchesActionAtom";
 import { savedSearchesAtom } from "../states/atoms/savedSearchesAtom";
 import { selectedSavedSearchNameAtom } from "../states/atoms/searchEditAtom";
-import type { SearchFormValues } from "../types/searchTypes";
+import {
+	EditingSearchStatus,
+	type SearchFormValues,
+} from "../types/searchTypes";
 
 export function useSavedSearchesSelectListProps({
 	form,
@@ -32,6 +36,7 @@ export function useSavedSearchesSelectListProps({
 	const updateSavedSearchesAction = useSetAtom(updateSavedSearchesActionAtom);
 	const setTargetSearch = useSetAtom(setTargetSearchActionAtom);
 	const setSearchEditColumns = useSetAtom(setSearchEditColumnsActionAtom);
+	const setEditingSearchStatus = useSetAtom(setEditingSearchStatusActionAtom);
 
 	const contextMenuSections: ContextMenuSection<SelectListContextMenuItemParams>[] =
 		[
@@ -69,6 +74,10 @@ export function useSavedSearchesSelectListProps({
 								return;
 							}
 
+							if (params.clickedValue === form.getValues().name) {
+								setEditingSearchStatus(EditingSearchStatus.NOT_SAVED);
+							}
+
 							notify({
 								status: "success",
 								title: "Saved search successfully deleted",
@@ -83,7 +92,7 @@ export function useSavedSearchesSelectListProps({
 	const onItemsSelected = useCallback(
 		async (selectedValues: string[]) => {
 			if (selectedValues.length >= 2) {
-				throw new Error("Multiple playlists are selected.");
+				throw new Error("Multiple saved searches are selected.");
 			}
 			if (selectedValues.length === 1) {
 				const savedSearch = savedSearches?.searches.find(

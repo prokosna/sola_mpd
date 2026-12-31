@@ -35,13 +35,13 @@ export function validateSelectSql(sql: string): void {
 	if (stripped.length === 0) {
 		throw new Error("SQL query is empty.");
 	}
-	const matched = PERMITTED_PREFIXES.some(
-		(p) =>
-			stripped.startsWith(`${p} `) ||
-			stripped.startsWith(`${p}\n`) ||
-			stripped.startsWith(`${p}(`) ||
-			stripped === p,
-	);
+	const matched = PERMITTED_PREFIXES.some((p) => {
+		if (!stripped.startsWith(p)) {
+			return false;
+		}
+		const next = stripped[p.length];
+		return next === undefined || next === "(" || /\s/.test(next);
+	});
 	if (!matched) {
 		throw new Error(
 			"Only SELECT / WITH / EXPLAIN statements are allowed in library_query_sql.",

@@ -16,7 +16,7 @@ import {
 	type SubsonicPlaylist,
 	SubsonicSearch3ResponseSchema,
 	type SubsonicSong,
-} from "../types.js";
+} from "../types/subsonicTypes.js";
 import type { SubsonicApi } from "./SubsonicApi.js";
 
 const DEFAULT_FETCH_RETRIES = 2;
@@ -60,7 +60,8 @@ export class SubsonicApiHttp implements SubsonicApi {
 		private password: string,
 		options: SubsonicApiHttpOptions = {},
 	) {
-		this.url = url.replace(/\/+$/, "");
+		const normalized = url.replace(/\/+$/, "");
+		this.url = normalized.endsWith("/rest") ? normalized : `${normalized}/rest`;
 		this.cache = new LRUCache({ max: SEARCH_CACHE_MAX_ENTRIES });
 		this.fetchRetries = options.fetchRetries ?? DEFAULT_FETCH_RETRIES;
 		this.searchRetries = options.searchRetries ?? DEFAULT_SEARCH_RETRIES;
@@ -72,6 +73,9 @@ export class SubsonicApiHttp implements SubsonicApi {
 
 	async find(song: Song): Promise<SubsonicSong | undefined> {
 		const title = getSongMetadataAsString(song, Song_MetadataTag.TITLE);
+		if (title === "") {
+			return;
+		}
 		const artist = getSongMetadataAsString(song, Song_MetadataTag.ARTIST);
 		const album = getSongMetadataAsString(song, Song_MetadataTag.ALBUM);
 		const queries = [album, artist, title];

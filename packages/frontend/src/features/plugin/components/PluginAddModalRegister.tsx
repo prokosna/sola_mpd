@@ -44,7 +44,12 @@ export function PluginAddModalRegister(props: PluginAddModalRegisterProps) {
 	}, [parameterValues, pluginToAdd, registerPlugin, handleModalClosed]);
 
 	return (
-		<form>
+		<form
+			onSubmit={(e) => {
+				e.preventDefault();
+				void handlePluginRegistered();
+			}}
+		>
 			<Stack gap={2}>
 				<Title size="h2">
 					{pluginToAdd.info?.name} {pluginToAdd.info?.version}
@@ -68,7 +73,7 @@ export function PluginAddModalRegister(props: PluginAddModalRegisterProps) {
 				))}
 				{errorMessage !== "" && <Text c="red">{errorMessage}</Text>}
 				<Group justify="flex-end">
-					<Button onClick={handlePluginRegistered}>Add</Button>
+					<Button type="submit">Add</Button>
 				</Group>
 			</Stack>
 		</form>

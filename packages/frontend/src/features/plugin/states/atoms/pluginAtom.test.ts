@@ -6,6 +6,7 @@ import {
 import { createStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LoadError } from "../../../error_notification/types/LoadError";
 import type { PluginStateRepository } from "../../repositories/PluginStateRepository";
 import type { PluginService } from "../../services/PluginService";
 import { pluginAtom } from "./pluginAtom";
@@ -65,5 +66,24 @@ describe("pluginAtom", () => {
 				}),
 			),
 		);
+	});
+
+	it("wraps fetch failures in LoadError", async () => {
+		const cause = new Error("transport failed");
+		const store = createStore();
+		store.set(pluginStateRepositoryAtom, {
+			fetch: async () => {
+				throw cause;
+			},
+			save: () => Promise.resolve(),
+		} as PluginStateRepository);
+		store.sub(pluginAtom, () => {});
+
+		await flush();
+
+		expect(raised).toHaveLength(1);
+		expect(raised[0]).toBeInstanceOf(LoadError);
+		expect((raised[0] as LoadError).title).toBe("Could not load plugins");
+		expect((raised[0] as LoadError).cause).toBe(cause);
 	});
 });

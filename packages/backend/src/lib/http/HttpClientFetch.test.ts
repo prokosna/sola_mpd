@@ -201,4 +201,35 @@ describe("HttpClientFetch", () => {
 		await vi.advanceTimersByTimeAsync(5000);
 		await result;
 	});
+
+	it("uses a custom timeout when configured", async () => {
+		vi.useFakeTimers();
+		const fetchFn = async (_url: URL, init?: RequestInit) =>
+			new Response(
+				new ReadableStream({
+					start(controller) {
+						init?.signal?.addEventListener("abort", () => {
+							controller.error(init.signal?.reason);
+						});
+					},
+				}),
+			);
+		const client = new HttpClientFetch(fetchFn as unknown as typeof fetch, {
+			timeoutMs: 10_000,
+		});
+
+		let settled = false;
+		const promise = client.get("https://example.org/", options).catch((e) => {
+			settled = true;
+			throw e;
+		});
+		const assertion = expect(promise).rejects.toThrow(
+			"Timed out after 10000 ms",
+		);
+
+		await vi.advanceTimersByTimeAsync(5000);
+		expect(settled).toBe(false);
+		await vi.advanceTimersByTimeAsync(5000);
+		await assertion;
+	});
 });

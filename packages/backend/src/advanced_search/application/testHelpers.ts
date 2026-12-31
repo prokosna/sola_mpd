@@ -22,6 +22,7 @@ export const createMpdClient = (overrides?: Partial<MpdClient>): MpdClient => {
 		readEmbeddedPicture: vi.fn(),
 		readFolderPicture: vi.fn(),
 		readSongTags: vi.fn(),
+		pruneProfiles: vi.fn(),
 		...overrides,
 	};
 };

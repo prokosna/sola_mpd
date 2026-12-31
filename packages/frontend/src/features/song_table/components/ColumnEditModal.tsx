@@ -89,10 +89,18 @@ export function ColumnEditModal(props: ColumnEditModalProps): JSX.Element {
 						/>
 					</Stack>
 					<Stack>
-						<ActionIcon variant="outline" onClick={handleItemMovedToInactive}>
+						<ActionIcon
+							variant="outline"
+							aria-label="Move to inactive tags"
+							onClick={handleItemMovedToInactive}
+						>
 							<IconArrowRight />
 						</ActionIcon>
-						<ActionIcon variant="outline" onClick={handleItemMovedToActive}>
+						<ActionIcon
+							variant="outline"
+							aria-label="Move to active tags"
+							onClick={handleItemMovedToActive}
+						>
 							<IconArrowLeft />
 						</ActionIcon>
 					</Stack>
