@@ -42,4 +42,11 @@ export const pluginAsyncAtom = atomWithDefault<
 	Promise<PluginState> | PluginState
 >(loadPluginState);
 
-export const pluginAtom = atomWithSync(pluginAsyncAtom);
+export const pluginAtom = atomWithSync(pluginAsyncAtom, {
+	toError: (cause) =>
+		new LoadError({
+			title: "Could not load plugins",
+			notificationId: "plugins-load-error",
+			cause,
+		}),
+});
