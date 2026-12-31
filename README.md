@@ -215,7 +215,7 @@ Lainbow works on a CPU. The first analysis of a large library is much faster wit
 
 Sola MPD exposes a [Model Context Protocol](https://modelcontextprotocol.io/) server so LLM clients (Claude Code, Claude Desktop, etc.) can browse and analyze your library, drive playback, build playlists, and run read-only SQL queries against an in-memory mirror of all songs. The intent is not to wrap MPD commands one-for-one but to support multi-angle questions such as "which artists have I not added music from in two years?" or "break down my library by decade and format."
 
-The server runs on the same Express process as the web UI, listening at `POST /mcp` over the [Streamable HTTP](https://modelcontextprotocol.io/docs/concepts/transports#streamable-http) transport in stateless mode. It uses the MPD profile currently selected in the Sola MPD UI.
+The server runs on the same Express process as the web UI (it is not included in the desktop application), listening at `POST /mcp` over the [Streamable HTTP](https://modelcontextprotocol.io/docs/concepts/transports#streamable-http) transport in stateless mode. By default, tools target the workspace's default MPD profile configured in Settings; each tool also accepts an optional `profile` argument to target another configured profile.
 
 Both protocol eras are served from that one endpoint: the `2026-07-28` revision and, for clients that have not adopted it yet, the earlier `2025-11-25` through `2024-10-07` revisions. The era is negotiated per request, so no client-side configuration is needed either way.
 
@@ -254,7 +254,7 @@ To use the Subsonic plugin:
    $ docker compose up --build -d
    ```
 
-1. On the Plugin page in Sola MPD, enter the plugin endpoint (in this case `[Your Server IP]:3001`) and configure the plugin following a dialog.
+1. On the Plugin page in Sola MPD, enter the plugin endpoint (in this case `[Your Server IP]:3001`) and configure the plugin following a dialog (set `Url` to your Subsonic server's REST base URL ending in `/rest`, for example `http://[Your Subsonic IP]:4533/rest`).
 
 1. When the plugin is available, you will see `Sync with Subsonic` in the right-click context menu and you can create a playlist with selected songs on Sola MPD as long as the exact same songs are available on Subsonic as well.
 
