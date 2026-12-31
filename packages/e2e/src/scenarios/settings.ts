@@ -138,11 +138,12 @@ export async function showsAboutVersion(session: TargetSession): Promise<void> {
 
 	await openSettingsTab(page, "About");
 	await expect(page).toHaveURL(/\/home\/settings\/about/, TIMEOUT);
-	await expect(page.getByText("Sola MPD", { exact: true })).toBeVisible(
+	const aboutPanel = page.getByRole("tabpanel", { name: "About" });
+	await expect(aboutPanel.getByText("Sola MPD", { exact: true })).toBeVisible(
 		TIMEOUT,
 	);
 	await expect(
-		page.getByText(/^Version \d+\.\d+\.\d+(?:[-+].+)?$/),
+		aboutPanel.getByText(/^Version \d+\.\d+\.\d+(?:[-+].+)?$/),
 	).toBeVisible(TIMEOUT);
 	expect(errors).toEqual([]);
 }

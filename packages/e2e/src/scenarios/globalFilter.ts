@@ -61,7 +61,9 @@ export async function includesSongsAndShowsCountOverlay(
 			page.getByText("Showing 0 of 4 songs", { exact: true }),
 		).toBeVisible(TIMEOUT);
 		await expect(
-			page.getByText("No songs match the filter.", { exact: true }),
+			page.locator(".ag-overlay-no-rows-center", {
+				hasText: "No songs match the filter.",
+			}),
 		).toBeVisible(TIMEOUT);
 
 		await clearButton.click();
