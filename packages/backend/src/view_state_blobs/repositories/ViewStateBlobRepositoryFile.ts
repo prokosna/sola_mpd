@@ -4,12 +4,21 @@ import path from "node:path";
 import { DB_FILE_NAME_VIEW_STATE_BLOBS } from "@sola_mpd/shared/src/const/database.js";
 
 import { backupDbDirectory } from "../../configs/utils/backupDbDirectory.js";
+import {
+	MAX_VIEW_STATE_BLOBS,
+	VIEW_STATE_BLOB_MAX_AGE_MS,
+} from "../const/viewStateBlobs.js";
 import type {
 	ViewStateBlobEntry,
 	ViewStateBlobRepository,
 } from "./ViewStateBlobRepository.js";
 
 type ViewStateBlobDocument = Record<string, ViewStateBlobEntry>;
+
+export type ViewStateBlobRepositoryFileOptions = {
+	maxEntries?: number;
+	maxAgeMs?: number;
+};
 
 const backedUpDirectories = new Set<string>();
 
@@ -27,9 +36,16 @@ function backupDbDirectoryOnce(dbDirectory: string) {
 // it never touches the filesystem.
 export class ViewStateBlobRepositoryFile implements ViewStateBlobRepository {
 	private readonly localFilePath: string;
+	private readonly maxEntries: number;
+	private readonly maxAgeMs: number;
 
-	constructor(private readonly dbDirectory: string) {
+	constructor(
+		private readonly dbDirectory: string,
+		options?: ViewStateBlobRepositoryFileOptions,
+	) {
 		this.localFilePath = path.join(dbDirectory, DB_FILE_NAME_VIEW_STATE_BLOBS);
+		this.maxEntries = options?.maxEntries ?? MAX_VIEW_STATE_BLOBS;
+		this.maxAgeMs = options?.maxAgeMs ?? VIEW_STATE_BLOB_MAX_AGE_MS;
 	}
 
 	private readDocument(): ViewStateBlobDocument {
@@ -88,6 +104,39 @@ export class ViewStateBlobRepositoryFile implements ViewStateBlobRepository {
 		return refreshedEntry;
 	};
 
+	private evictIfNeeded(
+		document: ViewStateBlobDocument,
+		now: number,
+		protectedToken: string,
+	): void {
+		if (Object.keys(document).length <= this.maxEntries) {
+			return;
+		}
+
+		const cutoff = now - this.maxAgeMs;
+		for (const [key, entry] of Object.entries(document)) {
+			if (
+				(this.maxEntries <= 0 || key !== protectedToken) &&
+				entry.lastAccessedAt < cutoff
+			) {
+				delete document[key];
+			}
+		}
+
+		const excess = Object.keys(document).length - this.maxEntries;
+		if (excess <= 0) {
+			return;
+		}
+
+		const remaining = Object.entries(document).filter(
+			([key]) => this.maxEntries <= 0 || key !== protectedToken,
+		);
+		remaining.sort(([, a], [, b]) => a.lastAccessedAt - b.lastAccessedAt);
+		for (const [key] of remaining.slice(0, excess)) {
+			delete document[key];
+		}
+	}
+
 	put = (token: string, data: string): void => {
 		const document = this.readDocument();
 		if (Object.hasOwn(document, token)) {
@@ -96,6 +145,7 @@ export class ViewStateBlobRepositoryFile implements ViewStateBlobRepository {
 
 		const now = Date.now();
 		document[token] = { data, createdAt: now, lastAccessedAt: now };
+		this.evictIfNeeded(document, now, token);
 		this.writeDocument(document);
 	};
 

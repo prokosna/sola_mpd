@@ -124,8 +124,11 @@ export function getConfigDocumentCurrentVersion(
 // treated as version 1, the oldest schema this code understands.
 function readDocumentVersion(doc: JsonObject): number {
 	const raw = doc.schemaVersion;
-	if (typeof raw !== "number" || raw === 0) {
+	if (raw === undefined || raw === 0) {
 		return 1;
+	}
+	if (typeof raw !== "number" || !Number.isInteger(raw) || raw < 0) {
+		throw new Error(`Invalid config schemaVersion: ${String(raw)}`);
 	}
 	return raw;
 }

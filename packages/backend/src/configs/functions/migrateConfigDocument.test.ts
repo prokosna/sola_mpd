@@ -112,6 +112,21 @@ describe("migrateConfigDocument", () => {
 
 		expect(result).toEqual({ schemaVersion: 2, steps: [2] });
 	});
+
+	it.each([
+		-1,
+		1.5,
+		Number.NaN,
+		Number.POSITIVE_INFINITY,
+		Number.NEGATIVE_INFINITY,
+		"2",
+	])("rejects invalid schemaVersion %s", (schemaVersion) => {
+		const doc = { schemaVersion, profiles: [] } as unknown as JsonObject;
+
+		expect(() =>
+			migrateConfigDocument(CONFIG_KEY_MPD_PROFILE_STATE, doc),
+		).toThrow(/Invalid config schemaVersion/);
+	});
 });
 
 describe("common_song_table_state v1 -> v2", () => {

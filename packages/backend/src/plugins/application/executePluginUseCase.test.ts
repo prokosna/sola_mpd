@@ -86,4 +86,54 @@ describe("executePluginUseCase", () => {
 		}
 		expect(decoded.result.value).toContain("execute failed");
 	});
+
+	it("forwards AbortSignal and stops without yielding error when aborted", async () => {
+		const controller = new AbortController();
+		const pluginClient = createPluginClient({
+			execute: vi.fn((_req, signal) => ({
+				async *[Symbol.asyncIterator]() {
+					controller.abort();
+					if (signal?.aborted) {
+						throw new DOMException("Aborted", "AbortError");
+					}
+					yield create(PluginExecuteResponseSchema, {
+						message: "unreachable",
+						progressPercentage: 100,
+						status: PluginExecuteResponse_Status.OK,
+					});
+				},
+			})),
+		});
+
+		const result = await collect(
+			executePluginUseCase(
+				createExecuteRequest(),
+				pluginClient,
+				controller.signal,
+			),
+		);
+
+		expect(pluginClient.execute).toHaveBeenCalledWith(
+			expect.anything(),
+			controller.signal,
+		);
+		expect(result).toEqual([]);
+	});
+
+	it("returns immediately without invoking pluginClient when already aborted", async () => {
+		const controller = new AbortController();
+		controller.abort();
+		const pluginClient = createPluginClient();
+
+		const result = await collect(
+			executePluginUseCase(
+				createExecuteRequest(),
+				pluginClient,
+				controller.signal,
+			),
+		);
+
+		expect(pluginClient.execute).not.toHaveBeenCalled();
+		expect(result).toEqual([]);
+	});
 });

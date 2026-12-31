@@ -177,4 +177,70 @@ describe("registerPluginHandlers", () => {
 		process.off("unhandledRejection", unhandled);
 		expect(unhandled).not.toHaveBeenCalled();
 	});
+
+	it("aborts the plugin stream when the calling peer disconnects in flight", async () => {
+		let capturedSignal: AbortSignal | undefined;
+		let release: () => void = () => {};
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		pluginClient.execute.mockImplementation(async function* (
+			_req: unknown,
+			signal?: AbortSignal,
+		) {
+			capturedSignal = signal;
+			await gate;
+			if (!signal?.aborted) {
+				yield { result: "done" };
+			}
+		});
+		const { peer } = fake.createPeer("peer-disconnect");
+		const otherPeer = fake.createPeer("peer-other").peer;
+		const msg = toBinary(
+			PluginExecuteRequestWrapperSchema,
+			create(PluginExecuteRequestWrapperSchema, {
+				callbackEvent: "cb_abort",
+				request: {},
+			}),
+		);
+
+		await fake.call(SOCKETIO_PLUGIN_EXECUTE, msg, peer);
+
+		expect(capturedSignal).toBeDefined();
+		expect(capturedSignal?.aborted).toBe(false);
+
+		await fake.disconnect(otherPeer);
+		expect(capturedSignal?.aborted).toBe(false);
+
+		await fake.disconnect(peer);
+		expect(capturedSignal?.aborted).toBe(true);
+
+		release();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+	});
+
+	it("does not abort the signal on a later disconnect after normal completion", async () => {
+		let capturedSignal: AbortSignal | undefined;
+		pluginClient.execute.mockImplementation(async function* (
+			_req: unknown,
+			signal?: AbortSignal,
+		) {
+			capturedSignal = signal;
+			yield { result: "done" };
+		});
+		const { peer, send } = fake.createPeer("peer-cleanup");
+		const msg = toBinary(
+			PluginExecuteRequestWrapperSchema,
+			create(PluginExecuteRequestWrapperSchema, {
+				callbackEvent: "cb_cleanup",
+				request: {},
+			}),
+		);
+
+		await fake.call(SOCKETIO_PLUGIN_EXECUTE, msg, peer);
+		await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+
+		await fake.disconnect(peer);
+		expect(capturedSignal?.aborted).toBe(false);
+	});
 });

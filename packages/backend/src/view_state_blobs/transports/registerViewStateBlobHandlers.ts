@@ -5,6 +5,7 @@ import {
 import type { MessagingServer } from "../../lib/messaging/MessagingServer.js";
 import { readViewStateBlobUseCase } from "../application/readViewStateBlobUseCase.js";
 import { saveViewStateBlobUseCase } from "../application/saveViewStateBlobUseCase.js";
+import { MAX_VIEW_STATE_BLOB_BYTES } from "../const/viewStateBlobs.js";
 import type { ViewStateBlobRepository } from "../repositories/ViewStateBlobRepository.js";
 
 export function registerViewStateBlobHandlers(
@@ -15,6 +16,11 @@ export function registerViewStateBlobHandlers(
 
 	// Payload is the blob text, response is the token text.
 	server.handle(SOCKETIO_VIEW_STATE_BLOB_SAVE, (msg) => {
+		if (msg.byteLength > MAX_VIEW_STATE_BLOB_BYTES) {
+			throw new Error(
+				`View state blob exceeds maximum size (${msg.byteLength} > ${MAX_VIEW_STATE_BLOB_BYTES} bytes)`,
+			);
+		}
 		const data = Buffer.from(msg).toString("utf-8");
 		const token = saveViewStateBlobUseCase(viewStateBlobRepository, data);
 		return Buffer.from(token, "utf-8");

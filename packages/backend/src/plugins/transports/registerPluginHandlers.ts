@@ -21,6 +21,18 @@ export function registerPluginHandlers(
 	deps: { pluginClient: PluginClient },
 ): void {
 	const { pluginClient } = deps;
+	const activeControllers = new Map<string, Set<AbortController>>();
+
+	server.onDisconnect((peer) => {
+		const controllers = activeControllers.get(peer.id);
+		if (controllers === undefined) {
+			return;
+		}
+		activeControllers.delete(peer.id);
+		for (const controller of controllers) {
+			controller.abort();
+		}
+	});
 
 	server.handle(SOCKETIO_PLUGIN_REGISTER, async (msg) => {
 		try {
@@ -40,11 +52,20 @@ export function registerPluginHandlers(
 	server.handle(SOCKETIO_PLUGIN_EXECUTE, (msg, peer) => {
 		const request = fromBinary(PluginExecuteRequestWrapperSchema, msg);
 		const { callbackEvent } = request;
+		const controller = new AbortController();
+		let controllers = activeControllers.get(peer.id);
+		if (controllers === undefined) {
+			controllers = new Set();
+			activeControllers.set(peer.id, controllers);
+		}
+		controllers.add(controller);
+
 		void (async () => {
 			try {
 				for await (const [event, resp] of executePluginUseCase(
 					request,
 					pluginClient,
+					controller.signal,
 				)) {
 					peer.send(event, toBinary(PluginExecuteResponseWrapperSchema, resp));
 				}
@@ -65,6 +86,14 @@ export function registerPluginHandlers(
 						);
 					} catch (sendErr) {
 						console.error(sendErr);
+					}
+				}
+			} finally {
+				const peerControllers = activeControllers.get(peer.id);
+				if (peerControllers !== undefined) {
+					peerControllers.delete(controller);
+					if (peerControllers.size === 0) {
+						activeControllers.delete(peer.id);
 					}
 				}
 			}
