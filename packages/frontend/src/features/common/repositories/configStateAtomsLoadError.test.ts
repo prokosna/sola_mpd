@@ -20,7 +20,9 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function failingRepository<T>(cause: Error): StateRepository<T> {
 	return {
-		fetch: () => Promise.reject(cause),
+		fetch: async () => {
+			throw cause;
+		},
 		save: () => Promise.resolve(),
 	};
 }
