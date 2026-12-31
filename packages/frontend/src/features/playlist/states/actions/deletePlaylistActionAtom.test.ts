@@ -8,6 +8,7 @@ import { mpdClientAtom } from "../../../mpd/states/atoms/mpdClientAtom";
 import { mpdProfileStateAsyncAtom } from "../../../profile/states/atoms/mpdProfileAtom";
 import { selectedPlaylistAtom } from "../atoms/playlistAtom";
 import { deletePlaylistActionAtom } from "./deletePlaylistActionAtom";
+import { setSelectedPlaylistActionAtom } from "./setSelectedPlaylistActionAtom";
 import { setupFilteredPlaylistStore } from "./testHelpers";
 
 vi.mock("../../../../lib/mantine/showNotification", () => ({
@@ -42,10 +43,13 @@ describe("deletePlaylistActionAtom", () => {
 		const selected = store.get(selectedPlaylistAtom);
 		const { command } = store.get(mpdClientAtom);
 		vi.mocked(command).mockClear();
+		const previousProfileState = store.get(mpdProfileStateAsyncAtom);
 		store.set(mpdProfileStateAsyncAtom, create(MpdProfileStateSchema, {}));
 
 		await store.set(deletePlaylistActionAtom, "mix");
 
+		expect(store.get(selectedPlaylistAtom)).toBeUndefined();
+		store.set(mpdProfileStateAsyncAtom, previousProfileState);
 		expect(store.get(selectedPlaylistAtom)).toBe(selected);
 		expect(command).not.toHaveBeenCalled();
 		expect(showNotification).not.toHaveBeenCalled();
@@ -54,7 +58,7 @@ describe("deletePlaylistActionAtom", () => {
 	it("keeps another playlist selected", async () => {
 		const { store } = await setupFilteredPlaylistStore([]);
 		const selected = create(PlaylistSchema, { name: "mix" });
-		store.set(selectedPlaylistAtom, selected);
+		store.set(setSelectedPlaylistActionAtom, selected);
 
 		await store.set(deletePlaylistActionAtom, "other");
 
