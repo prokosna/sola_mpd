@@ -23,6 +23,7 @@ import {
 	Song_MetadataValueSchema,
 } from "@sola_mpd/shared/src/models/song_pb.js";
 import { SongTableStateSchema } from "@sola_mpd/shared/src/models/song_table_pb.js";
+import { WorkspaceSettingsSchema } from "@sola_mpd/shared/src/models/workspace_settings_pb.js";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createStore } from "jotai";
 import { Provider } from "jotai/react";
@@ -47,6 +48,7 @@ import {
 } from "../../song_table/states/atoms/songTableAtom";
 import { songTableDeviceLayoutAtom } from "../../song_table/states/atoms/songTableDeviceLayoutAtom";
 import { songTableStateRepositoryAtom } from "../../song_table/states/atoms/songTableStateRepositoryAtom";
+import { workspaceSettingsAsyncAtom } from "../../workspace_settings/states/atoms/workspaceSettingsAtom";
 import { setIsSearchLoadingActionAtom } from "../states/actions/setIsSearchLoadingActionAtom";
 import { setTargetSearchActionAtom } from "../states/actions/setTargetSearchActionAtom";
 import { savedSearchesAsyncAtom } from "../states/atoms/savedSearchesAtom";
@@ -144,6 +146,12 @@ async function createReadyStore(savedSearchNames: string[] = []) {
 	store.set(advancedSearchClientAtom, {
 		command: vi.fn(),
 	} as AdvancedSearchClient);
+	store.set(
+		workspaceSettingsAsyncAtom,
+		create(WorkspaceSettingsSchema, {
+			advancedSearch: { endpoint: "" },
+		}),
+	);
 
 	const serverState = create(SongTableStateSchema, {
 		columnTags: [Song_MetadataTag.TITLE, Song_MetadataTag.ARTIST],

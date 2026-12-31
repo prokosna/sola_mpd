@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file workspace_settings.proto.
  */
 export const file_workspace_settings: GenFile = /*@__PURE__*/
-  fileDesc("Chh3b3Jrc3BhY2Vfc2V0dGluZ3MucHJvdG8iUQoRV29ya3NwYWNlU2V0dGluZ3MSFgoOc2NoZW1hX3ZlcnNpb24YASABKA0SJAoJY292ZXJfYXJ0GAIgASgLMhEuQ292ZXJBcnRTZXR0aW5ncyIvChBDb3ZlckFydFNldHRpbmdzEhsKE3dlYl9zb3VyY2VzX2VuYWJsZWQYASABKAgi7AEKGFdvcmtzcGFjZVNldHRpbmdzUmVxdWVzdBIsCgNnZXQYASABKAsyHS5Xb3Jrc3BhY2VTZXR0aW5nc1JlcXVlc3QuR2V0SAASRAoQdXBkYXRlX2NvdmVyX2FydBgCIAEoCzIoLldvcmtzcGFjZVNldHRpbmdzUmVxdWVzdC5VcGRhdGVDb3ZlckFydEgAGgUKA0dldBpKCg5VcGRhdGVDb3ZlckFydBIgChN3ZWJfc291cmNlc19lbmFibGVkGAEgASgISACIAQFCFgoUX3dlYl9zb3VyY2VzX2VuYWJsZWRCCQoHY29tbWFuZCIpChZXb3Jrc3BhY2VTZXR0aW5nc0Vycm9yEg8KB21lc3NhZ2UYASABKAkidwoZV29ya3NwYWNlU2V0dGluZ3NSZXNwb25zZRImCghzZXR0aW5ncxgBIAEoCzISLldvcmtzcGFjZVNldHRpbmdzSAASKAoFZXJyb3IYAiABKAsyFy5Xb3Jrc3BhY2VTZXR0aW5nc0Vycm9ySABCCAoGcmVzdWx0YgZwcm90bzM");
+  fileDesc("Chh3b3Jrc3BhY2Vfc2V0dGluZ3MucHJvdG8igwEKEVdvcmtzcGFjZVNldHRpbmdzEhYKDnNjaGVtYV92ZXJzaW9uGAEgASgNEiQKCWNvdmVyX2FydBgCIAEoCzIRLkNvdmVyQXJ0U2V0dGluZ3MSMAoPYWR2YW5jZWRfc2VhcmNoGAMgASgLMhcuQWR2YW5jZWRTZWFyY2hTZXR0aW5ncyIvChBDb3ZlckFydFNldHRpbmdzEhsKE3dlYl9zb3VyY2VzX2VuYWJsZWQYASABKAgiKgoWQWR2YW5jZWRTZWFyY2hTZXR0aW5ncxIQCghlbmRwb2ludBgBIAEoCSL6AgoYV29ya3NwYWNlU2V0dGluZ3NSZXF1ZXN0EiwKA2dldBgBIAEoCzIdLldvcmtzcGFjZVNldHRpbmdzUmVxdWVzdC5HZXRIABJEChB1cGRhdGVfY292ZXJfYXJ0GAIgASgLMiguV29ya3NwYWNlU2V0dGluZ3NSZXF1ZXN0LlVwZGF0ZUNvdmVyQXJ0SAASUAoWdXBkYXRlX2FkdmFuY2VkX3NlYXJjaBgDIAEoCzIuLldvcmtzcGFjZVNldHRpbmdzUmVxdWVzdC5VcGRhdGVBZHZhbmNlZFNlYXJjaEgAGgUKA0dldBpKCg5VcGRhdGVDb3ZlckFydBIgChN3ZWJfc291cmNlc19lbmFibGVkGAEgASgISACIAQFCFgoUX3dlYl9zb3VyY2VzX2VuYWJsZWQaOgoUVXBkYXRlQWR2YW5jZWRTZWFyY2gSFQoIZW5kcG9pbnQYASABKAlIAIgBAUILCglfZW5kcG9pbnRCCQoHY29tbWFuZCIpChZXb3Jrc3BhY2VTZXR0aW5nc0Vycm9yEg8KB21lc3NhZ2UYASABKAkidwoZV29ya3NwYWNlU2V0dGluZ3NSZXNwb25zZRImCghzZXR0aW5ncxgBIAEoCzISLldvcmtzcGFjZVNldHRpbmdzSAASKAoFZXJyb3IYAiABKAsyFy5Xb3Jrc3BhY2VTZXR0aW5nc0Vycm9ySABCCAoGcmVzdWx0YgZwcm90bzM");
 
 /**
  * Persisted. Lightweight settings shared by every device: flags, choices,
@@ -29,6 +29,11 @@ export type WorkspaceSettings = Message<"WorkspaceSettings"> & {
    * @generated from field: CoverArtSettings cover_art = 2;
    */
   coverArt?: CoverArtSettings | undefined;
+
+  /**
+   * @generated from field: AdvancedSearchSettings advanced_search = 3;
+   */
+  advancedSearch?: AdvancedSearchSettings | undefined;
 };
 
 /**
@@ -56,6 +61,23 @@ export const CoverArtSettingsSchema: GenMessage<CoverArtSettings> = /*@__PURE__*
   messageDesc(file_workspace_settings, 1);
 
 /**
+ * @generated from message AdvancedSearchSettings
+ */
+export type AdvancedSearchSettings = Message<"AdvancedSearchSettings"> & {
+  /**
+   * @generated from field: string endpoint = 1;
+   */
+  endpoint: string;
+};
+
+/**
+ * Describes the message AdvancedSearchSettings.
+ * Use `create(AdvancedSearchSettingsSchema)` to create a new message.
+ */
+export const AdvancedSearchSettingsSchema: GenMessage<AdvancedSearchSettings> = /*@__PURE__*/
+  messageDesc(file_workspace_settings, 2);
+
+/**
  * @generated from message WorkspaceSettingsRequest
  */
 export type WorkspaceSettingsRequest = Message<"WorkspaceSettingsRequest"> & {
@@ -74,6 +96,12 @@ export type WorkspaceSettingsRequest = Message<"WorkspaceSettingsRequest"> & {
      */
     value: WorkspaceSettingsRequest_UpdateCoverArt;
     case: "updateCoverArt";
+  } | {
+    /**
+     * @generated from field: WorkspaceSettingsRequest.UpdateAdvancedSearch update_advanced_search = 3;
+     */
+    value: WorkspaceSettingsRequest_UpdateAdvancedSearch;
+    case: "updateAdvancedSearch";
   } | { case: undefined; value?: undefined };
 };
 
@@ -82,7 +110,7 @@ export type WorkspaceSettingsRequest = Message<"WorkspaceSettingsRequest"> & {
  * Use `create(WorkspaceSettingsRequestSchema)` to create a new message.
  */
 export const WorkspaceSettingsRequestSchema: GenMessage<WorkspaceSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_workspace_settings, 2);
+  messageDesc(file_workspace_settings, 3);
 
 /**
  * @generated from message WorkspaceSettingsRequest.Get
@@ -95,7 +123,7 @@ export type WorkspaceSettingsRequest_Get = Message<"WorkspaceSettingsRequest.Get
  * Use `create(WorkspaceSettingsRequest_GetSchema)` to create a new message.
  */
 export const WorkspaceSettingsRequest_GetSchema: GenMessage<WorkspaceSettingsRequest_Get> = /*@__PURE__*/
-  messageDesc(file_workspace_settings, 2, 0);
+  messageDesc(file_workspace_settings, 3, 0);
 
 /**
  * Only the fields that are set are changed.
@@ -114,7 +142,24 @@ export type WorkspaceSettingsRequest_UpdateCoverArt = Message<"WorkspaceSettings
  * Use `create(WorkspaceSettingsRequest_UpdateCoverArtSchema)` to create a new message.
  */
 export const WorkspaceSettingsRequest_UpdateCoverArtSchema: GenMessage<WorkspaceSettingsRequest_UpdateCoverArt> = /*@__PURE__*/
-  messageDesc(file_workspace_settings, 2, 1);
+  messageDesc(file_workspace_settings, 3, 1);
+
+/**
+ * @generated from message WorkspaceSettingsRequest.UpdateAdvancedSearch
+ */
+export type WorkspaceSettingsRequest_UpdateAdvancedSearch = Message<"WorkspaceSettingsRequest.UpdateAdvancedSearch"> & {
+  /**
+   * @generated from field: optional string endpoint = 1;
+   */
+  endpoint?: string | undefined;
+};
+
+/**
+ * Describes the message WorkspaceSettingsRequest.UpdateAdvancedSearch.
+ * Use `create(WorkspaceSettingsRequest_UpdateAdvancedSearchSchema)` to create a new message.
+ */
+export const WorkspaceSettingsRequest_UpdateAdvancedSearchSchema: GenMessage<WorkspaceSettingsRequest_UpdateAdvancedSearch> = /*@__PURE__*/
+  messageDesc(file_workspace_settings, 3, 2);
 
 /**
  * @generated from message WorkspaceSettingsError
@@ -131,7 +176,7 @@ export type WorkspaceSettingsError = Message<"WorkspaceSettingsError"> & {
  * Use `create(WorkspaceSettingsErrorSchema)` to create a new message.
  */
 export const WorkspaceSettingsErrorSchema: GenMessage<WorkspaceSettingsError> = /*@__PURE__*/
-  messageDesc(file_workspace_settings, 3);
+  messageDesc(file_workspace_settings, 4);
 
 /**
  * @generated from message WorkspaceSettingsResponse
@@ -160,5 +205,5 @@ export type WorkspaceSettingsResponse = Message<"WorkspaceSettingsResponse"> & {
  * Use `create(WorkspaceSettingsResponseSchema)` to create a new message.
  */
 export const WorkspaceSettingsResponseSchema: GenMessage<WorkspaceSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_workspace_settings, 4);
+  messageDesc(file_workspace_settings, 5);
 

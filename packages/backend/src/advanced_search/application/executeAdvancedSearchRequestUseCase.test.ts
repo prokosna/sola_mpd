@@ -9,7 +9,9 @@ import {
 	MpdResponseSchema,
 } from "@sola_mpd/shared/src/models/mpd/mpd_command_pb.js";
 import { SongSchema } from "@sola_mpd/shared/src/models/song_pb.js";
+import { WorkspaceSettingsSchema } from "@sola_mpd/shared/src/models/workspace_settings_pb.js";
 import { describe, expect, it, vi } from "vitest";
+import type { WorkspaceSettingsReader } from "../../workspace_settings/repositories/WorkspaceSettingsRepository.js";
 import type { AdvancedSearchApi } from "../services/AdvancedSearchApi.js";
 import { executeAdvancedSearchRequestUseCase } from "./executeAdvancedSearchRequestUseCase.js";
 import { createMpdClient, createProfile } from "./testHelpers.js";
@@ -26,6 +28,15 @@ const createAdvancedSearchApi = (
 		...overrides,
 	};
 };
+
+const createWorkspaceSettings = (
+	endpoint?: string,
+): WorkspaceSettingsReader => ({
+	get: () =>
+		create(WorkspaceSettingsSchema, {
+			advancedSearch: endpoint === undefined ? undefined : { endpoint },
+		}),
+});
 
 describe("executeAdvancedSearchRequestUseCase", () => {
 	it("textToMusicSearch orchestrates API search and MPD playlist fetching", async () => {
@@ -64,7 +75,6 @@ describe("executeAdvancedSearchRequestUseCase", () => {
 
 		const request = create(AdvancedSearchRequestSchema, {
 			config: {
-				endpoint: "http://localhost:3001",
 				limit: 5,
 			},
 			command: {
@@ -81,9 +91,15 @@ describe("executeAdvancedSearchRequestUseCase", () => {
 			request,
 			advancedSearchApi,
 			mpdClient,
+			createWorkspaceSettings("http://localhost:3001"),
 		);
 
-		expect(advancedSearchApi.searchTextToMusic).toHaveBeenCalledTimes(1);
+		expect(advancedSearchApi.searchTextToMusic).toHaveBeenCalledWith({
+			endpoint: "http://localhost:3001",
+			query: "lofi",
+			textToMusicType: AdvancedSearchCommand_TextToMusicType.CLAP,
+			limit: 5,
+		});
 		expect(mpdClient.executeBulk).toHaveBeenCalledTimes(1);
 		expect(mpdClient.execute).toHaveBeenCalledTimes(2);
 		expect(result.command.case).toBe("textToMusicSearch");
@@ -91,6 +107,34 @@ describe("executeAdvancedSearchRequestUseCase", () => {
 			throw new Error("Unexpected command case");
 		}
 		expect(result.command.value.songList?.songs).toHaveLength(1);
+	});
+
+	it("ignores client-supplied req.config.endpoint and uses workspaceSettings", async () => {
+		const advancedSearchApi = createAdvancedSearchApi({
+			fetchStats: vi.fn().mockResolvedValue({}),
+		});
+		const mpdClient = createMpdClient();
+		const request = create(AdvancedSearchRequestSchema, {
+			config: {
+				endpoint: "http://169.254.169.254/latest/meta-data",
+			},
+			command: {
+				case: "stats",
+				value: {},
+			},
+		});
+
+		const result = await executeAdvancedSearchRequestUseCase(
+			request,
+			advancedSearchApi,
+			mpdClient,
+			createWorkspaceSettings("http://lainbow.internal:8000"),
+		);
+
+		expect(result.command.case).toBe("stats");
+		expect(advancedSearchApi.fetchStats).toHaveBeenCalledExactlyOnceWith(
+			"http://lainbow.internal:8000",
+		);
 	});
 
 	it("textToMusicSearch returns error response on error result", async () => {
@@ -102,7 +146,6 @@ describe("executeAdvancedSearchRequestUseCase", () => {
 		});
 		const mpdClient = createMpdClient();
 		const request = create(AdvancedSearchRequestSchema, {
-			config: { endpoint: "http://localhost:3001" },
 			command: {
 				case: "textToMusicSearch",
 				value: {
@@ -117,6 +160,7 @@ describe("executeAdvancedSearchRequestUseCase", () => {
 			request,
 			advancedSearchApi,
 			mpdClient,
+			createWorkspaceSettings("http://localhost:3001"),
 		);
 
 		expect(result.command.case).toBe("error");
@@ -132,9 +176,6 @@ describe("executeAdvancedSearchRequestUseCase", () => {
 		});
 		const mpdClient = createMpdClient();
 		const request = create(AdvancedSearchRequestSchema, {
-			config: {
-				endpoint: "http://localhost:3001",
-			},
 			command: {
 				case: "similaritySearch",
 				value: {
@@ -149,6 +190,7 @@ describe("executeAdvancedSearchRequestUseCase", () => {
 			request,
 			advancedSearchApi,
 			mpdClient,
+			createWorkspaceSettings("http://localhost:3001"),
 		);
 
 		expect(result.command.case).toBe("error");
@@ -156,23 +198,31 @@ describe("executeAdvancedSearchRequestUseCase", () => {
 		expect(mpdClient.execute).not.toHaveBeenCalled();
 	});
 
-	it("returns endpoint error when config endpoint is missing", async () => {
-		const advancedSearchApi = createAdvancedSearchApi();
-		const mpdClient = createMpdClient();
-		const request = create(AdvancedSearchRequestSchema, {
-			command: {
-				case: "stats",
-				value: {},
-			},
-		});
+	it.each([undefined, ""])(
+		"returns error even when req.config.endpoint is set if workspaceSettings endpoint is %j",
+		async (endpoint) => {
+			const advancedSearchApi = createAdvancedSearchApi();
+			const mpdClient = createMpdClient();
+			const request = create(AdvancedSearchRequestSchema, {
+				config: { endpoint: "http://evil.example.com" },
+				command: {
+					case: "stats",
+					value: {},
+				},
+			});
 
-		const result = await executeAdvancedSearchRequestUseCase(
-			request,
-			advancedSearchApi,
-			mpdClient,
-		);
+			const result = await executeAdvancedSearchRequestUseCase(
+				request,
+				advancedSearchApi,
+				mpdClient,
+				createWorkspaceSettings(endpoint),
+			);
 
-		expect(result.command.case).toBe("error");
-		expect(advancedSearchApi.fetchStats).not.toHaveBeenCalled();
-	});
+			expect(result.command).toEqual({
+				case: "error",
+				value: "Advanced Search endpoint is not configured",
+			});
+			expect(advancedSearchApi.fetchStats).not.toHaveBeenCalled();
+		},
+	);
 });

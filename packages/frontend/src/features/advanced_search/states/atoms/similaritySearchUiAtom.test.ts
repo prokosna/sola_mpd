@@ -8,7 +8,8 @@ import {
 	MpdProfileStateSchema,
 } from "@sola_mpd/shared/src/models/mpd/mpd_profile_pb.js";
 import { type Song, SongSchema } from "@sola_mpd/shared/src/models/song_pb.js";
-import { createStore, type PrimitiveAtom } from "jotai";
+import { WorkspaceSettingsSchema } from "@sola_mpd/shared/src/models/workspace_settings_pb.js";
+import { createStore } from "jotai";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -16,12 +17,10 @@ import {
 	deviceSettingsRepositoryAtom,
 } from "../../../common";
 import { mpdProfileStateAsyncAtom } from "../../../profile/states/atoms/mpdProfileAtom";
+import { workspaceSettingsAsyncAtom } from "../../../workspace_settings/states/atoms/workspaceSettingsAtom";
 import type { AdvancedSearchClient } from "../../services/AdvancedSearchClient";
 import { refreshSimilaritySearchSongsActionAtom } from "../actions/refreshSimilaritySearchSongsActionAtom";
-import {
-	advancedSearchEndpointAtom,
-	advancedSearchQueryLimitAtom,
-} from "./advancedSearchAtom";
+import { advancedSearchQueryLimitAtom } from "./advancedSearchAtom";
 import { advancedSearchClientAtom } from "./advancedSearchClientAtom";
 import {
 	similaritySearchSongsAtom,
@@ -73,8 +72,10 @@ function createTestStore(command: AdvancedSearchClient["command"]) {
 		}),
 	);
 	store.set(
-		advancedSearchEndpointAtom as unknown as PrimitiveAtom<string | undefined>,
-		"http://lainbow:8000",
+		workspaceSettingsAsyncAtom,
+		create(WorkspaceSettingsSchema, {
+			advancedSearch: { endpoint: "http://lainbow:8000" },
+		}),
 	);
 	store.set(advancedSearchQueryLimitAtom, 20);
 	store.set(advancedSearchClientAtom, { command });

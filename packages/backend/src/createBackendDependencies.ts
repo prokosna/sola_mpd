@@ -5,6 +5,7 @@ import {
 	DOCUMENT_KEY_RADIO_STATIONS,
 	DOCUMENT_KEY_WORKSPACE_SETTINGS,
 } from "@sola_mpd/shared/src/const/database.js";
+import { validateAndNormalizeAdvancedSearchEndpoint } from "@sola_mpd/shared/src/functions/advancedSearchEndpoint.js";
 import {
 	type RadioStations,
 	RadioStationsSchema,
@@ -95,6 +96,26 @@ export function createBackendDependencies(options: {
 			sizeOf: (coverArt) => coverArt?.data.byteLength ?? 0,
 			clock,
 		});
+	const envLainbowName =
+		process.env.LAINBOW_ENDPOINT !== undefined
+			? "LAINBOW_ENDPOINT"
+			: process.env.VITE_LAINBOW_ENDPOINT !== undefined
+				? "VITE_LAINBOW_ENDPOINT"
+				: undefined;
+	const envLainbow =
+		envLainbowName === undefined ? undefined : process.env[envLainbowName];
+	const envEndpointValidation =
+		envLainbow === undefined
+			? undefined
+			: validateAndNormalizeAdvancedSearchEndpoint(envLainbow);
+	if (envEndpointValidation !== undefined && !envEndpointValidation.ok) {
+		console.warn(
+			`Ignoring invalid ${envLainbowName} (${JSON.stringify(envLainbow)}): ${envEndpointValidation.message}`,
+		);
+	}
+	const advancedSearchEndpoint = envEndpointValidation?.ok
+		? envEndpointValidation.endpoint
+		: "";
 	return {
 		mpdClient,
 		pluginClient: new PluginClientConnect(),
@@ -132,6 +153,7 @@ export function createBackendDependencies(options: {
 					),
 				}),
 			),
+			{ advancedSearchEndpoint },
 		),
 		workspaceSettingsChangeNotifier:
 			new WorkspaceSettingsChangeNotifierMessaging(options.messagingServer),

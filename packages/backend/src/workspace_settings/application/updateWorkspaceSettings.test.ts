@@ -5,6 +5,10 @@ import {
 	WorkspaceSettingsSchema,
 } from "@sola_mpd/shared/src/models/workspace_settings_pb.js";
 import { describe, expect, it, vi } from "vitest";
+import {
+	resolveWorkspaceSettings,
+	type WorkspaceSettingsDefaults,
+} from "../functions/resolveWorkspaceSettings.js";
 import { updateWorkspaceSettings } from "./updateWorkspaceSettings.js";
 
 const command = {
@@ -14,18 +18,25 @@ const command = {
 	}),
 };
 
-const setup = () => {
-	let value = create(WorkspaceSettingsSchema, {
-		coverArt: { webSourcesEnabled: false },
-	});
+const setup = (defaults?: WorkspaceSettingsDefaults) => {
+	let value = create(WorkspaceSettingsSchema);
+	let currentDefaults = defaults;
 	const repository = {
-		get: () => value,
+		get: () => resolveWorkspaceSettings(value, currentDefaults),
+		getStored: () => value,
 		save: vi.fn((next: WorkspaceSettings) => {
 			value = next;
 		}),
 	};
 	const notifier = { changed: vi.fn() };
-	return { repository, notifier };
+	return {
+		repository,
+		notifier,
+		stored: () => value,
+		setDefaults: (next: WorkspaceSettingsDefaults) => {
+			currentDefaults = next;
+		},
+	};
 };
 
 describe("updateWorkspaceSettings", () => {
@@ -39,6 +50,23 @@ describe("updateWorkspaceSettings", () => {
 		expect(notifier.changed).toHaveBeenCalledOnce();
 		expect(repository.save.mock.invocationCallOrder[0]).toBeLessThan(
 			notifier.changed.mock.invocationCallOrder[0],
+		);
+	});
+
+	it("preserves unset advancedSearch in stored document so environment defaults still apply", () => {
+		const { repository, notifier, stored, setDefaults } = setup({
+			advancedSearchEndpoint: "http://lainbow:8000",
+		});
+
+		const settings = updateWorkspaceSettings(repository, notifier, command);
+
+		expect(settings.coverArt?.webSourcesEnabled).toBe(true);
+		expect(settings.advancedSearch?.endpoint).toBe("http://lainbow:8000");
+		expect(stored().advancedSearch).toBeUndefined();
+
+		setDefaults({ advancedSearchEndpoint: "http://lainbow-updated:9000" });
+		expect(repository.get().advancedSearch?.endpoint).toBe(
+			"http://lainbow-updated:9000",
 		);
 	});
 
