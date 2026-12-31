@@ -10,7 +10,7 @@ import {
 	Song_MetadataValueSchema,
 	SongSchema,
 } from "@sola_mpd/shared/src/models/song_pb.js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { LibraryIndexSqlite } from "./LibraryIndexSqlite.js";
 
@@ -308,6 +308,90 @@ describe("LibraryIndexSqlite", () => {
 					makeSong({ path: "ref/2.flac", artist: "B" }),
 				]),
 			).toBe(true);
+		} finally {
+			idx.close();
+		}
+	});
+
+	it("rebuilds when a WeakRef has been cleared and streams transaction inserts atomically", () => {
+		const s1 = makeSong({ path: "weak/1.flac", artist: "Alpha" });
+		const s2 = makeSong({ path: "weak/2.flac", artist: "Beta" });
+		const idx = new LibraryIndexSqlite();
+		const derefSpy = vi.spyOn(WeakRef.prototype, "deref");
+		try {
+			expect(idx.refreshIfNeeded([s1, s2])).toBe(true);
+			expect(idx.stats().song_count).toBe(2);
+
+			// Simulate a cleared WeakRef (e.g. after GC collected an old Song)
+			derefSpy.mockReturnValueOnce(undefined);
+			expect(idx.refreshIfNeeded([s1, s2])).toBe(true);
+			expect(idx.refreshIfNeeded([s1, s2])).toBe(false);
+
+			// Duplicate primary key mid-transaction rolls back without wiping prior rows
+			const dup = makeSong({ path: "weak/1.flac", artist: "Dup" });
+			expect(() => idx.refreshIfNeeded([s1, dup])).toThrow();
+			expect(idx.stats().song_count).toBe(2);
+			const rows = idx.querySql("SELECT path FROM songs ORDER BY path", [], 10);
+			expect(rows.rows).toEqual([["weak/1.flac"], ["weak/2.flac"]]);
+		} finally {
+			derefSpy.mockRestore();
+			idx.close();
+		}
+	});
+
+	it("excludes empty tag values from breakdown consistently with topByTag", () => {
+		const songs: Song[] = [
+			makeSong({ path: "e/1.flac", artist: "A", genre: "Jazz" }),
+			makeSong({ path: "e/2.flac", artist: "B", genre: "" }),
+			makeSong({ path: "e/3.flac", artist: "C" }),
+		];
+		const idx = new LibraryIndexSqlite();
+		try {
+			idx.refreshIfNeeded(songs);
+			const genreBreakdown = idx.breakdown("genre");
+			expect(genreBreakdown.rows).toHaveLength(1);
+			expect(genreBreakdown.rows[0].value).toBe("Jazz");
+			expect(genreBreakdown.distinct_values_seen).toBe(1);
+
+			const albumBreakdown = idx.breakdown("album");
+			expect(albumBreakdown.rows).toEqual([]);
+			expect(albumBreakdown.distinct_values_seen).toBe(0);
+		} finally {
+			idx.close();
+		}
+	});
+
+	it("bounds runaway SQL queries by rejecting recursive CTEs and capping rowLimit", () => {
+		const songs = Array.from({ length: 101 }, (_, i) =>
+			makeSong({ path: `cap/${i}.flac`, artist: `Artist ${i}` }),
+		);
+		const idx = new LibraryIndexSqlite();
+		try {
+			idx.refreshIfNeeded(songs);
+
+			expect(() =>
+				idx.querySql(
+					"WITH RECURSIVE r(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM r) SELECT COUNT(*) FROM r",
+					[],
+					10,
+				),
+			).toThrow();
+			expect(() =>
+				idx.querySql(
+					"WITH r(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM r) SELECT COUNT(*) FROM r",
+					[],
+					10,
+				),
+			).toThrow();
+			expect(() => idx.querySql("EXPLAIN DELETE FROM songs", [], 10)).toThrow();
+
+			const capped = idx.querySql(
+				"SELECT a.path FROM songs a, songs b",
+				[],
+				100_000,
+			);
+			expect(capped.row_count).toBe(10_000);
+			expect(capped.truncated).toBe(true);
 		} finally {
 			idx.close();
 		}

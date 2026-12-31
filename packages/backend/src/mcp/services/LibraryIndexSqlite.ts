@@ -3,6 +3,7 @@ import Database from "better-sqlite3";
 
 import { songToRow } from "../functions/songToRow.js";
 import type { LibraryGroupableTag } from "../functions/tagNameToMetadataTag.js";
+import { validateSelectSql } from "../functions/validateSelectSql.js";
 import type {
 	LibraryAggregated,
 	LibraryAggregationRow,
@@ -52,15 +53,17 @@ export const LIBRARY_INDEX_SQL_DESCRIPTION = {
 	notes: SQL_NOTES,
 } as const;
 
+const MAX_SQL_ROW_LIMIT = 10_000;
+
 function hasSameSongRefs(
-	prev: readonly Song[] | undefined,
+	prev: readonly WeakRef<Song>[] | undefined,
 	next: readonly Song[],
 ): boolean {
 	if (prev === undefined || prev.length !== next.length) {
 		return false;
 	}
 	for (let i = 0; i < next.length; i++) {
-		if (prev[i] !== next[i]) {
+		if (prev[i].deref() !== next[i]) {
 			return false;
 		}
 	}
@@ -69,19 +72,20 @@ function hasSameSongRefs(
 
 export class LibraryIndexSqlite implements LibraryIndex {
 	private readonly db: Database.Database;
-	private lastSongsRef: Song[] | undefined = undefined;
+	private lastSongsRefs: WeakRef<Song>[] | undefined = undefined;
 	private lastBuiltAt: Date | undefined = undefined;
 	private lastSongCount = 0;
 	private lastSignature: string | undefined = undefined;
 
 	private readonly insertStmt: Database.Statement;
 	private readonly deleteAllStmt: Database.Statement;
-	private readonly bulkInsert: (rows: ReturnType<typeof songToRow>[]) => void;
+	private readonly insertSongs: (songs: readonly Song[]) => void;
 
 	constructor() {
 		this.db = new Database(":memory:");
 		this.db.pragma("journal_mode = MEMORY");
 		this.db.pragma("synchronous = OFF");
+		this.db.pragma("trusted_schema = OFF");
 		this.db.exec(SCHEMA_DESCRIPTION);
 		this.db.exec(
 			"CREATE INDEX songs_artist_idx ON songs(artist);" +
@@ -98,26 +102,23 @@ export class LibraryIndexSqlite implements LibraryIndex {
 		);
 		this.deleteAllStmt = this.db.prepare("DELETE FROM songs");
 
-		this.bulkInsert = this.db.transaction(
-			(rows: ReturnType<typeof songToRow>[]) => {
-				this.deleteAllStmt.run();
-				for (const row of rows) {
-					this.insertStmt.run(row);
-				}
-			},
-		);
+		this.insertSongs = this.db.transaction((songs: readonly Song[]) => {
+			this.deleteAllStmt.run();
+			for (const song of songs) {
+				this.insertStmt.run(songToRow(song));
+			}
+		});
 	}
 
 	refreshIfNeeded(songs: Song[]): boolean {
-		if (hasSameSongRefs(this.lastSongsRef, songs)) {
+		if (hasSameSongRefs(this.lastSongsRefs, songs)) {
 			return false;
 		}
-		const rows = songs.map(songToRow);
-		this.bulkInsert(rows);
-		this.lastSongsRef = songs.slice();
+		this.insertSongs(songs);
+		this.lastSongsRefs = songs.map((song) => new WeakRef(song));
 		this.lastBuiltAt = new Date();
-		this.lastSongCount = rows.length;
-		this.lastSignature = `${rows.length}@${this.lastBuiltAt.toISOString()}`;
+		this.lastSongCount = songs.length;
+		this.lastSignature = `${songs.length}@${this.lastBuiltAt.toISOString()}`;
 		return true;
 	}
 
@@ -168,6 +169,7 @@ export class LibraryIndexSqlite implements LibraryIndex {
                 COUNT(*) AS song_count,
                 COALESCE(SUM(duration_seconds), 0) AS duration_seconds
        FROM songs
+       WHERE ${column} <> ''
        GROUP BY ${column}
        ORDER BY song_count DESC, value ASC
        ${limit !== undefined ? "LIMIT ?" : ""}`;
@@ -176,7 +178,9 @@ export class LibraryIndexSqlite implements LibraryIndex {
 			limit !== undefined ? stmt.all(limit) : stmt.all()
 		) as LibraryAggregationRow[];
 		const distinct = this.db
-			.prepare(`SELECT COUNT(DISTINCT ${column}) AS n FROM songs`)
+			.prepare(
+				`SELECT COUNT(DISTINCT ${column}) AS n FROM songs WHERE ${column} <> ''`,
+			)
 			.get() as { n: number };
 		return { rows, distinct_values_seen: distinct.n };
 	}
@@ -351,6 +355,10 @@ export class LibraryIndexSqlite implements LibraryIndex {
 	}
 
 	querySql(sql: string, params: unknown[], rowLimit: number): LibrarySqlResult {
+		validateSelectSql(sql);
+		const effectiveLimit = Number.isFinite(rowLimit)
+			? Math.min(Math.max(0, Math.trunc(rowLimit)), MAX_SQL_ROW_LIMIT)
+			: MAX_SQL_ROW_LIMIT;
 		// `query_only` forces SQLite to reject INSERT/UPDATE/DELETE/DDL on this
 		// connection, so even if a caller bypasses our parser checks the worst
 		// they can do is read. Restore the writable state on the way out so the
@@ -358,15 +366,18 @@ export class LibraryIndexSqlite implements LibraryIndex {
 		this.db.pragma("query_only = ON");
 		try {
 			const stmt = this.db.prepare(sql);
+			if (!stmt.reader || !stmt.readonly) {
+				throw new Error(
+					"Only read-only SELECT / WITH / EXPLAIN statements are allowed in library_query_sql.",
+				);
+			}
 			const columns = stmt.columns().map((c) => c.name);
 			const rows: unknown[][] = [];
 			let truncated = false;
 			let count = 0;
-			if (stmt.reader) {
-				stmt.raw(true);
-			}
+			stmt.raw(true);
 			for (const row of stmt.iterate(...params.map(toBindable))) {
-				if (count >= rowLimit) {
+				if (count >= effectiveLimit) {
 					truncated = true;
 					break;
 				}
@@ -389,6 +400,7 @@ export class LibraryIndexSqlite implements LibraryIndex {
 	}
 
 	close(): void {
+		this.lastSongsRefs = undefined;
 		if (this.db.open) {
 			this.db.close();
 		}
