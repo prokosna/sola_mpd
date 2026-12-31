@@ -9,6 +9,5 @@ export interface PluginClient {
 	register: (request: PluginRegisterRequest) => Promise<PluginRegisterResponse>;
 	execute: (
 		request: PluginExecuteRequest,
-		signal?: AbortSignal,
 	) => AsyncIterable<PluginExecuteResponse>;
 }

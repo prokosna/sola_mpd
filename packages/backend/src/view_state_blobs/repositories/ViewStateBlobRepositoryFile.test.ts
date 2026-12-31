@@ -224,4 +224,33 @@ describe("ViewStateBlobRepositoryFile", () => {
 
 		vi.useRealTimers();
 	});
+
+	it("refreshes lastAccessedAt when re-saving an existing token so LRU eviction keeps it", async () => {
+		const { ViewStateBlobRepositoryFile } = await import(
+			"./ViewStateBlobRepositoryFile.js"
+		);
+		const viewStateBlobRepository = new ViewStateBlobRepositoryFile(
+			path.join(tempDir, "db"),
+			{ maxEntries: 2, maxAgeMs: 100_000 },
+		);
+
+		vi.setSystemTime(1_000);
+		viewStateBlobRepository.put("token-a", "data-a");
+
+		vi.setSystemTime(2_000);
+		viewStateBlobRepository.put("token-b", "data-b");
+
+		// Re-saving token-a refreshes its lastAccessedAt, making token-b the LRU entry.
+		vi.setSystemTime(3_000);
+		viewStateBlobRepository.put("token-a", "data-a");
+
+		vi.setSystemTime(4_000);
+		viewStateBlobRepository.put("token-c", "data-c");
+
+		expect(viewStateBlobRepository.get("token-b")).toBeUndefined();
+		expect(viewStateBlobRepository.get("token-a")?.data).toBe("data-a");
+		expect(viewStateBlobRepository.get("token-c")?.data).toBe("data-c");
+
+		vi.useRealTimers();
+	});
 });

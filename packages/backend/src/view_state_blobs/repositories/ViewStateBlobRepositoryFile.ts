@@ -139,12 +139,12 @@ export class ViewStateBlobRepositoryFile implements ViewStateBlobRepository {
 
 	put = (token: string, data: string): void => {
 		const document = this.readDocument();
-		if (Object.hasOwn(document, token)) {
-			return;
-		}
-
 		const now = Date.now();
-		document[token] = { data, createdAt: now, lastAccessedAt: now };
+		if (Object.hasOwn(document, token)) {
+			document[token] = { ...document[token], lastAccessedAt: now };
+		} else {
+			document[token] = { data, createdAt: now, lastAccessedAt: now };
+		}
 		this.evictIfNeeded(document, now, token);
 		this.writeDocument(document);
 	};

@@ -10,12 +10,8 @@ import type { PluginClient } from "../services/PluginClient.js";
 export const executePluginUseCase = async function* (
 	req: PluginExecuteRequestWrapper,
 	pluginClient: PluginClient,
-	signal?: AbortSignal,
 ): AsyncGenerator<[string, PluginExecuteResponseWrapper]> {
 	const callbackEvent = req.callbackEvent;
-	if (signal?.aborted) {
-		return;
-	}
 
 	try {
 		const request = req.request;
@@ -23,7 +19,7 @@ export const executePluginUseCase = async function* (
 			throw new Error("Invalid PluginExecutionRequest: undefined");
 		}
 
-		for await (const response of pluginClient.execute(request, signal)) {
+		for await (const response of pluginClient.execute(request)) {
 			yield [
 				callbackEvent,
 				create(PluginExecuteResponseWrapperSchema, {
@@ -45,9 +41,6 @@ export const executePluginUseCase = async function* (
 			}),
 		];
 	} catch (err) {
-		if (signal?.aborted) {
-			return;
-		}
 		yield [
 			callbackEvent,
 			create(PluginExecuteResponseWrapperSchema, {

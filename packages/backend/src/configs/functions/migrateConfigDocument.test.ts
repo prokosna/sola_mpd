@@ -28,7 +28,7 @@ describe("migrateConfigDocument", () => {
 		expect(result).toEqual(doc);
 	});
 
-	it.each([undefined, 0, 1])(
+	it.each([undefined, null, 0, 1])(
 		"treats schemaVersion %s as version 1",
 		(schemaVersion) => {
 			const doc: JsonObject =

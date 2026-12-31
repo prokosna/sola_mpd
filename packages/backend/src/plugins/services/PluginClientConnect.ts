@@ -13,12 +13,12 @@ export class PluginClientConnect implements PluginClient {
 		return client.register(request);
 	};
 
-	execute: PluginClient["execute"] = (request, signal) => {
+	execute: PluginClient["execute"] = (request) => {
 		const transport = createConnectTransport({
 			baseUrl: `http://${request.host}:${request.port}`,
 			httpVersion: "1.1",
 		});
 		const client = createClient(PluginService, transport);
-		return client.execute(request, { signal });
+		return client.execute(request);
 	};
 }
