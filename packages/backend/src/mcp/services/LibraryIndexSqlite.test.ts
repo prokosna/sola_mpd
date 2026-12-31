@@ -23,6 +23,8 @@ function makeSong(input: {
 	album?: string;
 	genre?: string;
 	year?: string;
+	track?: string;
+	disc?: string;
 	duration?: number;
 	addedAt?: Date;
 }): Song {
@@ -40,6 +42,12 @@ function makeSong(input: {
 	set(Song_MetadataTag.ALBUM, input.album ?? "");
 	set(Song_MetadataTag.GENRE, input.genre ?? "");
 	set(Song_MetadataTag.DATE, input.year ?? "");
+	if (input.track !== undefined) {
+		set(Song_MetadataTag.TRACK, input.track);
+	}
+	if (input.disc !== undefined) {
+		set(Song_MetadataTag.DISC, input.disc);
+	}
 	song.metadata[Song_MetadataTag.DURATION] = create(Song_MetadataValueSchema, {
 		value: {
 			case: "floatValue",
@@ -308,6 +316,33 @@ describe("LibraryIndexSqlite", () => {
 					makeSong({ path: "ref/2.flac", artist: "B" }),
 				]),
 			).toBe(true);
+		} finally {
+			idx.close();
+		}
+	});
+
+	it("stores track and disc columns and documents them in describe()", () => {
+		const idx = new LibraryIndexSqlite();
+		try {
+			expect(idx.describe().sql_schema).toContain("track INTEGER");
+			expect(idx.describe().sql_schema).toContain("disc INTEGER");
+
+			idx.refreshIfNeeded([
+				makeSong({ path: "album/02.flac", track: "02/10", disc: "1" }),
+				makeSong({ path: "album/01.flac", track: "1", disc: "1/2" }),
+				makeSong({ path: "album/other.flac", track: "bonus" }),
+			]);
+
+			const result = idx.querySql(
+				"SELECT path, disc, track FROM songs ORDER BY disc IS NULL, disc, track",
+				[],
+				10,
+			);
+			expect(result.rows).toEqual([
+				["album/01.flac", 1, 1],
+				["album/02.flac", 1, 2],
+				["album/other.flac", null, null],
+			]);
 		} finally {
 			idx.close();
 		}
